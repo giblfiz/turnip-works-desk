@@ -71,3 +71,26 @@ Harry's second round of feedback:
 - **Tools roll their skill:** weapons, cyber weapons, medkit, deck, vehicles, spells, circles (Network and Etiquette) and lifestyle (Etiquette). The roll label names the tool.
 - **Threads are drawn on the canvas** in world units: translucent, no labels, and the far-end dot flies you there.
 - **Bugs fixed.** Firefox grabbed the map image when dragging (fixed with `draggable=false` plus a `dragstart` guard; Firefox pan is verified). Every circle showed as "Contact" because the level name overwrote the circle name.
+
+## 2026-11-29 — renamed Turnip Works Desk ("the Desk"); moved to turnipworks.net
+
+Harry: Turnip Almanac becomes **Turnip Works Desk**, short form "the Desk" (its sibling Turnip Works becomes Turnip Works
+Table, on another track). Repo renamed on GitHub to **giblfiz/turnip-works-desk** (the old URL redirects; the private
+archive keeps its name; the local directory is still `projects/web/turnip-almanac`).
+- **Renamed:** page titles, landing page, Start here / blank desk welcome, rule-gap notes ("the Desk decides"), README,
+  SPEC, CLAUDE.md, NOTICE-EP2, GENERALIZING, DESK-PROTOCOL prose, file headers, the snapshot's `app` name.
+- **Kept on purpose:** every storage key and IndexedDB name (`turnip-almanac-*`: renaming strands saved tables and stored
+  books), `window.almanac` (tests), and the desk link's wire names (`info.src: "almanac"`, window `turnip-almanac:<cid>`,
+  `BroadcastChannel('turnip-almanac')`, `<meta name="tw-almanac">`, TW branch `almanac-desk`).
+- **Hosting.** desk.turnipworks.net = main (`deploy/site.sh --install` → /var/www/turnip-works-desk, deploy/nginx-desk.conf);
+  desk-dev.turnipworks.net = the desk branch (`--install-desk` → /var/www/turnip-works-desk-dev, noindex, TW_HOME =
+  table-desklink.turnipworks.net). The Turnip Works almanac-desk branch build moved from desk. to
+  **table-desklink.turnipworks.net** (same tree /var/www/tw-desk and relay :8099; its Open the desk now points at desk-dev).
+  One-level hyphenated names only: Universal SSL covers *.turnipworks.net, not two levels down.
+  almanac(-desk).implausible.enterprises 301 to desk(-dev).turnipworks.net with path and query (deploy/nginx-redirects.conf).
+- **Gotcha:** saved tables live per origin, so what a browser saved on almanac.implausible.enterprises does not follow
+  the redirect (linked desk tables do: their store is on the TW server).
+- **Checked:** curl 200 + titles on every host, 301s keep /shadowrun/?x=1 and /fifth-edition/; Playwright: 0 console
+  errors on desk.turnipworks.net/shadowrun/ and desk-dev front page; desk link end to end (new table on table-desklink →
+  Open the desk → desk-dev blank desk linked as GM → pick Shadowrun → table linked, TW deskPage set, "tusk guns" roll
+  landed in TW chat with its verdict).
