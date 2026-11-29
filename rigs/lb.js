@@ -1,4 +1,4 @@
-// Turnip Almanac rig: Lady Blackbird by John Harper (One Seven Design; CC BY-NC-SA 3.0 US). See NOTICE-LB.md.
+// Turnip Works Desk rig: Lady Blackbird by John Harper (One Seven Design; CC BY-NC-SA 3.0 US). See NOTICE-LB.md.
 // Mechanics and short labels only: trait, tag, key, secret and condition names are the book's; what each key or
 // secret does is our own one-line paraphrase. The book's text stays in the reader's own copy of the PDF.
 // Where the book is open or silent, the reading is listed in RIG.interpretations.
@@ -163,7 +163,7 @@ window.RIG = (() => {
   const levelName = n => (LEVELS.find(l => l.n === n) || { name: n >= 5 ? 'Extreme' : 'Easy' }).name;
 
   const interpretations = [
-    'Starting blank: the book gives no rules for making a new character, only five ready ones and an empty sheet. A blank character here picks any traits, tags, keys and secrets; the Almanac warns only for no traits or no keys.',
+    'Starting blank: the book gives no rules for making a new character, only five ready ones and an empty sheet. A blank character here picks any traits, tags, keys and secrets; the Desk warns only for no traits or no keys.',
     'A trait from another character, or one of the new traits, starts with no tags; at the table, tags beyond the book’s cost an advance each.',
     'Bracketed tags are shown greyed on the sheet and in the builder; buying one is an advance.',
     'Rolling: the sheet adds 1 die, 1 for the chosen trait, 1 per chosen tag and the pool dice you set. Tags from a second trait need the Secret of Experience; the sheet lets you pick them anyway and says so in the roll.',

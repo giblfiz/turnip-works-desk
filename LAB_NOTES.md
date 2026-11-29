@@ -1,4 +1,4 @@
-# Almanac — lab notes
+# Turnip Works Desk (Turnip Almanac until 2026-11-29) — lab notes
 
 ## 2026-11-13 — named, first prototype
 

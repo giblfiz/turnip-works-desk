@@ -1,4 +1,4 @@
-// Turnip Almanac rig: Simplified Shadowrun 2e, version 2.2 (Harry Pottash, 15 Nov 2026).
+// Turnip Works Desk rig: Simplified Shadowrun 2e, version 2.2 (Harry Pottash, 15 Nov 2026).
 // Tables are transcribed from books/ssr2-v2.2.pdf; every row points at the section of the book it came from
 // (the "print" ids below, which the shelf draws as regions on the real page).
 // Interpretations the PDF leaves open are marked INTERP and listed in RIG.interpretations.

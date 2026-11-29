@@ -1,7 +1,7 @@
 # What generalizes: one rules system (Simplified Shadowrun 2e) → many (Titterpig corpora, open rule sets, big books)
 
 Written 2026-11-13 after one day of building against a single 4-page book. Purpose: separate what the
-exercise taught about *the Almanac* from what it taught about *this one system*, so that the next system is
+exercise taught about *the Desk* from what it taught about *this one system*, so that the next system is
 a new rig and book and not a new app. Read with SPEC.md (contracts) and PHOENIX.md (how we learned them).
 
 ## 1. Inventory: where each piece of today's build belongs
@@ -33,7 +33,7 @@ a new rig and book and not a new app. Read with SPEC.md (contracts) and PHOENIX.
 **Leaks to close before a second rig:** the builder step HTML, sheet section HTML, initiative comparator,
 wound rule and quickbar skill words all live in app code today. Everything else already sits on the right side.
 
-## 2. How a Titterpig corpus feeds the Almanac
+## 2. How a Titterpig corpus feeds the Desk
 
 Titterpig (sortilege-inc's open DSL, spec v0.5) is a *knowledge base, not an engine*: typed entities with hash IDs, EXTENDS,
 REFERENCES from prose to entities, and HOOKS whose FORMALITY runs PROSE → TAGGED → CONDITIONAL → FORMAL. A
@@ -52,7 +52,7 @@ Mapping, part by part:
 - **Interpretations attach to entity ids.** When a hook is only PROSE and the rig had to decide, the decision is
   a record `{entity, reading, by, date}` shown beside the rule and overridable as a house rule, not code.
 - **Prose stays with its owner** (legal frame, 11-08): book pages render only from the local PDF; shares and the
-  relay carry ids and mechanics. The Almanac already behaves this way (it reads the PDF in the browser).
+  relay carry ids and mechanics. The Desk already behaves this way (it reads the PDF in the browser).
 
 ## 3. The chargen grammar (from eleven SSR steps to seven widgets)
 
@@ -129,6 +129,6 @@ over the two above as big *and* not D&D-shaped). Scoring the predictions that tr
 - House rules: overriding interpretations and numbers per table, visibly.
 - **Visibility** (H, 13 Nov: "a huge set of functionality that we are missing"): Unix-style owner/group/table modes with
   groups derived from play. See docs/VISIBILITY.md. Also multi-seat: the relay.
-- Where health and conditions live (Almanac today) versus Turnip Works, and how the two link.
+- Where health and conditions live (the Desk today) versus Turnip Works, and how the two link.
 - **Targeted rolls** (H, 13 Nov: "a real open UI question"): a roll at a thing whose numbers set the TN. See docs/TARGETING.md;
   the rig needs `against(roller, action, target)`.
