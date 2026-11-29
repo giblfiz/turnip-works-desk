@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Assemble almanac.implausible.enterprises into deploy/dist, then (with --install) copy it to /var/www/almanac.
+# Assemble the Desk (Turnip Works Desk, https://desk.turnipworks.net; Turnip Almanac until 2026-11-29) into deploy/dist,
+# then (with --install) copy it to /var/www/turnip-works-desk (nginx: deploy/nginx-desk.conf).
 #   deploy/site.sh            build and assemble only (check deploy/dist)
 #   deploy/site.sh --install  also install it (sudo) and reload nothing: nginx serves the directory as it is
 # Each table is one page at /<slug>/ with <base href="/">, so all tables share /assets, /rigs, /books/fingerprints.js.
@@ -8,6 +9,7 @@
 # their makers and opens their own copy; see SPEC E2c, the stencil).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+DEST=/var/www/turnip-works-desk
 TABLES=("ssr2:shadowrun" "brp:brp")
 [ -f src/scripts-lb.html ] && TABLES+=("lb:lady-blackbird")
 [ -f src/scripts-srd.html ] && TABLES+=("srd:fifth-edition")
@@ -31,7 +33,7 @@ for t in tables:
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">', 1)
     assert '<base href="/">' in html, 'no place for <base>'
     names = {'ssr2': 'Simplified Shadowrun', 'brp': 'Basic Roleplaying', 'lb': 'Lady Blackbird', 'srd': 'Fifth-edition SRD', 'ep2': 'Eclipse Phase'}
-    html = html.replace('<title>Turnip Almanac</title>', f'<title>Turnip Almanac · {names.get(sys_, slug)}</title>', 1)
+    html = html.replace('<title>Turnip Works Desk</title>', f'<title>Turnip Works Desk · {names.get(sys_, slug)}</title>', 1)
     def bust(m):
         v = ver(m.group(2)); return f'{m.group(1)}{m.group(2)}?v={v}"' if v else m.group(0)
     html = re.sub(r'(src=")((?:rigs|books|assets|campaign)[^"?]*)"', bust, html)
@@ -67,8 +69,8 @@ PY
 find "$D" -name '*.pdf' | grep -v '/downloads/' && { echo "a rulebook PDF slipped into the site: refusing"; exit 1; } || true
 echo "assembled $(du -sh "$D" | cut -f1) in $D"
 if [ "${1:-}" = --install ]; then
-  sudo rm -rf /var/www/almanac.new && sudo cp -r "$D" /var/www/almanac.new
-  sudo find /var/www/almanac.new -type d -exec chmod 755 {} + && sudo find /var/www/almanac.new -type f -exec chmod 644 {} +
-  sudo rm -rf /var/www/almanac.old; [ -d /var/www/almanac ] && sudo mv /var/www/almanac /var/www/almanac.old; sudo mv /var/www/almanac.new /var/www/almanac
-  echo "installed to /var/www/almanac"
+  sudo rm -rf "$DEST.new" && sudo cp -r "$D" "$DEST.new"
+  sudo find "$DEST.new" -type d -exec chmod 755 {} + && sudo find "$DEST.new" -type f -exec chmod 644 {} +
+  sudo rm -rf "$DEST.old"; [ -d "$DEST" ] && sudo mv "$DEST" "$DEST.old"; sudo mv "$DEST.new" "$DEST"
+  echo "installed to $DEST"
 fi

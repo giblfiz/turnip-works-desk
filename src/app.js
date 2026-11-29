@@ -1,7 +1,7 @@
 
 (() => {
 'use strict';
-// Turnip Almanac. One tight cluster: book | party | the map (the anchor) | sessions.
+// Turnip Works Desk ("the Desk"; Turnip Almanac until 2026-11-29). One tight cluster: book | party | the map (the anchor) | sessions.
 // Nothing changes what it shows when you zoom. Big headline labels sit over regions and fade only once
 // they are bigger than the detail under them.
 const C = window.CAMPAIGN, R = window.RIG;
@@ -9,6 +9,7 @@ const C = window.CAMPAIGN, R = window.RIG;
 if (window.BOOK_ART?.[C.book.id]) { const A = window.BOOK_ART[C.book.id]; C.print = [...(C.print || []), ...A.art]; if (A.file) C.book.file = 'books/' + A.file; if (A.pages) C.book.pages = A.pages; }
 const $ = (s, r = document) => r.querySelector(s);
 const vp = $('#vp'), world = $('#world');
+// (storage keys and IndexedDB names keep 'turnip-almanac' for good: the app's old name; renaming them would lose saved tables)
 const STORE_KEY = C.id ? `turnip-almanac-2:${C.id}` : 'turnip-almanac-2';   // one saved table per campaign
 let FROZEN = false;   // set while going back in history, so nothing on the way out overwrites the restored record
 const lsSet = (k, v) => { if (!FROZEN) localStorage.setItem(k, v); };
@@ -169,7 +170,7 @@ label(world, 'The rulebook', BX, BY - 420, 300);
 const pageFrames = [];
 cells.forEach(cell => {
   const cx = cell.x + CGAP / 2, cy = cell.y + CGAP / 2, cw = cell.w - CGAP, chh = cell.h - CGAP, pt = cell.i;
-  if (pt.interp) { const e = add(bk, 'card interpcard', cx, cy, cw / U0, chh / U0, `<div class="fit"><h3>Where this book is open, the Almanac decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`); e.style.transformOrigin = '0 0'; e.style.transform = `scale(${U0})`; requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e)); return; }
+  if (pt.interp) { const e = add(bk, 'card interpcard', cx, cy, cw / U0, chh / U0, `<div class="fit"><h3>Where this book is open, the Desk decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`); e.style.transformOrigin = '0 0'; e.style.transform = `scale(${U0})`; requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e)); return; }
   // the block's own layout: the page-column count and index-column count that let it fill its cell at the largest scale
   let best = null; const m = pt.entries.length, ICW = pt.sw, IRH = pt.sh;
   // the index wraps into as many columns as it needs to stay no taller than the pages beside it (H, 16 Nov: a long

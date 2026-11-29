@@ -1,4 +1,4 @@
-// Turnip Almanac rig: the 5th-edition System Reference Document 5.2.1 (Wizards of the Coast LLC, CC BY 4.0; see NOTICE-SRD.md).
+// Turnip Works Desk rig: the 5th-edition System Reference Document 5.2.1 (Wizards of the Coast LLC, CC BY 4.0; see NOTICE-SRD.md).
 // Data: names, numbers and tables from the SRD (classes 1–20, spells, species, backgrounds, feats, weapons, armour, conditions,
 // XP); every description is a one-line summary in our own words. Monsters and magic items come from rigs/srd-bestiary.js. The data block below is generated from the PDF's structure.
 // Levelling: advancement entries filed under sessions ({ s, xp } and { s, level: {...} } / levels: [...] / back: n); compute()

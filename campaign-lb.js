@@ -1,4 +1,4 @@
-// Turnip Almanac sample campaign for Lady Blackbird (John Harper, One Seven Design; CC BY-NC-SA 3.0 US; see NOTICE-LB.md).
+// Turnip Works Desk sample campaign for Lady Blackbird (John Harper, One Seven Design; CC BY-NC-SA 3.0 US; see NOTICE-LB.md).
 // The five characters are the book's; the players, sessions, notes and threads are our own sample play, in our words.
 // The print index is books/lb-print.json (page regions and our one-line summaries), inlined by the build of this file.
 window.CAMPAIGN = (() => {

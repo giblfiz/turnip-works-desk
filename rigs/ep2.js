@@ -1,4 +1,4 @@
-// Turnip Almanac rig: Eclipse Phase, Second Edition (© Posthuman Studios, CC BY-NC-SA 4.0; see NOTICE-EP2.md).
+// Turnip Works Desk rig: Eclipse Phase, Second Edition (© Posthuman Studios, CC BY-NC-SA 4.0; see NOTICE-EP2.md).
 // Data: names, numbers and lists from the book in our own structure (aptitudes, skills, packages, morphs, traits, ware,
 // gear, sleights, rep networks); every description is a one-line summary in our own words. The data block is generated.
 // The heart of this rig is the EGO / MORPH split: the ego (aptitudes, skills, rep, ego traits, muse, ego Flex) is the
