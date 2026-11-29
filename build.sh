@@ -23,7 +23,7 @@ if [ "$sys" = desk ]; then python3 - <<'PY'
 import os
 r = lambda p: open(p).read()
 css = r('src/style.css') + ''.join(r('src/' + f) for f in sorted(os.listdir('src')) if f.startswith('theme-') and f.endswith('.css'))
-head = r('src/head.html').replace('<title>Turnip Almanac</title>', '<title>Turnip Almanac · Start here</title>')
+head = r('src/head.html').replace('<title>Turnip Works Desk</title>', '<title>Turnip Works Desk · Start here</title>')
 body = '<div id="vp" aria-label="The desk"><div id="world"></div></div>\n<div id="toast" hidden></div>\n'
 page = '<!doctype html>\n' + head + '<style>' + css + '</style>' + body + '<script src="books/fingerprints.js"></script>\n<script>\n' + r('src/orient.js') + '\n' + r('src/blank.js') + '</script>\n'
 open('desk.html', 'w').write(page); print(f'built desk.html ({len(page)} bytes), the blank desk')

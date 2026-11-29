@@ -1,4 +1,4 @@
-# Turnip Almanac — start here
+# Turnip Works Desk ("the Desk"; Turnip Almanac until 2026-11-29) — start here
 Read `SPEC.md` (the accepted system and its experience contracts E1–E17), then `PHOENIX.md` (the change ledger:
 what was asked, reversed and learned), `docs/GENERALIZING.md` (engine / book / rig / campaign seams), `LAB_NOTES.md`.
 Open design: `docs/VISIBILITY.md`, the notes language.

@@ -1,7 +1,7 @@
 
 (() => {
 'use strict';
-// Turnip Almanac. One tight cluster: book | party | the map (the anchor) | sessions.
+// Turnip Works Desk ("the Desk"; Turnip Almanac until 2026-11-29). One tight cluster: book | party | the map (the anchor) | sessions.
 // Nothing changes what it shows when you zoom. Big headline labels sit over regions and fade only once
 // they are bigger than the detail under them.
 const C = window.CAMPAIGN, R = window.RIG;
@@ -9,6 +9,7 @@ const C = window.CAMPAIGN, R = window.RIG;
 if (window.BOOK_ART?.[C.book.id]) { const A = window.BOOK_ART[C.book.id]; C.print = [...(C.print || []), ...A.art]; if (A.file) C.book.file = 'books/' + A.file; if (A.pages) C.book.pages = A.pages; }
 const $ = (s, r = document) => r.querySelector(s);
 const vp = $('#vp'), world = $('#world');
+// (storage keys and IndexedDB names keep 'turnip-almanac' for good: the app's old name; renaming them would lose saved tables)
 const STORE_KEY = C.id ? `turnip-almanac-2:${C.id}` : 'turnip-almanac-2';   // one saved table per campaign
 let FROZEN = false;   // set while going back in history, so nothing on the way out overwrites the restored record
 const lsSet = (k, v) => { if (!FROZEN) localStorage.setItem(k, v); };
@@ -186,7 +187,7 @@ label(world, 'The rulebook', BX, BY - 420, 300);
 const pageFrames = [];
 cells.forEach(cell => {
   const cx = cell.x + CGAP / 2, cy = cell.y + CGAP / 2, cw = cell.w - CGAP, chh = cell.h - CGAP, pt = cell.i;
-  if (pt.interp) { const e = add(bk, 'card interpcard', cx, cy, cw / U0, chh / U0, `<div class="fit"><h3>Where this book is open, the Almanac decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`); e.style.transformOrigin = '0 0'; e.style.transform = `scale(${U0})`; requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e)); return; }
+  if (pt.interp) { const e = add(bk, 'card interpcard', cx, cy, cw / U0, chh / U0, `<div class="fit"><h3>Where this book is open, the Desk decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`); e.style.transformOrigin = '0 0'; e.style.transform = `scale(${U0})`; requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e)); return; }
   // the block's own layout: the page-column count and index-column count that let it fill its cell at the largest scale
   let best = null; const m = pt.entries.length;
   // the index wraps into as many columns as it needs to stay no taller than the pages beside it (H, 16 Nov: a long
@@ -1772,7 +1773,7 @@ document.addEventListener('click', ev => {
   historyNote(`Visibility of ${nodes[id]?.title || id}: ${VIS_MODES.find(x => x[0] === state.vis[id].mode)[1]}`); persist();
   document.querySelectorAll(`.visknob[data-vid="${id}"]`).forEach(k => { k.innerHTML = knobHtml(id); k._o = null; k.parentElement.classList.toggle('vis-private', state.vis[id].mode !== 'all'); }); dirty = true;
 }, true);
-// ---- the desk link to Turnip Works (docs/DESK-PROTOCOL.md; Harry, 20 Nov). The Almanac is a desk client of a TW
+// ---- the desk link to Turnip Works (docs/DESK-PROTOCOL.md; Harry, 20 Nov). The Desk is a desk client of a TW
 // campaign's relay, through TW's GET API (CORS-open): rolls and chat go both ways, the party's pawns carry this sheet's
 // own dice buttons (pressing one there presses it here, so every rules system rolls by its own rules), and a mechanics-
 // only snapshot lets an AI seat read the table. Book text and art never cross.
@@ -1887,7 +1888,7 @@ async function twSnapshot() {
     const nums = box ? [...box.querySelectorAll('.main .pv[data-prov]')].slice(0, 80).map(v => [v.dataset.prov, v.textContent.trim()]) : [];
     return { pc: pc.id, name: choicesOf(pc).name, player: pc.player || '', pawn: tw.pawns?.[pc.id] || null, values: Object.fromEntries(nums), buttons: twButtons(pc) }; });
   const sessions = (typeof allSessions === 'function' ? allSessions() : C.sessions).map(x => ({ n: x.n, title: x.title, date: x.date, prep: !!x.prep }));
-  try { await twPostJson(`/c/${tw.cid}/desk`, { app: 'Turnip Almanac', sys: C.book.id.replace(/^book-/, ''), book: C.book.fullTitle || C.book.title, party, sessions, page: location.origin + location.pathname }); } catch (err) { twStatus = 'snapshot: ' + err.message; }
+  try { await twPostJson(`/c/${tw.cid}/desk`, { app: 'Turnip Works Desk', sys: C.book.id.replace(/^book-/, ''), book: C.book.fullTitle || C.book.title, party, sessions, page: location.origin + location.pathname }); } catch (err) { twStatus = 'snapshot: ' + err.message; }
 }
 { const rs = renderSheet; renderSheet = function (pc) { rs(pc); twSnapshotSoon(); }; }
 { const rc = renderCopyPanel; renderCopyPanel = function () { rc(); renderStart(); }; }

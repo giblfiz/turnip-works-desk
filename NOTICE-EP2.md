@@ -10,7 +10,7 @@ from https://robboyle.info/ (file `EclipsePhase_SecondEdition_v1.3.pdf`) and ope
 `books/EclipsePhase_SecondEdition_v1.3.pdf` for development. The app recognises that exact file by its fingerprint
 and shows its pages, and cuts its illustrations, from your own copy, in your browser.
 
-What is here: the Almanac's Eclipse Phase stencil holds page locations (page numbers and rectangles), names
+What is here: the Desk's Eclipse Phase stencil holds page locations (page numbers and rectangles), names
 (aptitudes, skills, packages, morphs, traits, ware, gear, sleights, rep networks), mechanics arranged in our own
 structure, and our own one-line rule summaries. It reproduces no setting text, fiction or art: setting, fiction and
 history chapters carry labels only, and every picture is cut at runtime from the reader's own copy. The sample

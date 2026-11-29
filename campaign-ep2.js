@@ -1,4 +1,4 @@
-// Turnip Almanac sample campaign for Eclipse Phase, Second Edition (© Posthuman Studios, CC BY-NC-SA 4.0; see NOTICE-EP2.md).
+// Turnip Works Desk sample campaign for Eclipse Phase, Second Edition (© Posthuman Studios, CC BY-NC-SA 4.0; see NOTICE-EP2.md).
 // The players, agents, sessions, people, places and threads are our own sample play, in our words; no character, place or
 // plot comes from the book. Four Firewall agents in four kinds of body (a biomorph, a pod, a synthmorph, and one whose ego
 // can run as an infomorph). Rez awards, spends, new morphs and resleeves are advancement entries filed under sessions

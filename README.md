@@ -1,6 +1,8 @@
-# Turnip Almanac
+# Turnip Works Desk
 
-The desk side of [Turnip Works](https://turnipworks.net): rules, characters, campaign, sessions and table play on one
+*Called Turnip Almanac until 2026-11-29. Live at https://desk.turnipworks.net (the `desk` branch at https://desk-dev.turnipworks.net).*
+
+The Desk, the desk side of [Turnip Works](https://turnipworks.net): rules, characters, campaign, sessions and table play on one
 zoomable canvas. A separate app from the Turnip Works table.
 
 - **Run it:** `python3 -m http.server 8471`, then open http://127.0.0.1:8471/

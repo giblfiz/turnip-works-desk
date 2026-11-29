@@ -40,7 +40,7 @@ const HOW = [
 // the sections. ctx: { where: 'desk'|'table', game, linked: {tableName, seatName, role} | null, role, copy, pics }
 const pic = (ctx, src, alt, cls = '', w = 600, h = 400) => ctx.pics ? `<figure class="opic ${cls}"><img src="assets/orient/${src}" alt="${esc(alt)}" width="${w}" height="${h}" draggable="false"><figcaption>${esc(alt)}</figcaption></figure>` : '';
 const S = {
-  welcome: ctx => `<h1>Turnip Almanac</h1>
+  welcome: ctx => `<h1>Turnip Works Desk</h1>
     <p class="lede">The desk beside the table. Your rules, your characters, your campaign and its sessions, all on one big sheet that you zoom around.</p>
     <p>It sits next to <b>Turnip Works</b>, where the table itself is: the map, the pawns, the dice and the chat. Linked, the two talk to each other. A roll made here lands at the table, and a button pressed on a pawn there rolls here, by the game’s own rules.</p>
     ${ctx.where === 'desk' ? '<p class="next">Start with a game. Everything else on this sheet is the how and the why; zoom out to see all of it.</p>' : ''}`,

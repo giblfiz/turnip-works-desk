@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Assemble almanac.implausible.enterprises into deploy/dist, then (with --install) copy it to /var/www/almanac.
+# Assemble the Desk (Turnip Works Desk, https://desk.turnipworks.net; Turnip Almanac until 2026-11-29) into deploy/dist,
+# then (with --install) copy it to /var/www/turnip-works-desk (nginx: deploy/nginx-desk.conf).
 #   deploy/site.sh            build and assemble only (check deploy/dist)
 #   deploy/site.sh --install  also install it (sudo) and reload nothing: nginx serves the directory as it is
 # Each table is one page at /<slug>/ with <base href="/">, so all tables share /assets, /rigs, /books/fingerprints.js.
 # Script and style references get ?v=<content hash> (Cloudflare keeps static files about 4 hours).
 # No rulebook PDF is ever copied here, except our own books listed in OWN_BOOKS (the reader downloads the rest from
 # their makers and opens their own copy; see SPEC E2c, the stencil).
-#   deploy/site.sh --install-desk   the desk BRANCH: install to /var/www/almanac-desk, paired with desk.turnipworks.net
+#   deploy/site.sh --install-desk   the desk BRANCH: install to /var/www/turnip-works-desk-dev (desk-dev.turnipworks.net,
+#                                   deploy/nginx-desk-dev.conf), paired with the Turnip Works branch at table-desklink.turnipworks.net
 set -euo pipefail
 cd "$(dirname "$0")/.."
-DEST=/var/www/almanac; TW_HOME=""
-if [ "${1:-}" = --install-desk ]; then DEST=/var/www/almanac-desk; TW_HOME=https://desk.turnipworks.net/; set -- --install; fi
+DEST=/var/www/turnip-works-desk; TW_HOME=""
+if [ "${1:-}" = --install-desk ]; then DEST=/var/www/turnip-works-desk-dev; TW_HOME=https://table-desklink.turnipworks.net/; set -- --install; fi
 TABLES=("ssr2:shadowrun" "brp:brp")
 [ -f src/scripts-lb.html ] && TABLES+=("lb:lady-blackbird")
 [ -f src/scripts-srd.html ] && TABLES+=("srd:fifth-edition")
@@ -36,7 +38,7 @@ for t in tables:
     if os.environ.get('TW_HOME'): html = html.replace('<base href="/">', '<base href="/">\n<meta name="robots" content="noindex">\n<script>window.TW_HOME = ' + repr(os.environ['TW_HOME']) + ';</script>', 1)
     assert '<base href="/">' in html, 'no place for <base>'
     names = {'ssr2': 'Simplified Shadowrun', 'brp': 'Basic Roleplaying', 'lb': 'Lady Blackbird', 'srd': 'Fifth-edition SRD', 'ep2': 'Eclipse Phase'}
-    html = html.replace('<title>Turnip Almanac</title>', f'<title>Turnip Almanac · {names.get(sys_, slug)}</title>', 1)
+    html = html.replace('<title>Turnip Works Desk</title>', f'<title>Turnip Works Desk · {names.get(sys_, slug)}</title>', 1)
     def bust(m):
         v = ver(m.group(2)); return f'{m.group(1)}{m.group(2)}?v={v}"' if v else m.group(0)
     html = re.sub(r'(src=")((?:rigs|books|assets|campaign)[^"?]*)"', bust, html)
