@@ -84,3 +84,26 @@ The SRD print stopped at p.203. It now covers pp. 204–364. The generator is `b
 - **Load** (headless Chromium on hearth, 1400×900, first/repeat visit). `main` srd.html: 5.6/3.9 s. This branch: 6.1/4.7 s. Other tables are unchanged (index 4.4/3.0 s both).
 - **Checks.** walk4, scan_layout (all five tables, Chromium + Firefox), and phone.py (srd, index, brp) all pass. A bestiary scan finds 331 cards drawn and nothing outside its card, in both engines. New slips: none overflow. Walks at 1400×900 and iPhone 13 (fly, open a card, roll, add, round order, reload keeps the monsters): zero errors, page scroll width 390 at 390 px.
 - **Open.** ~950 older SRD slips already overflow by 2–27 px (pre-existing, not touched). `tests/builds.js` ember costs 91 on main too.
+
+## 2026-11-29 — renamed Turnip Works Desk ("the Desk"); moved to turnipworks.net
+
+Harry: Turnip Almanac becomes **Turnip Works Desk**, short form "the Desk" (its sibling Turnip Works becomes Turnip Works
+Table, on another track). Repo renamed on GitHub to **giblfiz/turnip-works-desk** (the old URL redirects; the private
+archive keeps its name; the local directory is still `projects/web/turnip-almanac`).
+- **Renamed:** page titles, landing page, Start here / blank desk welcome, rule-gap notes ("the Desk decides"), README,
+  SPEC, CLAUDE.md, NOTICE-EP2, GENERALIZING, DESK-PROTOCOL prose, file headers, the snapshot's `app` name.
+- **Kept on purpose:** every storage key and IndexedDB name (`turnip-almanac-*`: renaming strands saved tables and stored
+  books), `window.almanac` (tests), and the desk link's wire names (`info.src: "almanac"`, window `turnip-almanac:<cid>`,
+  `BroadcastChannel('turnip-almanac')`, `<meta name="tw-almanac">`, TW branch `almanac-desk`).
+- **Hosting.** desk.turnipworks.net = main (`deploy/site.sh --install` → /var/www/turnip-works-desk, deploy/nginx-desk.conf);
+  desk-dev.turnipworks.net = the desk branch (`--install-desk` → /var/www/turnip-works-desk-dev, noindex, TW_HOME =
+  table-desklink.turnipworks.net). The Turnip Works almanac-desk branch build moved from desk. to
+  **table-desklink.turnipworks.net** (same tree /var/www/tw-desk and relay :8099; its Open the desk now points at desk-dev).
+  One-level hyphenated names only: Universal SSL covers *.turnipworks.net, not two levels down.
+  almanac(-desk).implausible.enterprises 301 to desk(-dev).turnipworks.net with path and query (deploy/nginx-redirects.conf).
+- **Gotcha:** saved tables live per origin, so what a browser saved on almanac.implausible.enterprises does not follow
+  the redirect (linked desk tables do: their store is on the TW server).
+- **Checked:** curl 200 + titles on every host, 301s keep /shadowrun/?x=1 and /fifth-edition/; Playwright: 0 console
+  errors on desk.turnipworks.net/shadowrun/ and desk-dev front page; desk link end to end (new table on table-desklink →
+  Open the desk → desk-dev blank desk linked as GM → pick Shadowrun → table linked, TW deskPage set, "tusk guns" roll
+  landed in TW chat with its verdict).
