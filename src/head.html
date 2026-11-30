@@ -4,5 +4,23 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=Alfa+Slab+One&family=Oswald:wght@500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Roboto+Slab:wght@500;700;800&display=swap">
-<script>/* the look, set before anything draws (Options in the quickbar; pulp is the default) */
-try { document.documentElement.dataset.style = localStorage.getItem('turnip-almanac-style') || 'pulp'; } catch { document.documentElement.dataset.style = 'pulp'; }</script>
+<script>/* the look, set before anything draws. A table may declare its genre (a `<!-- genre: … -->` line in its
+src/scripts-<sys>.html; build.sh writes it in below); a genre brings its own looks, kept per genre in this browser.
+?look= picks a look for this visit (a fantasy table: leather, parchment, candle, or a/b/c; any table: pulp, classic).
+Other tables keep the old choice (Options in the quickbar; pulp is the default). */
+(() => {
+  const GENRE = /*@GENRE@*/'', R = document.documentElement;
+  const GENRES = { fantasy: { looks: [['leather', 'Sourcebook on leather'], ['parchment', 'All parchment'], ['candle', 'Candlelit']], alias: { a: 'leather', b: 'parchment', c: 'candle' } } };
+  const G = GENRES[GENRE], KEY = G ? 'turnip-almanac-look:' + GENRE : 'turnip-almanac-style';
+  const ok = k => k === 'pulp' || k === 'classic' || !!G?.looks.some(l => l[0] === k);
+  const norm = k => { k = String(k || '').toLowerCase(); return G?.alias[k] || k; };
+  function apply(k) { k = ok(norm(k)) ? norm(k) : (G ? G.looks[0][0] : 'pulp');
+    if (G && G.looks.some(l => l[0] === k)) { R.dataset.style = GENRE; R.dataset.variant = k; } else { R.dataset.style = k; delete R.dataset.variant; }
+    return k; }
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
+  const q = new URLSearchParams(location.search).get('look');
+  window.DESK_LOOK = { genre: GENRE, key: KEY, looks: [...(G ? G.looks : []), ['pulp', 'Pulp catalogue'], ['classic', 'Classic']], apply,
+    current: () => R.dataset.variant || R.dataset.style, fromUrl: !!(q && ok(norm(q))) };
+  if (GENRE) R.dataset.genre = GENRE;
+  apply(window.DESK_LOOK.fromUrl ? q : saved || '');
+})();</script>

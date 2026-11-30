@@ -38,7 +38,16 @@ const labels = [];
 function label(parent, text, x, y, size, opts = {}) {
   const e = add(parent, 'lbl' + (opts.over ? ' over' : '') + (opts.cls ? ' ' + opts.cls : ''), x, y, opts.w ?? null, null, esc(text));
   e.style.fontSize = size + 'px'; if (opts.align) e.style.textAlign = opts.align;
-  labels.push({ e, size: size * (opts.k || 1), over: !!opts.over, ww: opts.w != null ? opts.w * (opts.k || 1) : null }); return e;
+  labels.push({ e, size: size * (opts.k || 1), over: !!opts.over, ww: opts.w != null ? opts.w * (opts.k || 1) : null, s0: size, y0: y, k: opts.k || 1, region: !opts.over && !opts.cls });
+  if (!opts.over && !opts.cls) labelsTheme(labels.at(-1)); return e;
+}
+// a look may cap the region headlines (CSS --lbl-cap on the root, in world units): a capped headline keeps its foot where
+// it was, so it still sits just above the thing it names (H, 29 Nov: the headlines "fight each other")
+let labelCap = null;
+function labelsTheme(one) {
+  if (!one || labelCap == null) labelCap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lbl-cap')) || Infinity;
+  const cap = labelCap; for (const l of one ? [one] : labels) { if (!l.region) continue; const s = Math.min(l.s0, cap);
+    l.e.style.fontSize = s + 'px'; l.e.style.top = (l.y0 + (l.s0 - s) * 0.86) + 'px'; l.size = s * l.k; l.ww = null; l._o = null; }
 }
 
 const printIndex = Object.fromEntries(C.print.map(p => [p.id, p]));
@@ -1181,7 +1190,7 @@ function labelPass() {
     // a headline over content also fades once the thing it names fills most of the screen: by then you are inside it
     if (l.over && o > 0) { if (l.ww == null && l.e.isConnected) l.ww = l.e.getBoundingClientRect().width / cam.s || 0; const sw = (l.ww || 0) * cam.s;
       if (sw > 0.5 * vw) o *= Math.max(0, 1 - (sw - 0.5 * vw) / (0.3 * vw)); }
-    if (l._o !== o) { l.e.style.opacity = o.toFixed(2); l.e.style.visibility = o < 0.01 ? 'hidden' : ''; l._o = o; } }
+    if (l._o !== o) { l.e.style.opacity = o.toFixed(2); l.e.style.visibility = o < 0.01 ? 'hidden' : ''; if (l.region) l.e.classList.toggle('fading', o < 0.8); l._o = o; } }
 }
 function frame() {
   if (dirty) { dirty = false; labelPass(); if (typeof knobsPass === 'function') knobsPass(); edgeArrows(); drawThreads(); pagesPass(); }
@@ -1558,9 +1567,16 @@ document.addEventListener('click', ev => {
 });
 // ---- Options (H, 16 Nov: "we are ultimately going to need an options menu"). A small key in the quickbar; the first
 // option is the look. Kept per browser.
-const LOOKS = [['pulp', 'Pulp catalogue'], ['classic', 'Classic']];
-function setLook(k) { document.documentElement.dataset.style = k; try { localStorage.setItem('turnip-almanac-style', k); } catch {} tuneApply(); if (typeof paperAll === 'function') setTimeout(paperAll, 50);
-  document.fonts?.ready.then(() => { PCS.forEach(renderSheet); sessionEls.forEach(x => fitCard(x.card)); renderTable(); dirty = true; }); }
+// The looks come from the head script (window.DESK_LOOK): a table's genre brings its own (fantasy: three variants), then
+// pulp and classic. The choice is kept per genre; a ?look= in the address follows the choice so the link stays true.
+const LOOKS = window.DESK_LOOK?.looks || [['pulp', 'Pulp catalogue'], ['classic', 'Classic']];
+const LOOK = () => window.DESK_LOOK?.current() || STYLE();
+function setLook(k) { const before = STYLE();
+  k = window.DESK_LOOK ? window.DESK_LOOK.apply(k) : (document.documentElement.dataset.style = k);
+  try { localStorage.setItem(window.DESK_LOOK?.key || 'turnip-almanac-style', k); } catch {}
+  const u = new URL(location.href); if (u.searchParams.has('look')) { u.searchParams.set('look', k); history.replaceState(history.state, '', u); }
+  tuneApply(); labelsTheme(); dirty = true; if (typeof paperAll === 'function') setTimeout(paperAll, 50);
+  if (STYLE() !== before) document.fonts?.ready.then(() => { PCS.forEach(renderSheet); sessionEls.forEach(x => fitCard(x.card)); renderTable(); dirty = true; }); }   // variants of one style share fonts and fits
 (() => {
   const b = document.createElement('button'); b.type = 'button'; b.id = 'qopts'; b.title = 'Options'; b.setAttribute('aria-label', 'Options');
   b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
@@ -1569,7 +1585,7 @@ function setLook(k) { document.documentElement.dataset.style = k; try { localSto
   b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); });
   b.addEventListener('click', ev => { ev.stopPropagation(); if (m) return close();
     m = document.createElement('div'); m.id = 'optsmenu'; m.setAttribute('role', 'menu');
-    const cur = STYLE();
+    const cur = LOOK();
     m.innerHTML = `<div class="nmh">Look</div><div class="nmseg">${LOOKS.map(([k, n]) => `<button data-look="${k}" class="${k === cur ? 'sel' : ''}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div><button class="tunebtn" data-tune="1">Tune the look…</button><div class="nmfoot">Kept in this browser. More options will live here.</div>`;
     document.body.appendChild(m); const r = qb.getBoundingClientRect(); m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(12, Math.min(innerWidth - m.offsetWidth - 12, r.right - m.offsetWidth)) + 'px';
     m.addEventListener('click', e2 => { if (e2.target.closest('[data-tune]')) { close(); openTuner(); return; } const l = e2.target.closest('[data-look]'); if (!l) return; setLook(l.dataset.look); close(); }); });
@@ -1636,7 +1652,9 @@ function tuneApply(t = tuneGet()) {
 }
 function openTuner() {
   document.querySelector('#tuner')?.remove(); const t = tuneGet(), p = document.createElement('div'); p.id = 'tuner';
-  p.innerHTML = `<div class="th"><b>Tune the look</b><span>${esc(LOOKS.find(l => l[0] === STYLE())?.[1] || '')}</span><button data-tx="close" aria-label="Close">✕</button></div>
+  p.innerHTML = `<div class="th"><b>Tune the look</b><span>${esc(LOOKS.find(l => l[0] === LOOK())?.[1] || '')}</span><button data-tx="close" aria-label="Close">✕</button></div>
+    <div class="tlooks">${LOOKS.map(([k, n]) => `<button data-tlook="${k}" class="${k === LOOK() ? 'sel' : ''}" aria-pressed="${k === LOOK()}">${esc(n)}</button>`).join('')}</div>
+    ${STYLE() === 'pulp' ? '' : '<div class="tnote">The dials below tune the pulp look; pick a look above to compare.</div>'}
     <div class="tbody"><label class="pick"><span>Accent red (pick it)</span><input type="color" data-pick="red" value="${hslHex(t.redh ?? 8, t.reds ?? 38, t.redl ?? 48)}"></label>${DIALS.map(([k, n, lo, hi, st, def]) => `<label><span>${n}</span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${t[k] ?? def}" data-dial="${k}"><output>${t[k] ?? def}</output></label>`).join('')}</div>
     <div class="tf"><button data-tx="copy">Copy settings</button><button data-tx="reset">Reset</button></div>`;
   document.body.appendChild(p);
@@ -1646,7 +1664,8 @@ function openTuner() {
       try { localStorage.setItem(TUNE_KEY, JSON.stringify(t2)); } catch {} tuneApply(t2); return; }
     const i = ev.target.closest('[data-dial]'); if (!i) return; const t2 = tuneGet(); t2[i.dataset.dial] = +i.value; i.nextElementSibling.textContent = i.value;
     try { localStorage.setItem(TUNE_KEY, JSON.stringify(t2)); } catch {} tuneApply(t2); });
-  p.addEventListener('click', ev => { const b = ev.target.closest('[data-tx]'); if (!b) return;
+  p.addEventListener('click', ev => { const tl = ev.target.closest('[data-tlook]'); if (tl) { setLook(tl.dataset.tlook); openTuner(); return; }
+    const b = ev.target.closest('[data-tx]'); if (!b) return;
     if (b.dataset.tx === 'close') p.remove();
     if (b.dataset.tx === 'reset') { try { localStorage.removeItem(TUNE_KEY); } catch {} tuneApply({}); openTuner(); }
     if (b.dataset.tx === 'copy') { const txt = JSON.stringify({ look: STYLE(), ...tuneGet() }); navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select and copy below'; p.querySelector('.tf').insertAdjacentHTML('beforeend', `<textarea readonly>${esc(txt)}</textarea>`); }); } });

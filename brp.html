@@ -5,8 +5,26 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=Alfa+Slab+One&family=Oswald:wght@500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Roboto+Slab:wght@500;700;800&display=swap">
-<script>/* the look, set before anything draws (Options in the quickbar; pulp is the default) */
-try { document.documentElement.dataset.style = localStorage.getItem('turnip-almanac-style') || 'pulp'; } catch { document.documentElement.dataset.style = 'pulp'; }</script>
+<script>/* the look, set before anything draws. A table may declare its genre (a `<!-- genre: … -->` line in its
+src/scripts-<sys>.html; build.sh writes it in below); a genre brings its own looks, kept per genre in this browser.
+?look= picks a look for this visit (a fantasy table: leather, parchment, candle, or a/b/c; any table: pulp, classic).
+Other tables keep the old choice (Options in the quickbar; pulp is the default). */
+(() => {
+  const GENRE = '', R = document.documentElement;
+  const GENRES = { fantasy: { looks: [['leather', 'Sourcebook on leather'], ['parchment', 'All parchment'], ['candle', 'Candlelit']], alias: { a: 'leather', b: 'parchment', c: 'candle' } } };
+  const G = GENRES[GENRE], KEY = G ? 'turnip-almanac-look:' + GENRE : 'turnip-almanac-style';
+  const ok = k => k === 'pulp' || k === 'classic' || !!G?.looks.some(l => l[0] === k);
+  const norm = k => { k = String(k || '').toLowerCase(); return G?.alias[k] || k; };
+  function apply(k) { k = ok(norm(k)) ? norm(k) : (G ? G.looks[0][0] : 'pulp');
+    if (G && G.looks.some(l => l[0] === k)) { R.dataset.style = GENRE; R.dataset.variant = k; } else { R.dataset.style = k; delete R.dataset.variant; }
+    return k; }
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
+  const q = new URLSearchParams(location.search).get('look');
+  window.DESK_LOOK = { genre: GENRE, key: KEY, looks: [...(G ? G.looks : []), ['pulp', 'Pulp catalogue'], ['classic', 'Classic']], apply,
+    current: () => R.dataset.variant || R.dataset.style, fromUrl: !!(q && ok(norm(q))) };
+  if (GENRE) R.dataset.genre = GENRE;
+  apply(window.DESK_LOOK.fromUrl ? q : saved || '');
+})();</script>
 <style>
 /* Layout: one infinite canvas. x = time (shelf → campaign → sessions → now), zoom = abstraction. HUD floats over it. */
 :root {
@@ -828,6 +846,269 @@ html, body { touch-action: none; overscroll-behavior: none; }
 .visknob .vispanel .viswho button { font-size: 11px; padding: 2px 7px; box-shadow: 0 1px 0 var(--ledge, #7a4a1c); }
 .visknob .vispanel i { font-size: 10.5px; color: var(--ink-3); }
 .vis-private { outline: 3px dashed color-mix(in srgb, var(--ochre) 65%, transparent); outline-offset: 6px; }
+
+/* the tuner's look picker (H, 29 Nov: compare the looks live on the real table) */
+#tuner .tlooks { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 4px; }
+#tuner .tlooks button { border: 1.5px solid var(--ochre); background: var(--btn-face, var(--paper)); box-shadow: 0 2px 0 var(--ledge, #a8770f); border-radius: 8px; padding: 5px 9px; font: 600 13px var(--f-body, system-ui); color: var(--ink); cursor: pointer; }
+#tuner .tlooks button.sel { background: var(--ochre); color: var(--paper); box-shadow: none; transform: translateY(2px); }
+#tuner .tnote { padding: 2px 12px 6px; font-size: 12px; color: var(--ink-3); }
+/* ---- Theme: fantasy (H, 29 Nov: "looks per game genre … make it look like it belongs to a classic fantasy sourcebook").
+   A table declares its genre (src/scripts-<sys>.html: <!-- genre: fantasy -->); the head script then sets
+   <html data-style="fantasy" data-variant="leather|parchment|candle">. All three variants share the sourcebook print:
+   warm parchment, maroon small-caps headings over a thin gold rule, a Bookman-style body, pale green note boxes, green
+   zebra tables in a clean sans, gold bars at the foot of pages, and the classic monster stat block. They differ only in
+   the desk, the card chrome and the contrast, never in sizes, so all three share one set of fits.
+   Fonts: the Homebrewery's CC BY-SA 4.0 remakes by Solbera and Ners (assets/themes/fantasy/NOTICE.md); textures are our own.
+   Buttons stay raised (maroon keys with a gilt rim and a ledge; large choices are raised parchment tiles); information
+   stays flat. No live filters: textures are images, every effect is a gradient or a shadow drawn once. */
+@font-face { font-family: "MrEavesRemake"; src: url(assets/themes/fantasy/mr-eaves-sc-remake.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "BookinsanityRemake"; src: url(assets/themes/fantasy/bookinsanity-remake.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "BookinsanityRemake"; font-weight: bold; src: url(assets/themes/fantasy/bookinsanity-remake-bold.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "BookinsanityRemake"; font-style: italic; src: url(assets/themes/fantasy/bookinsanity-remake-italic.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "BookinsanityRemake"; font-style: italic; font-weight: bold; src: url(assets/themes/fantasy/bookinsanity-remake-bold-italic.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "ScalySansRemake"; src: url(assets/themes/fantasy/scaly-sans-remake.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "ScalySansRemake"; font-weight: bold; src: url(assets/themes/fantasy/scaly-sans-remake-bold.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "ScalySansRemake"; font-style: italic; src: url(assets/themes/fantasy/scaly-sans-remake-italic.woff2) format("woff2"); font-display: block; }
+
+:root[data-style="fantasy"] {
+  --maroon: #58180d; --red: #7a200d; --gold: #c9ad6a; --gold-2: #a88a45; --gilt-hi: #f1dc9f; --green: #e0e5c1; --green-ink: #26291a;
+  --parch: #f1e6cb; --parch-lite: #f8f1df; --parch-dark: #e4d4ad;
+  --paper: var(--parch); --ground: #2a1712; --ink: #1d1813; --ink-2: #463a2e; --ink-3: #6f604c; --rule: #8a6d4a40;
+  --ochre: #8a2a14; --ochre-soft: #8a2a1418; --band: #7a4a1a14; --crease: #e2d3ae; --note: var(--green); --note-ink: var(--green-ink);
+  --ledge: #2e0a04; --btn-face: #6b1f10; --mustard: var(--gold);
+  --f-display: "MrEavesRemake", "Libre Baskerville", Georgia, serif;
+  --f-label: "MrEavesRemake", "Libre Baskerville", Georgia, serif;
+  --f-body: "BookinsanityRemake", "Libre Baskerville", Georgia, "Times New Roman", serif;
+  --f-num: "BookinsanityRemake", "Libre Baskerville", Georgia, serif;
+  --f-sans: "ScalySansRemake", "Inter", system-ui, sans-serif;
+  --parch-tex: url(assets/themes/fantasy/parchment.webp);
+  --lbl-cap: 360;                                  /* region headlines are capped (app.js labelsTheme): sized sanely */
+  --shadow: 0 2px 4px #0b06044d, 0 8px 22px #0b060473;
+  --card-c: var(--parch); --card-edge: 0 0 0 1px #9a7a4466; --card-glow: inset 0 0 0 #0000; --bar: 7px; --bar-top: 0px;
+  --ghost-ink: #e9d9b0; --lbl-plate: 1;
+  color-scheme: light;
+}
+/* the three desks */
+:root[data-style="fantasy"][data-variant="leather"] { --ground: #2b120d; --desk: url(assets/themes/fantasy/leather.webp); --desk-size: 640px;
+  --card-c: #f0e4c7; --card-edge: 0 0 0 1px #a0804b88; --card-sh: 0 3px 6px #0d050366, 0 14px 30px #0d0503a6; --vig: #0d0503c0; }
+:root[data-style="fantasy"][data-variant="parchment"] { --ground: #dccaa0; --desk: url(assets/themes/fantasy/parchment.webp); --desk-size: 1100px;
+  --card-c: #faf3e2; --card-edge: 0 0 0 1px #b8964d55; --card-sh: 0 1px 2px #5a3a1a33, 0 6px 18px #5a3a1a3d; --bar-top: 5px; --vig: #6b4a1e55;
+  --ghost-ink: #7a5a2e; --lbl-plate: 0; --rule: #8a6d4a38; --desk-blend: multiply; }
+:root[data-style="fantasy"][data-variant="candle"] { --ground: #1d1b19; --desk: url(assets/themes/fantasy/stone.webp); --desk-size: 720px;
+  --card-c: #eedfbf; --card-edge: 0 0 0 1px #7a5a3088; --card-sh: 0 4px 8px #000000aa, 0 18px 40px #000000c0; --vig: #000000d8;
+  --card-glow: inset 0 0 0 #0000; --card-vig: radial-gradient(ellipse 120% 110% at 50% 42%, #0000 45%, #7a420f3d 78%, #4a26087a 100%); --ghost-ink: #c9b48a; }
+
+:root[data-style="fantasy"] body { background: radial-gradient(ellipse 75% 70% at 50% 45%, #0000 40%, var(--vig) 100%) fixed, var(--desk) 0 0 / var(--desk-size) fixed; background-color: var(--ground); background-blend-mode: normal, var(--desk-blend, normal); }
+:root[data-style="fantasy"][data-variant="candle"] body { background: radial-gradient(ellipse 60% 55% at 50% 42%, #e7a24a1f 0%, #0000 55%), radial-gradient(ellipse 80% 75% at 50% 45%, #0000 35%, var(--vig) 100%) fixed, var(--desk) 0 0 / var(--desk-size) fixed; background-color: var(--ground); }
+:root[data-style="fantasy"] #vp { background-image: none; }
+/* candlelight: the corners of the screen fall into shadow (one static gradient over the view; nothing redrawn on zoom) */
+:root[data-style="fantasy"][data-variant="candle"] #vp::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 4;
+  background: radial-gradient(ellipse 80% 75% at 50% 46%, #0000 50%, #0a05028c 100%); }
+
+/* ---- pages and cards: clean book edges, parchment, a thin tan line, a gold bar at the foot */
+:root[data-style="fantasy"] :is(.card, .sheet, .bk, .scard, .tablecard, .pcard, .inbox, .pockettab, .helpcard, .histcard, .interpcard, .artcard, .chapblk) {
+  background-color: var(--card-c) !important; background-image: linear-gradient(0deg, var(--gold) 0 var(--bar), #0000 var(--bar)), linear-gradient(180deg, var(--gold) 0 var(--bar-top), #0000 var(--bar-top)), var(--card-vig, linear-gradient(#0000, #0000)), var(--parch-tex) !important;
+  background-size: auto, auto, 100% 100%, 820px !important; background-blend-mode: normal, normal, multiply, multiply !important;
+  border: 0 !important; border-radius: 3px !important; box-shadow: var(--card-edge), var(--card-glow), var(--card-sh) !important; }
+:root[data-style="fantasy"] .sheet { --bar: 12px; }
+:root[data-style="fantasy"][data-variant="parchment"] .sheet { --bar-top: 9px; }
+:root[data-style="fantasy"] :is(.chapblk, .bk) { --bar: 0px; --bar-top: 0px; }
+:root[data-style="fantasy"] .chapblk { background-color: #e9dbb8 !important; box-shadow: 0 0 0 1px #9a7a4455, 0 2px 8px #0b060440 !important; }
+:root[data-style="fantasy"][data-variant="candle"] .chapblk { box-shadow: 0 0 0 1px #9a7a4455, inset 0 0 40px #6b3a0e40, 0 2px 8px #0008 !important; }
+:root[data-style="fantasy"] .bk { background-color: #e2d0a6 !important; box-shadow: 0 0 0 1px #9a7a4488, 0 0 0 7px #7a5a2a33, var(--card-sh) !important; }
+:root[data-style="fantasy"] .pagef { border: 0; border-radius: 1px; box-shadow: 0 0 0 1px #6b4a2a40, 0 2px 7px #0b060466; }
+:root[data-style="fantasy"] .ghost, :root[data-style="fantasy"] .seat { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+/* close in, the wide shadows rest (their cost grows with the area on screen) */
+#vp.close :is(.card, .sheet, .scard, .tablecard, .pcard, .histcard, .helpcard, .interpcard, .pockettab, .inbox, .chapblk, .bk, .artcard) { --card-sh: 0 0 0 #0000; }
+:root[data-style="fantasy"] #vp.close :is(.card, .sheet, .scard, .tablecard, .pcard, .histcard, .helpcard, .interpcard, .pockettab, .inbox, .artcard) { box-shadow: var(--card-edge), var(--card-glow) !important; }
+
+/* ---- type: maroon small caps over a gold rule; Bookman-style body; a clean sans for tables and notes */
+:root[data-style="fantasy"] body { font-family: var(--f-body); }
+:root[data-style="fantasy"] :is(.card, .tablecard, .histcard, .helpcard, .interpcard, .scard, .pcard) :is(h2, h3),
+:root[data-style="fantasy"] :is(.nm, .bhead h2, .shead h2, .bstep .q h3, .chaphead b, .grouph, .srdsph, .msec h4) {
+  font-family: var(--f-display); font-weight: 400; color: var(--maroon); letter-spacing: .01em; text-transform: none; }
+:root[data-style="fantasy"] :is(.card, .tablecard, .histcard, .helpcard, .interpcard) h3:not(.entry h3) { border-bottom: 2px solid var(--gold); padding-bottom: .08em; }
+:root[data-style="fantasy"] .sec { font-family: var(--f-display); color: var(--maroon); text-transform: none; letter-spacing: .02em; font-weight: 400; font-size: 1.45em; line-height: 1.05;
+  border-bottom: 2px solid var(--gold); padding-bottom: 2px; }
+:root[data-style="fantasy"] :is(.sub3, .chap, .ahead .an, .q .no, .hday, .chaphead span, .date) { font-family: var(--f-display); letter-spacing: .03em; }
+:root[data-style="fantasy"] :is(.budget .k, .der .k, .track .k, .srdabx > .k, .srdadv .k, .srdslot .k, .mline .k, .mskills .k, .statcard .mder .k) { font-family: var(--f-display); color: var(--red); letter-spacing: .05em; font-weight: 400; }
+:root[data-style="fantasy"] :is(.pv, .bv, .v, output, .hp, .tn, .ht, .srdmod, .budget .bv) { font-family: var(--f-num); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+:root[data-style="fantasy"] :is(.srdres .k, .srdft .k, .srdcn .k, .ment > .k, .srdcast b, .srdatk b, .row b, .opt b em) { font-family: var(--f-body); font-weight: 700; font-style: italic; }
+:root[data-style="fantasy"] .nm { color: var(--maroon); }
+:root[data-style="fantasy"] .srdfrom, :root[data-style="fantasy"] .srdsch, :root[data-style="fantasy"] .srddot, :root[data-style="fantasy"] .entry .stag, :root[data-style="fantasy"] .mn { color: var(--red); }
+:root[data-style="fantasy"] .srdsph { border-bottom-color: var(--gold); }
+:root[data-style="fantasy"] .srdbar i, :root[data-style="fantasy"] .budget .bar i { background: linear-gradient(90deg, var(--red), #a8401f); }
+
+/* ---- information: flat, tinted, borderless; lists as green zebra tables in the sans */
+:root[data-style="fantasy"] :is(.budget > div, .der > div, .row, .srdabx, .srdres, .srdcard, .mtag) { background: #7a4a1a14 !important; border: 0 !important; border-radius: 3px; box-shadow: none; }
+:root[data-style="fantasy"] .row.on { background: #c9ad6a40 !important; }
+:root[data-style="fantasy"] .acol { background: transparent !important; border: 0 !important; border-radius: 0; }
+:root[data-style="fantasy"] :is(.acol, .srdskl) .sk { border-top: 0; font-family: var(--f-sans); }
+:root[data-style="fantasy"] :is(.acol, .srdskl) .sk:nth-child(odd) { background: var(--green); }
+:root[data-style="fantasy"] .sk .k { font-family: var(--f-sans); }
+:root[data-style="fantasy"] :is(.srdft, .srdatk, .ment) { border-top-color: #9a7a4430; }
+/* the green note box: sticky notes and "where the book is open" */
+:root[data-style="fantasy"] .loose { background: var(--green) !important; border: 0 !important; border-radius: 1px !important;
+  box-shadow: inset 0 5px 0 #5f5a3a, inset 0 -5px 0 #5f5a3a, 0 3px 10px #0b060466 !important; color: var(--green-ink); }
+:root[data-style="fantasy"] .loose .body { font-family: var(--f-sans); }
+:root[data-style="fantasy"] .loose .grip { background: transparent; }
+:root[data-style="fantasy"] .interpcard { background-color: var(--green) !important; background-image: var(--parch-tex) !important; background-size: 820px !important; background-blend-mode: multiply !important;
+  box-shadow: inset 0 9px 0 #5f5a3a, inset 0 -9px 0 #5f5a3a, var(--card-sh) !important; }
+:root[data-style="fantasy"] .interpcard .t { font-family: var(--f-sans); color: var(--green-ink); }
+/* drop caps where a card opens with prose */
+:root[data-style="fantasy"] :is(.scard .recap, .pcard .t)::first-letter { font-family: var(--f-display); color: var(--maroon); float: left; font-size: 2.9em; line-height: .8; padding: .05em .08em 0 0; }
+
+/* ---- headline labels: maroon small caps over a gold rule, on a parchment slip where the desk is dark */
+:root[data-style="fantasy"] .lbl { font-family: var(--f-display); font-weight: 400; color: var(--maroon); -webkit-text-stroke: 0; text-shadow: none; letter-spacing: .02em; }
+:root[data-style="fantasy"] .lbl:not(.over):not(.pnumlbl) { line-height: 1; padding: .1em .32em .06em; border-bottom: .05em solid var(--gold);
+  background: color-mix(in srgb, var(--parch-lite) calc(var(--lbl-plate) * 100%), #0000); background-image: linear-gradient(#0000, #0000);
+  box-shadow: 0 .02em 0 #0000, 0 .04em .14em #0b0604 calc(var(--lbl-plate) * 70%); border-radius: .03em; }
+:root[data-style="fantasy"][data-variant="parchment"] .lbl:not(.over):not(.pnumlbl) { background: none; box-shadow: none; padding: 0 .04em .04em; }
+:root[data-style="fantasy"] .lbl.over { color: var(--maroon); text-shadow: 0 0 .1em var(--parch-lite), 0 0 .28em #f8f1dfcc; }
+:root[data-style="fantasy"] .lbl.chaplbl { color: var(--maroon); }
+:root[data-style="fantasy"] .lbl.pnumlbl, :root[data-style="fantasy"] .lbl.over.pnumlbl { color: var(--gold-2); text-shadow: none; }
+:root[data-style="fantasy"] .lbl.onmap { color: var(--maroon); text-shadow: 0 0 .15em var(--parch-lite); }
+:root[data-style="fantasy"] .lbl.blbl { color: var(--maroon); }
+
+/* ---- buttons: small maroon keys with a gilt rim and a dark ledge; they press down. Chosen: sunk, gold leaf */
+:root[data-style="fantasy"] :is(.btn, .die, .stepper button, .asof button, .tokens .upl, .seg button, .chipgrid button, .tb, .track button, .donebtn, .qskills button, .keyb, .rmpc) {
+  background: linear-gradient(180deg, #8f2f1b 0%, #6e2011 52%, #571608 100%) !important; color: #f8ebcf !important; border: 1.5px solid #c9a75a !important; border-radius: 5px !important;
+  box-shadow: inset 0 1px 0 #ffe7b23d, 0 3px 0 var(--ledge), 0 4px 6px #0b060466 !important; text-shadow: 0 1px 0 #2a0802; }
+:root[data-style="fantasy"] :is(.btn, .tb, .seg button, .asof button, .keyb, .rmpc, .donebtn, .chipgrid button) { font-family: var(--f-display) !important; letter-spacing: .04em; text-transform: none; font-weight: 400 !important; }
+:root[data-style="fantasy"] .die { font-family: var(--f-num); }
+:root[data-style="fantasy"] .tokens button { border: 2px solid #c9a75a !important; border-radius: 4px !important; background: #2a1510 !important; box-shadow: 0 3px 0 var(--ledge), 0 4px 6px #0b060466 !important; }
+:root[data-style="fantasy"] :is(.btn, .die, .tb, .keyb, .seg button, .asof button, .chipgrid button, .stepper button):hover { filter: none; background: linear-gradient(180deg, #9c3620 0%, #7a2513 52%, #5f190a 100%) !important; }
+:root[data-style="fantasy"] :is(.btn, .die, .opt, .tb, .keyb, .seg button, .asof button, .chipgrid button, .stepper button, .donebtn):active { transform: translateY(3px); box-shadow: inset 0 2px 4px #0006, 0 0 0 var(--ledge) !important; }
+:root[data-style="fantasy"] :is(.seg button.sel, .chipgrid button.sel, .asof button.on, .tokens button.sel) {
+  background: linear-gradient(180deg, #e8cd86, #d2ae5e) !important; color: #3a0f06 !important; text-shadow: none; transform: translateY(3px);
+  box-shadow: inset 0 2px 4px #6b4a1888, 0 0 0 0 #0000 !important; border-color: #8a6a2a !important; }
+:root[data-style="fantasy"] .chipgrid button span, :root[data-style="fantasy"] .chipgrid button.sel span { color: inherit !important; opacity: .85; }
+/* large choices: raised parchment tiles with a gilt rim and a ledge; chosen sinks and turns maroon */
+:root[data-style="fantasy"] .opt { background: linear-gradient(180deg, #fcf7ea 0%, #f0e4c6 100%) !important; color: var(--ink) !important; border: 1.5px solid #b8964d !important; border-radius: 5px !important;
+  box-shadow: inset 0 1px 0 #ffffffb0, 0 4px 0 #7a5a2e, 0 5px 8px #0b060440 !important; }
+:root[data-style="fantasy"] .opt b { font-family: var(--f-display); font-weight: 400; color: var(--maroon); letter-spacing: .02em; }
+:root[data-style="fantasy"] .opt b em { color: var(--red) !important; font-family: var(--f-body); }
+:root[data-style="fantasy"] .opt span { color: var(--ink-2) !important; }
+:root[data-style="fantasy"] .opt.sel { background: linear-gradient(180deg, #7d2615, #5f190b) !important; color: #f8ebcf !important; transform: translateY(4px); border-color: #c9a75a !important;
+  box-shadow: inset 0 3px 6px #0007, 0 0 0 0 #0000 !important; }
+:root[data-style="fantasy"] :is(.opt.sel b, .opt.sel span, .opt.sel b em) { color: #f8ebcf !important; }
+:root[data-style="fantasy"] .stepper button { font-family: var(--f-num); }
+:root[data-style="fantasy"] .launchbtn { background: linear-gradient(180deg, #842a17 0%, #64190c 60%, #4f1307 100%) !important; color: #f8ebcf !important; border: 0 !important; border-radius: 10px !important;
+  box-shadow: inset 0 0 0 10px #64190c, inset 0 0 0 14px #c9a75a, inset 0 3px 0 #ffe7b240, 0 18px 0 #2a0803, 0 22px 26px #0b0604aa !important; }
+:root[data-style="fantasy"] .launchbtn b { font-family: var(--f-display); font-weight: 400; color: #f8ebcf; letter-spacing: .02em; }
+:root[data-style="fantasy"] :is(.launchbtn small, .launchbtn .plus) { color: #ecd49a !important; }
+:root[data-style="fantasy"] .seatbtn, :root[data-style="fantasy"] .ghostbtn { background: transparent !important; color: var(--ghost-ink) !important; border: 5px dashed color-mix(in srgb, var(--ghost-ink) 70%, #0000) !important; border-radius: 6px !important; box-shadow: none !important; font-family: var(--f-display) !important; font-weight: 400 !important; }
+:root[data-style="fantasy"] :is(.srdpips, .srdslot) button { border-color: var(--maroon); border-radius: 3px; }
+:root[data-style="fantasy"] :is(.srdpips, .srdslot) button.L, :root[data-style="fantasy"] .srdcond.sel { background: var(--red); border-color: var(--maroon); }
+:root[data-style="fantasy"] .srdcond { font-family: var(--f-sans); border-color: #9a7a4466; border-radius: 3px; }
+/* links to elsewhere: a maroon word over a gold rule, never a button */
+:root[data-style="fantasy"] .chip { background: #58180d0f; color: var(--maroon); border-radius: 2px; box-shadow: inset 0 -1.5px 0 var(--gold); font-family: var(--f-display); letter-spacing: .03em; font-weight: 400; }
+
+/* ---- the builder: a framed panel in the sheet's corner; steps are parchment leaves */
+:root[data-style="fantasy"] .builder { background: #e8d9b4 var(--parch-tex) 0 0 / 820px !important; background-blend-mode: multiply !important; border: 0 !important; border-radius: 2px !important;
+  box-shadow: inset 0 0 0 6px #f3e9d0, inset 0 0 0 8px #b8964d, inset 0 0 0 11px #f3e9d0, inset 0 0 0 12px #b8964d88 !important; }
+:root[data-style="fantasy"] .builder.active { box-shadow: inset 0 0 0 6px #f3e9d0, inset 0 0 0 8px #b8964d, 0 0 0 8px #c9ad6acc !important; }
+:root[data-style="fantasy"] .bstep { background: var(--parch-lite) var(--parch-tex) 0 0 / 820px; background-blend-mode: multiply; border: 0; border-radius: 3px; box-shadow: 0 0 0 1px #9a7a4455, 0 2px 6px #0b060426; }
+:root[data-style="fantasy"] .bstep .q .no { color: var(--gold-2); }
+:root[data-style="fantasy"] :is(.loginput, .logwho, .karmabar select, .bstep input, .bstep select) { background: #fbf6ea; border: 1.5px solid #b8964d99 !important; border-radius: 3px; color: var(--ink); font-family: var(--f-body); box-shadow: inset 0 2px 3px #5a3a1a22; }
+
+/* ---- sessions, people, the table, history */
+:root[data-style="fantasy"] .scard .snum { font-family: var(--f-display); font-weight: 400; color: var(--gold-2); }
+:root[data-style="fantasy"] .scard.prep { background-color: #f4ead0 !important; box-shadow: 0 0 0 2px #b8964d, var(--card-sh) !important; }
+:root[data-style="fantasy"] .sgroup { border-top: 1px solid #b8964d88; }
+:root[data-style="fantasy"] .pcard .num { color: var(--red); font-family: var(--f-display); }
+:root[data-style="fantasy"] .roll { background: var(--parch-lite); border: 1px solid #b8964d88; border-radius: 3px; font-family: var(--f-body); }
+:root[data-style="fantasy"] .roll .dd i { border-color: #9a7a4488; border-radius: 3px; }
+:root[data-style="fantasy"] .roll .dd i.ok { background: var(--red); border-color: var(--maroon); color: #f8ebcf; }
+:root[data-style="fantasy"] .portrait { border: 2px solid #b8964d; border-radius: 3px; box-shadow: 0 0 0 4px #f1e6cb, 0 0 0 5px #b8964d88; }
+
+/* ---- the map: framed like a plate in the book, a double gold rule inside its edge */
+:root[data-style="fantasy"] .map { border-radius: 2px; border: 0; box-shadow: 0 0 0 2px #9a7a44aa, var(--card-sh); }
+:root[data-style="fantasy"] .map.blankmap { background: #eadbb6 var(--parch-tex) 0 0 / 1400px; background-blend-mode: multiply;
+  box-shadow: inset 0 0 0 90px #f3e8cc, inset 0 0 0 118px #b8964d, inset 0 0 0 150px #f3e8cc, inset 0 0 0 162px #8a2a14b0, inset 0 0 600px 120px #8a5a2040, 0 0 0 3px #9a7a44aa, var(--card-sh); }
+:root[data-style="fantasy"] .map .attrib { font-family: var(--f-sans); background: #f3e8cccc; }
+
+/* ---- the rulebook: pages in clean frames; index slips with a maroon ribbon; regions lit in gold */
+:root[data-style="fantasy"] .chapblk .entry:not(.statcard) { background: var(--parch-lite) var(--parch-tex) 0 0 / 820px !important; background-blend-mode: multiply !important; border: 0 !important; border-radius: 2px !important;
+  box-shadow: inset 5px 0 0 var(--gold-2), 0 0 0 1px #9a7a4444, 0 1px 3px #0b060433 !important; }
+:root[data-style="fantasy"] .chapblk .entry:not(.statcard) h3 { font-family: var(--f-display); font-weight: 400; color: var(--maroon); border: 0; letter-spacing: .02em; }
+:root[data-style="fantasy"] .chapblk .entry:not(.statcard) .t { font-family: var(--f-sans); color: var(--ink-2); }
+:root[data-style="fantasy"] .region:hover { box-shadow: inset 0 0 0 2px #b8964daa; background: #c9ad6a1c; }
+:root[data-style="fantasy"] .region.hl { box-shadow: inset 0 0 0 4px #a88a45; background: #c9ad6a33; }
+:root[data-style="fantasy"] .region .rt { font-family: var(--f-display); color: var(--maroon); background: var(--parch-lite); border-color: #b8964d; }
+
+/* ---- the monster stat block: the classic one. Cream page, gold-orange bars at head and foot, red tapered rules,
+   red small-caps name, red labels, the ability table bare and centred; every number that rolls stays a key */
+:root[data-style="fantasy"] .statcard { background-color: #fbf0d9 !important; background-image: var(--parch-tex) !important; background-size: 820px !important; background-blend-mode: multiply !important;
+  border-radius: 0 !important; box-shadow: 0 0 0 1px #9a7a4455, 0 2px 8px #0b06044d !important; }
+:root[data-style="fantasy"] .statcard::before, :root[data-style="fantasy"] .statcard::after { content: ''; position: absolute; left: 0; right: 0; height: 9px; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, #f0b347, #d98d22); box-shadow: 0 0 0 1px #3a1d0a99; }
+:root[data-style="fantasy"] .statcard::before { top: 0; }
+:root[data-style="fantasy"] .statcard::after { bottom: 0; }
+:root[data-style="fantasy"] .statcard .mname { font-family: var(--f-display); font-weight: 400; color: var(--red); letter-spacing: .02em; }
+:root[data-style="fantasy"] .statcard .mwho { font-family: var(--f-body); font-style: italic; color: var(--ink); }
+:root[data-style="fantasy"] .statcard .mhead { padding-bottom: 6px; background: linear-gradient(90deg, #922610 0%, #922610 45%, #92261000 100%) 0 100% / 100% 3px no-repeat; }
+:root[data-style="fantasy"] .statcard :is(.mder > div, .srdabx) { background: transparent !important; text-align: center; }
+:root[data-style="fantasy"] .statcard .mder { padding-bottom: 8px; background: linear-gradient(90deg, #922610 0%, #922610 45%, #92261000 100%) 0 100% / 100% 3px no-repeat; }
+:root[data-style="fantasy"] .statcard .mab { padding-bottom: 8px; background: linear-gradient(90deg, #922610 0%, #922610 45%, #92261000 100%) 0 100% / 100% 3px no-repeat; }
+:root[data-style="fantasy"] .statcard :is(.mder .k, .srdabx > .k, .mline .k, .mskills .k) { color: var(--red); font-family: var(--f-display); font-weight: 400; letter-spacing: .04em; }
+:root[data-style="fantasy"] .statcard :is(.mline, .mflat, .mspl) { color: var(--ink); font-family: var(--f-body); }
+:root[data-style="fantasy"] .statcard .mab .pv, :root[data-style="fantasy"] .statcard .pv { color: var(--ink); }
+:root[data-style="fantasy"] .statcard .msec h4 { color: var(--red); border-bottom: 1px solid var(--red); font-weight: 400; }
+:root[data-style="fantasy"] .statcard .msec h4 span { font-family: var(--f-body); color: var(--ink-3); }
+:root[data-style="fantasy"] .statcard .ment { border-top: 0; }
+:root[data-style="fantasy"] .statcard .ment > .k { color: var(--ink); }
+:root[data-style="fantasy"] .statcard .mtag { background: transparent !important; font-style: italic; padding: 0; }
+:root[data-style="fantasy"] .statcard .die.wide { border-radius: 4px !important; }
+:root[data-style="fantasy"] .statcard:not(.drawn) h3 { color: var(--red); font-family: var(--f-display); font-weight: 400; }
+
+/* ---- the quickbar, toasts, menus, thread ends, edge arrows: parchment plates with a gilt line */
+:root[data-style="fantasy"] #qbar { background: var(--parch-lite) var(--parch-tex) 0 0 / 700px; background-blend-mode: multiply; border: 1.5px solid #b8964d; border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #fbf6ea, inset 0 0 0 4px #b8964d66, 0 4px 14px #0b060499; }
+:root[data-style="fantasy"] #qbar textarea { font-family: var(--f-body); color: var(--ink); }
+:root[data-style="fantasy"] #qbar textarea::placeholder { color: #7a6a52; font-style: italic; }
+:root[data-style="fantasy"] #qbar kbd { font-family: var(--f-sans); border-color: #b8964d99; color: var(--ink-3); }
+:root[data-style="fantasy"] :is(#qback, #qopts) { background: linear-gradient(180deg, #8f2f1b, #5f190b); color: #f8ebcf; border: 1.2px solid #c9a75a; border-radius: 4px; box-shadow: 0 2px 0 var(--ledge); }
+:root[data-style="fantasy"] #qres, :root[data-style="fantasy"] #optsmenu, :root[data-style="fantasy"] .notemenu, :root[data-style="fantasy"] #tuner {
+  background: var(--parch-lite) var(--parch-tex) 0 0 / 700px; background-blend-mode: multiply; border: 1.5px solid #b8964d; border-radius: 5px; box-shadow: 0 6px 20px #0b0604aa; color: var(--ink); }
+:root[data-style="fantasy"] :is(#optsmenu, .notemenu) .nmh { font-family: var(--f-display); color: var(--maroon); border-bottom: 1.5px solid var(--gold); }
+:root[data-style="fantasy"] :is(#optsmenu, .notemenu) .nmseg button { background: linear-gradient(180deg, #fcf7ea, #efe2c2); color: var(--maroon); border: 1.5px solid #b8964d; box-shadow: 0 2px 0 #7a5a2e; border-radius: 4px; font-family: var(--f-display); letter-spacing: .03em; }
+:root[data-style="fantasy"] :is(#optsmenu, .notemenu) .nmseg button.sel { background: linear-gradient(180deg, #7d2615, #5f190b); color: #f8ebcf; box-shadow: inset 0 2px 4px #0007; transform: translateY(2px); }
+:root[data-style="fantasy"] #toast .roll { background: var(--parch-lite) var(--parch-tex) 0 0 / 600px; background-blend-mode: multiply; border: 1.5px solid #b8964d; box-shadow: 0 0 0 3px #f8f1df, 0 0 0 4px #b8964d77, 0 6px 16px #0b0604aa; }
+:root[data-style="fantasy"] .tend { background: linear-gradient(180deg, #8f2f1b, #5f190b) !important; color: #f8ebcf !important; border: 1px solid #c9a75a !important; font-family: var(--f-display); letter-spacing: .03em; }
+:root[data-style="fantasy"] .tend.build { background: linear-gradient(180deg, #e8cd86, #d2ae5e) !important; color: #3a0f06 !important; }
+:root[data-style="fantasy"] .arrow { background: var(--parch-lite); border: 1.5px solid #b8964d; border-radius: 5px; font-family: var(--f-display); color: var(--maroon); }
+:root[data-style="fantasy"] .visknob .vispanel { background: var(--parch-lite); border-color: #b8964d; font-family: var(--f-body); }
+:root[data-style="fantasy"] .visknob .vispanel b { font-family: var(--f-display); color: var(--maroon); font-weight: 400; }
+:root[data-style="fantasy"] .visknob .vispanel button { background: linear-gradient(180deg, #fcf7ea, #efe2c2); color: var(--maroon); border: 1.4px solid #b8964d; box-shadow: 0 3px 0 #7a5a2e; border-radius: 4px; }
+:root[data-style="fantasy"] .visknob .vispanel button.sel { background: linear-gradient(180deg, #7d2615, #5f190b); color: #f8ebcf; transform: translateY(3px); box-shadow: inset 0 3px 6px #0007; }
+:root[data-style="fantasy"] .visknob .visicon { background: var(--parch-lite); border-color: #b8964d; color: var(--maroon); }
+/* pages not drawn yet: blank parchment leaves, not white stripes */
+:root[data-style="fantasy"] .pagef .ph { background: #f1e6cb var(--parch-tex) 0 0 / 820px; background-blend-mode: multiply; color: #c9b48a; font-family: var(--f-display); }
+:root[data-style="fantasy"] .pagef .ph small { color: #a8936a; font-family: var(--f-body); }
+:root[data-style="fantasy"] :is(.btn, .tb, .keyb) { white-space: nowrap; }
+/* keys whose words are wider in this type than the square they were given: the key grows to its words (never clipped, E7) */
+:root[data-style="fantasy"] .track .btn { width: auto; min-width: 38px; padding: 0 8px; }
+:root[data-style="fantasy"] .statcard .srdabx .die.wide { width: auto; min-width: 34px; padding: 0 5px; letter-spacing: 0; }
+/* places on the map: names on a parchment slip, not white labels */
+:root[data-style="fantasy"] .place .pn { font-family: var(--f-display); font-weight: 400; color: var(--maroon); background: #f8f1dfe8; border-radius: 3px; box-shadow: inset 0 -3px 0 var(--gold); }
+:root[data-style="fantasy"] .place .pnote { font-family: var(--f-body); color: var(--ink-2); background: #f8f1dfd0; border-radius: 3px; }
+:root[data-style="fantasy"] .place .tw { font-family: var(--f-display); color: var(--maroon); border-color: var(--gold-2); background: var(--parch-lite); border-radius: 4px; }
+:root[data-style="fantasy"] .place:hover { background: #c9ad6a2a; }
+/* the round order: entries are flat rows of the page, the one acting is lit in gold */
+:root[data-style="fantasy"] .tablecard .init li { border: 0; border-radius: 3px; background: #7a4a1a12; }
+:root[data-style="fantasy"] .tablecard .init li:nth-child(odd) { background: var(--green); }
+:root[data-style="fantasy"] .tablecard .init li.on { border: 0; background: #c9ad6a55; box-shadow: inset 6px 0 0 var(--maroon); }
+/* empty seats: a dashed outline you can see from across the table */
+:root[data-style="fantasy"] .seatbtn { border-width: 9px !important; border-color: color-mix(in srgb, var(--ghost-ink) 80%, #0000) !important; font-size: 120px !important; }
+/* a headline fading as you zoom in sheds its slip first (app.js labelPass marks it), so no half-clear box sits over the cards */
+:root[data-style="fantasy"] .lbl.fading:not(.over):not(.pnumlbl) { background: none; box-shadow: none; border-bottom-color: #0000; }
+:root[data-style="fantasy"] .inbox h2 { font-family: var(--f-display); font-weight: 400; color: var(--maroon); }
+:root[data-style="fantasy"] #optsmenu .tunebtn, :root[data-style="fantasy"] #tuner .tf button { background: linear-gradient(180deg, #fcf7ea, #efe2c2); color: var(--maroon); border: 1.5px solid #b8964d; box-shadow: 0 2px 0 #7a5a2e; border-radius: 4px; font-family: var(--f-display); letter-spacing: .03em; font-size: 15px; }
+:root[data-style="fantasy"] #optsmenu .nmfoot { font-family: var(--f-body); color: var(--ink-3); }
+:root[data-style="fantasy"] #tuner .th b { font-family: var(--f-display); color: var(--maroon); font-weight: 400; font-size: 18px; }
+:root[data-style="fantasy"] #tuner .tlooks button { background: linear-gradient(180deg, #fcf7ea, #efe2c2); color: var(--maroon); border: 1.5px solid #b8964d; box-shadow: 0 2px 0 #7a5a2e; border-radius: 4px; font-family: var(--f-display); letter-spacing: .03em; }
+:root[data-style="fantasy"] #tuner .tlooks button.sel { background: linear-gradient(180deg, #7d2615, #5f190b); color: #f8ebcf; box-shadow: inset 0 2px 4px #0007; }
 /* ---- Theme: Pulp catalogue (Harry, 16 Nov: "grab the look and feel from the pulp catalog option").
    From the generated study 15-pulp-catalogue, read by Gemini: newsprint cards on a dark desk, crimson and mustard,
    slab display type, condensed caps labels, ink-ruled boxes with hard offset shadows, bevelled red keys,
@@ -1077,7 +1358,16 @@ const labels = [];
 function label(parent, text, x, y, size, opts = {}) {
   const e = add(parent, 'lbl' + (opts.over ? ' over' : '') + (opts.cls ? ' ' + opts.cls : ''), x, y, opts.w ?? null, null, esc(text));
   e.style.fontSize = size + 'px'; if (opts.align) e.style.textAlign = opts.align;
-  labels.push({ e, size: size * (opts.k || 1), over: !!opts.over, ww: opts.w != null ? opts.w * (opts.k || 1) : null }); return e;
+  labels.push({ e, size: size * (opts.k || 1), over: !!opts.over, ww: opts.w != null ? opts.w * (opts.k || 1) : null, s0: size, y0: y, k: opts.k || 1, region: !opts.over && !opts.cls });
+  if (!opts.over && !opts.cls) labelsTheme(labels.at(-1)); return e;
+}
+// a look may cap the region headlines (CSS --lbl-cap on the root, in world units): a capped headline keeps its foot where
+// it was, so it still sits just above the thing it names (H, 29 Nov: the headlines "fight each other")
+let labelCap = null;
+function labelsTheme(one) {
+  if (!one || labelCap == null) labelCap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lbl-cap')) || Infinity;
+  const cap = labelCap; for (const l of one ? [one] : labels) { if (!l.region) continue; const s = Math.min(l.s0, cap);
+    l.e.style.fontSize = s + 'px'; l.e.style.top = (l.y0 + (l.s0 - s) * 0.86) + 'px'; l.size = s * l.k; l.ww = null; l._o = null; }
 }
 
 const printIndex = Object.fromEntries(C.print.map(p => [p.id, p]));
@@ -2472,7 +2762,7 @@ function labelPass() {
     // a headline over content also fades once the thing it names fills most of the screen: by then you are inside it
     if (l.over && o > 0) { if (l.ww == null && l.e.isConnected) l.ww = l.e.getBoundingClientRect().width / cam.s || 0; const sw = (l.ww || 0) * cam.s;
       if (sw > 0.5 * vw) o *= Math.max(0, 1 - (sw - 0.5 * vw) / (0.3 * vw)); }
-    if (l._o !== o) { l.e.style.opacity = o.toFixed(2); l.e.style.visibility = o < 0.01 ? 'hidden' : ''; l._o = o; } }
+    if (l._o !== o) { l.e.style.opacity = o.toFixed(2); l.e.style.visibility = o < 0.01 ? 'hidden' : ''; if (l.region) l.e.classList.toggle('fading', o < 0.8); l._o = o; } }
 }
 function frame() {
   if (dirty) { dirty = false; labelPass(); if (typeof knobsPass === 'function') knobsPass(); edgeArrows(); drawThreads(); pagesPass(); }
@@ -2849,9 +3139,16 @@ document.addEventListener('click', ev => {
 });
 // ---- Options (H, 16 Nov: "we are ultimately going to need an options menu"). A small key in the quickbar; the first
 // option is the look. Kept per browser.
-const LOOKS = [['pulp', 'Pulp catalogue'], ['classic', 'Classic']];
-function setLook(k) { document.documentElement.dataset.style = k; try { localStorage.setItem('turnip-almanac-style', k); } catch {} tuneApply(); if (typeof paperAll === 'function') setTimeout(paperAll, 50);
-  document.fonts?.ready.then(() => { PCS.forEach(renderSheet); sessionEls.forEach(x => fitCard(x.card)); renderTable(); dirty = true; }); }
+// The looks come from the head script (window.DESK_LOOK): a table's genre brings its own (fantasy: three variants), then
+// pulp and classic. The choice is kept per genre; a ?look= in the address follows the choice so the link stays true.
+const LOOKS = window.DESK_LOOK?.looks || [['pulp', 'Pulp catalogue'], ['classic', 'Classic']];
+const LOOK = () => window.DESK_LOOK?.current() || STYLE();
+function setLook(k) { const before = STYLE();
+  k = window.DESK_LOOK ? window.DESK_LOOK.apply(k) : (document.documentElement.dataset.style = k);
+  try { localStorage.setItem(window.DESK_LOOK?.key || 'turnip-almanac-style', k); } catch {}
+  const u = new URL(location.href); if (u.searchParams.has('look')) { u.searchParams.set('look', k); history.replaceState(history.state, '', u); }
+  tuneApply(); labelsTheme(); dirty = true; if (typeof paperAll === 'function') setTimeout(paperAll, 50);
+  if (STYLE() !== before) document.fonts?.ready.then(() => { PCS.forEach(renderSheet); sessionEls.forEach(x => fitCard(x.card)); renderTable(); dirty = true; }); }   // variants of one style share fonts and fits
 (() => {
   const b = document.createElement('button'); b.type = 'button'; b.id = 'qopts'; b.title = 'Options'; b.setAttribute('aria-label', 'Options');
   b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
@@ -2860,7 +3157,7 @@ function setLook(k) { document.documentElement.dataset.style = k; try { localSto
   b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); });
   b.addEventListener('click', ev => { ev.stopPropagation(); if (m) return close();
     m = document.createElement('div'); m.id = 'optsmenu'; m.setAttribute('role', 'menu');
-    const cur = STYLE();
+    const cur = LOOK();
     m.innerHTML = `<div class="nmh">Look</div><div class="nmseg">${LOOKS.map(([k, n]) => `<button data-look="${k}" class="${k === cur ? 'sel' : ''}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div><button class="tunebtn" data-tune="1">Tune the look…</button><div class="nmfoot">Kept in this browser. More options will live here.</div>`;
     document.body.appendChild(m); const r = qb.getBoundingClientRect(); m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(12, Math.min(innerWidth - m.offsetWidth - 12, r.right - m.offsetWidth)) + 'px';
     m.addEventListener('click', e2 => { if (e2.target.closest('[data-tune]')) { close(); openTuner(); return; } const l = e2.target.closest('[data-look]'); if (!l) return; setLook(l.dataset.look); close(); }); });
@@ -2927,7 +3224,9 @@ function tuneApply(t = tuneGet()) {
 }
 function openTuner() {
   document.querySelector('#tuner')?.remove(); const t = tuneGet(), p = document.createElement('div'); p.id = 'tuner';
-  p.innerHTML = `<div class="th"><b>Tune the look</b><span>${esc(LOOKS.find(l => l[0] === STYLE())?.[1] || '')}</span><button data-tx="close" aria-label="Close">✕</button></div>
+  p.innerHTML = `<div class="th"><b>Tune the look</b><span>${esc(LOOKS.find(l => l[0] === LOOK())?.[1] || '')}</span><button data-tx="close" aria-label="Close">✕</button></div>
+    <div class="tlooks">${LOOKS.map(([k, n]) => `<button data-tlook="${k}" class="${k === LOOK() ? 'sel' : ''}" aria-pressed="${k === LOOK()}">${esc(n)}</button>`).join('')}</div>
+    ${STYLE() === 'pulp' ? '' : '<div class="tnote">The dials below tune the pulp look; pick a look above to compare.</div>'}
     <div class="tbody"><label class="pick"><span>Accent red (pick it)</span><input type="color" data-pick="red" value="${hslHex(t.redh ?? 8, t.reds ?? 38, t.redl ?? 48)}"></label>${DIALS.map(([k, n, lo, hi, st, def]) => `<label><span>${n}</span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${t[k] ?? def}" data-dial="${k}"><output>${t[k] ?? def}</output></label>`).join('')}</div>
     <div class="tf"><button data-tx="copy">Copy settings</button><button data-tx="reset">Reset</button></div>`;
   document.body.appendChild(p);
@@ -2937,7 +3236,8 @@ function openTuner() {
       try { localStorage.setItem(TUNE_KEY, JSON.stringify(t2)); } catch {} tuneApply(t2); return; }
     const i = ev.target.closest('[data-dial]'); if (!i) return; const t2 = tuneGet(); t2[i.dataset.dial] = +i.value; i.nextElementSibling.textContent = i.value;
     try { localStorage.setItem(TUNE_KEY, JSON.stringify(t2)); } catch {} tuneApply(t2); });
-  p.addEventListener('click', ev => { const b = ev.target.closest('[data-tx]'); if (!b) return;
+  p.addEventListener('click', ev => { const tl = ev.target.closest('[data-tlook]'); if (tl) { setLook(tl.dataset.tlook); openTuner(); return; }
+    const b = ev.target.closest('[data-tx]'); if (!b) return;
     if (b.dataset.tx === 'close') p.remove();
     if (b.dataset.tx === 'reset') { try { localStorage.removeItem(TUNE_KEY); } catch {} tuneApply({}); openTuner(); }
     if (b.dataset.tx === 'copy') { const txt = JSON.stringify({ look: STYLE(), ...tuneGet() }); navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select and copy below'; p.querySelector('.tf').insertAdjacentHTML('beforeend', `<textarea readonly>${esc(txt)}</textarea>`); }); } });

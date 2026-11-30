@@ -107,3 +107,34 @@ archive keeps its name; the local directory is still `projects/web/turnip-almana
   errors on desk.turnipworks.net/shadowrun/ and desk-dev front page; desk link end to end (new table on table-desklink →
   Open the desk → desk-dev blank desk linked as GM → pick Shadowrun → table linked, TW deskPage set, "tusk guns" roll
   landed in TW chat with its verdict).
+
+## 2026-11-29 — looks per genre; the fantasy look, three variants (branch `theme-fantasy`)
+
+Harry: the pulp/paper look "doesn't look good… the ripped paper thing was a really cool idea… just not quite right"; new
+direction is a look per game genre, starting with fantasy on the SRD table, like a classic fantasy sourcebook (his
+reference: his own Homebrewery PDF, Path of the Destroyer).
+
+- **Theme layer.** A table declares its genre in its scripts file (`<!-- genre: fantasy -->` in `src/scripts-srd.html`);
+  `build.sh` writes it into the head script, which sets `<html data-style="fantasy" data-variant="…">` before anything
+  draws. A genre's looks are kept per genre (`turnip-almanac-look:fantasy`); `?look=` picks one for a visit (leather,
+  parchment, candle or a/b/c; pulp and classic on any table) and follows later picks. Options and the tuner both list
+  the looks. Other tables keep the old key and pulp: pixel-compared against the branch before (no visible change).
+- **A theme is CSS**: `src/theme-<name>.css` (custom properties, font faces, textures, treatments), plus one engine hook:
+  `--lbl-cap` caps region headlines (world units; the foot stays put) and a headline that is fading sheds its slip.
+- **Fantasy** (`src/theme-fantasy.css`, `assets/themes/fantasy/`): parchment, maroon Mr Eaves small caps over a gold rule,
+  Bookinsanity body, Scaly Sans green zebra lists and green note boxes, gold bars at the foot of pages, drop caps, the
+  classic stat block on every monster card (cream page, orange bars, red tapered rules, red labels). Keys: small maroon
+  keys with a gilt rim and a ledge; large choices are raised parchment tiles; chosen sinks (gold, or maroon for tiles).
+  Variants differ only in desk and card chrome, never in sizes, so they share one set of fits:
+  A leather (oxblood desk), B all parchment (book-like), C candlelit (charcoal desk, warm vignette per card and on the view).
+- **Fonts: the Homebrewery's CC BY-SA 4.0 Remakes** (Solbera and Ners). The standalone CSS was *not* usable as is: its
+  "MrJeeves" and "ScalySansSmallCaps" are the commercial Mrs Eaves SC (Emigre) and Scala Sans Caps (Majoor) by their own
+  name tables. Textures are ours (generated; the Homebrewery parchment's origin is unstated). `assets/themes/fantasy/NOTICE.md`.
+- **Preview** without touching the live tables: `deploy/preview.sh fantasy srd` → https://desk.turnipworks.net/preview/fantasy/
+  (nginx `location ^~ /preview/` → `/var/www/almanac-preview/`, noindex; own saved table, `srd-sample:preview`).
+
+Checks: scan_layout OK on all three looks and on index (Chromium + Firefox); walk4 zero errors; phone.py ALL PASS on
+leather and candle (pc-mira species); no horizontal scroll at 390; zero console errors locally and on the public preview.
+First load (median of 3, cold): before 4.06 s load / 6.38 s settled; A 3.61 / 4.71, B 3.61 / 4.63, C 3.64 / 4.80 (no
+paper masks to draw). Screens: `~/exchange/from-fauna/turnip-works-desk/screens/2026-11-29-fantasy-looks/`.
+Open: leather texture is the stone's grain dyed (image quota ran out); the overview on a phone still sits low (as before).

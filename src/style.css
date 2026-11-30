@@ -819,3 +819,9 @@ html, body { touch-action: none; overscroll-behavior: none; }
 .visknob .vispanel .viswho button { font-size: 11px; padding: 2px 7px; box-shadow: 0 1px 0 var(--ledge, #7a4a1c); }
 .visknob .vispanel i { font-size: 10.5px; color: var(--ink-3); }
 .vis-private { outline: 3px dashed color-mix(in srgb, var(--ochre) 65%, transparent); outline-offset: 6px; }
+
+/* the tuner's look picker (H, 29 Nov: compare the looks live on the real table) */
+#tuner .tlooks { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 4px; }
+#tuner .tlooks button { border: 1.5px solid var(--ochre); background: var(--btn-face, var(--paper)); box-shadow: 0 2px 0 var(--ledge, #a8770f); border-radius: 8px; padding: 5px 9px; font: 600 13px var(--f-body, system-ui); color: var(--ink); cursor: pointer; }
+#tuner .tlooks button.sel { background: var(--ochre); color: var(--paper); box-shadow: none; transform: translateY(2px); }
+#tuner .tnote { padding: 2px 12px 6px; font-size: 12px; color: var(--ink-3); }

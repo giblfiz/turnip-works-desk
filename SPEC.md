@@ -122,3 +122,8 @@ summons, notes, snotes (session notes), smeta, npcx/threadx, pockets, sessx/prep
 Phase A of the rebuild (2026-11-13): the page is assembled from plain sources by `./build.sh`:
 `src/head.html` + `src/style.css` + `src/body.html` + `src/scripts.html` (the rig, campaign, map and token scripts) +
 `src/app.js`. `./build.sh brp` builds `brp.html` from `src/scripts-brp.html` and `rigs/brp-ui.js`. The old patch stack is archived in `build/legacy/` (it produced the same page; kept as history).
+
+**Looks** (2026-11-29): a table may declare a genre (`<!-- genre: fantasy -->` in `src/scripts-<sys>.html`); the head script
+sets `<html data-style data-variant>` from `?look=`, the genre's saved choice, or its first look. A look is a stylesheet
+(`src/theme-<name>.css`) and may cap region headlines (`--lbl-cap`). Variants of one look never change sizes (they share
+fits). E9 holds in every look: keys raised with a ledge, information flat.
