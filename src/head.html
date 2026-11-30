@@ -10,7 +10,7 @@ src/scripts-<sys>.html; build.sh writes it in below); a genre brings its own loo
 Other tables keep the old choice (Options in the quickbar; pulp is the default). */
 (() => {
   const GENRE = /*@GENRE@*/'', R = document.documentElement;
-  const GENRES = { fantasy: { looks: [['leather', 'Sourcebook on leather'], ['parchment', 'All parchment'], ['candle', 'Candlelit']], alias: { a: 'leather', b: 'parchment', c: 'candle' } } };
+  const GENRES = { fantasy: { looks: [['candle', 'Candlelit'], ['leather', 'Sourcebook on leather'], ['parchment', 'All parchment']], alias: { a: 'leather', b: 'parchment', c: 'candle' } } };
   const G = GENRES[GENRE], KEY = G ? 'turnip-almanac-look:' + GENRE : 'turnip-almanac-style';
   const ok = k => k === 'pulp' || k === 'classic' || !!G?.looks.some(l => l[0] === k);
   const norm = k => { k = String(k || '').toLowerCase(); return G?.alias[k] || k; };
