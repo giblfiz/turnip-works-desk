@@ -540,8 +540,8 @@ function statCardHtml(m) {
   const line = (k, v) => v ? `<div class="mline"><span class="k">${k}</span> ${esc(v)}</div>` : '';
   const senses = [...Object.entries(m.senses || {}).map(([k, v]) => `${capital(k)} ${FEET(v)}`), m.passive != null ? `passive Perception ${m.passive}` : ''].filter(Boolean).join(', ');
   const n = (state.foes || []).filter(f => f.mon === m.id && f.s === state.prepN).length;
-  return `<div class="fit mfit">${artImg(m.src, m.id)}
-    <div class="mhead"><div><h3 class="mname" data-go="${m.src}">${esc(m.name)}</h3><div class="mwho">${esc([m.size, m.type].filter(Boolean).join(' '))}${m.alignment ? ', ' + esc(m.alignment) : ''}</div></div><span class="chip" data-go="${m.src}">page ${printIndex[m.src]?.page || ''}</span></div>
+  return `<div class="fit mfit">
+    <div class="mhead"><div><h3 class="mname" data-go="${m.src}">${esc(m.name)}</h3><div class="mwho">${esc([m.size, m.type].filter(Boolean).join(' '))}${m.alignment ? ', ' + esc(m.alignment) : ''}</div></div>${artImg('monart', m.src, m.id)}<span class="chip" data-go="${m.src}">page ${printIndex[m.src]?.page || ''}</span></div>
     <div class="der mder">
       <div><div class="k">Armour Class</div><span class="pv mid">${m.ac}</span></div>
       <div><div class="k">Hit points</div><span class="pv mid">${m.hp}</span>${m.hd ? `<small>${monDmg(m, m.hd, 'Hit Points', m.hd)}</small>` : ''}</div>
@@ -632,10 +632,12 @@ function classCardHtml(c) {
     return `<tr><th>${lv}</th><td>${sgn(Math.ceil(lv / 4) + 1)}</td><td class="clf">${fs.map(f => f.sub ? `<i>${feat(f)}</i>` : feat(f)).join(', ') || '—'}</td>${cols.map(k => `<td>${r[k] || '—'}</td>`).join('')}</tr>`; }).join('');
   const page = printIndex[c.src]?.page, skills = (c.skillFrom || []).map(k => R.SKL[k]?.name || k).join(', ');
   const fact = (k, v) => v ? `<div><span class="k">${k}</span> ${v}</div>` : '';
-  return `<div class="fit clfit">${artImg(c.src, c.id)}
+  // the class's picture (our own art, when there is one) at the card's top right, beside its name and numbers
+  return `<div class="fit clfit"><div class="cltop"><div class="clmain">
     <div class="clhead"><h3 class="clname" data-go="${c.src}">${esc(c.name)}</h3>${page ? `<span class="chip" data-go="${c.src}">page ${page}</span>` : ''}</div>
     <div class="clfacts">${fact('Hit die', 'd' + c.hd)}${fact('Primary', (c.primary || []).map(a => ABN[a]).join(c.primaryAny ? ' or ' : ' and '))}${fact('Saves', (c.saves || []).map(a => ABN[a]).join(', '))}
       ${fact('Skills', `choose ${c.skillN}: ${esc(skills)}`)}${fact('Armour', (c.armor || []).length ? c.armor.map(capital).join(', ') : 'none')}${fact('Weapons', esc(capital((c.weapons || '').replace('+', ' and '))))}${c.caster ? fact('Spellcasting', `${capital(c.caster)} caster, ${ABN[c.ability] || ''}`) : ''}</div>
+    </div>${artImg('classart', c.src, c.id)}</div>
     <table class="cltab"><thead><tr><th>Level</th><th>Prof.</th><th>Features <small>(<i>subclass</i>)</small></th>${cols.map(k => `<th>${colName(k)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
     ${c.subclass ? `<div class="clsub"><span class="k">Subclass at level ${c.subLv || 3}</span> <span class="chip" data-go="${c.subclass.src}">${esc(c.subclass.name)}</span>: ${c.subclass.features.map(f => `${feat(f)} <small>(${f.lv})</small>`).join(', ')}</div>` : ''}
   </div>`;
@@ -645,12 +647,13 @@ Promise.resolve().then(() => {
   cards.forEach(card => { const c = R.D.classes.find(x => x.src === card.dataset.pid); if (!c) return; card.innerHTML = classCardHtml(c); card.classList.add('drawn'); });
   // fitted like the stat cards (width + transform, binary search on the card alone; CSS zoom relaid the whole page each
   // step). A fit is kept per class and look, so later visits draw at once; the first fit waits for the fonts and idle time
-  const key = 'turnip-almanac-classfit:' + STYLE(); let saved = {}; try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
-  const todo = cards.filter(c => { const z = saved[c.dataset.pid]; if (z) { setClass(c, z); return false; } return true; });
+  const key = 'turnip-almanac-classfit2:' + STYLE(); let saved = {}; try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
+  const fk = c => c.dataset.pid + (c.querySelector('.classart') ? '@art' : '');   // a picture changes the fit: kept apart
+  const todo = cards.filter(c => { const z = saved[fk(c)]; if (z) { setClass(c, z); return false; } return true; });
   if (!todo.length) return;
   const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
   document.fonts?.ready.then(() => { const step = () => { const c = todo.shift(); if (!c) { try { localStorage.setItem(key, JSON.stringify(saved)); } catch {} return; }
-    saved[c.dataset.pid] = fitClass(c); idle(step, { timeout: 2000 }); }; idle(step, { timeout: 2000 }); });
+    saved[fk(c)] = fitClass(c); idle(step, { timeout: 2000 }); }; idle(step, { timeout: 2000 }); });
 });
 const setClass = (card, z) => { const f = card.firstElementChild; if (!f) return; f.style.width = ((CLASSW - 68) / z) + 'px'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${z})`; };
 function fitClass(card) {

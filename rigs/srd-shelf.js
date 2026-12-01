@@ -3,8 +3,37 @@
 // only our organisation of the SRD: sections → groups → entries, each section with the book's pages as a strip of
 // small thumbnails. The engine enforces the fan-out (every group holds 4–12 things: too many are split into bands,
 // too few are merged with a neighbour), so groups here are named by what they mean, not by how big they are.
-//   node:  { t: title, kids: [node | entry], w?: scale multiplier (importance, R2), lead?: entry, pages?: [[from, to]] }
+//   node:  { t: title, kids: [node | entry], w?: scale multiplier (importance, R2), lead?: entry, pages?: [[from, to]], art?: vignette id }
+//   tree.names(title, parentTitle, node): a hand-written name for a heading the fan-out made, or nothing to keep it
 //   entry: { e: print id, card?: 'stat' | 'class', h?: slip height, band?: label for split titles, tag?: slip line }
+// Hand-written names for the headings the fan-out makes when it splits or joins a group (H, 30 Nov: short, plain names,
+// not "Lifestyle and services (2 of 2) and buying magic" or "CR 0: Baboon to Goat"). Keyed by the generated name, or by
+// "parent › generated" where one name comes up under several parents. Rules below the table cover whole families.
+const SHELF_NAMES = {
+  'Gaining levels (1 of 2)': 'Levels and tiers', 'Gaining levels (2 of 2)': 'Starting at higher levels',
+  'Multiclassing and trinkets (1 of 2)': 'Multiclassing', 'Multiclassing and trinkets (2 of 2)': 'Multiclass spells and trinkets',
+  'Becoming a sorcerer (1 of 2)': 'Becoming a sorcerer', 'Becoming a sorcerer (2 of 2)': 'Metamagic and spells',
+  'Becoming a warlock, C–D': 'Becoming a warlock', 'Becoming a warlock, E–M': 'Eldritch invocations', 'Becoming a warlock, M–W': 'Pacts and spells',
+  'Feats › Part 1 of 2': 'General feats', 'Feats › Part 2 of 2': 'Fighting styles',
+  'Conditions, B–G': 'Conditions, A to G', 'Conditions, I–U': 'Conditions, I to U',
+  'Tables inside spells (1 of 2)': 'Tables inside spells', 'Tables inside spells (2 of 2)': 'More spell tables',
+  'Transmutation, A–H': 'Transmutation', 'Transmutation, K–S': 'More transmutation',
+  'Mounts and vehicles (1 of 2)': 'Mounts and saddles', 'Mounts and vehicles (2 of 2)': 'Vehicles',
+  'Lifestyle and services (1 of 2)': 'Lifestyles', 'Lifestyle and services (2 of 2) and buying magic': 'Services and buying magic',
+  'Crafting (1 of 2)': 'Crafting gear and potions', 'Crafting (2 of 2)': 'Scribing scrolls',
+  'Common, varying and by bonus, armour to wands': 'Any rarity: arms, potions, wands', 'Common, varying and by bonus, scrolls and wondrous items': 'Any rarity: scrolls and wondrous items',
+  'Rules glossary › G–C': 'A to C', 'Rules glossary › D–D': 'D', 'Rules glossary › D–G': 'D to G', 'Rules glossary › H–P': 'H to P', 'Rules glossary › R–W': 'R to W',
+  'G–A': 'Conventions and A', 'A–O': 'A and B', 'A to C › C': 'C, continued',
+};
+function shelfNames(t, parentT) {
+  const hit = SHELF_NAMES[`${parentT} › ${t}`] || SHELF_NAMES[t]; if (hit) return hit;
+  let m;
+  if ((m = /^Class features, levels (.*)$/.exec(t))) return `Features at levels ${m[1]}`;
+  // a creature type's challenge bands carry the type (H: "Beasts, challenge 1–2")
+  const kind = /^Beasts/.test(parentT) ? 'Beasts' : /^Monstrosities/.test(parentT) ? 'Monstrosities' : '';
+  if (kind && (m = /^Challenge (.*)$/.exec(t))) return `${kind}, challenge ${m[1]}`;
+  return null;
+}
 window.SHELF = function ({ print, R }) {
   const D = R.D, byId = Object.fromEntries(print.map(p => [p.id, p]));
   const inPages = (a, b) => print.filter(p => !p.home && p.page >= a && p.page <= b && p.kind !== 'art' && p.kind !== 'monster' && p.kind !== 'item');
@@ -42,9 +71,9 @@ window.SHELF = function ({ print, R }) {
   const origins = take(inPages(83, 86)), feats = take(inPages(87, 88));
   const species = origins.filter(p => p.page >= 83 && !feats.includes(p) && print.indexOf(p) >= print.findIndex(q => q.id === 'srd-character-species'));
   const backgrounds = origins.filter(p => !species.includes(p) && !feats.includes(p));
-  const characters = { t: 'Character creation and classes', w: 1.27, pages: [[19, 88]], kids: [
+  const characters = { t: 'Character creation and classes', art: 'section-character-creation', w: 1.27, pages: [[19, 88]], kids: [
     { t: 'Making a character', kids: making },
-    { t: 'Classes', kids: classes },
+    { t: 'Classes', art: 'section-classes', kids: classes },
     { t: 'How species work', kids: species.slice(0, species.findIndex(p => p.title === 'Dragonborn')).map(p => slip(p)) },
     { t: 'The species', kids: species.slice(species.findIndex(p => p.title === 'Dragonborn')).map(p => slip(p)) },
     { t: 'Backgrounds', kids: backgrounds.map(p => slip(p)) },
@@ -64,7 +93,7 @@ window.SHELF = function ({ print, R }) {
     if (runs[r].i1 - runs[r].i0 < 2 && ((b > p && b > n) || (b < p && b < n))) fixed[r] = fixed[r - 1]; }
   const firstA = gBand.indexOf('A'); for (let i = 0; i < firstA; i++) gBand[i] = 'A';   // front matter (Glossary Conventions) files under A
   runs.forEach((r, k) => { for (let i = Math.max(r.i0, firstA); i <= r.i1; i++) gBand[i] = fixed[k]; });
-  const playing = { t: 'Playing the game', w: 1.27, pages: [[1, 18], [176, 191], [192, 203]], kids: [
+  const playing = { t: 'Playing the game', art: 'section-playing-the-game', w: 1.27, pages: [[1, 18], [176, 191], [192, 203]], kids: [
     { t: 'Abilities and tests', kids: byHeads(play.filter(p => print.indexOf(p) < print.findIndex(q => q.id === 'srd-actions')),
       [['Abilities', 'Rhythm of Play'], ['D20 tests', 'D20 Tests'], ['Saving throws and attacks', 'Saving Throws'], ['Advantage and proficiency', 'Rolling 20 or 1'], ['Skills', 'Skills']]) },
     { t: 'Actions and exploration', kids: byHeads(play.filter(p => print.indexOf(p) >= print.findIndex(q => q.id === 'srd-actions') && p.page <= 12),
@@ -86,7 +115,7 @@ window.SHELF = function ({ print, R }) {
   const comp = s => [...s.comp].join(', ') + (s.mat ? ' (costly)' : '');
   const spTag = s => `${s.lv ? ord(s.lv) + '-level' : 'Cantrip,'} ${s.school.toLowerCase()} · ${s.time} · ${s.range} · ${comp(s)} · ${s.dur}${s.conc ? ', concentration' : ''}${s.ritual ? ' · ritual' : ''}`;
   const schools = [...new Set(sp.map(s => s.school))].sort();
-  const spells = { t: 'Spells', pages: [[103, 175]], kids: [
+  const spells = { t: 'Spells', art: 'section-spells', pages: [[103, 175]], kids: [
     { t: 'How spells work', kids: [{ t: 'Gaining and casting', kids: howSpells.slice(0, howSpells.findIndex(p => p.title === 'School of Magic')).map(p => slip(p)) },
       { t: 'Reading a spell', kids: howSpells.slice(howSpells.findIndex(p => p.title === 'School of Magic'), firstTable).map(p => slip(p)) },
       { t: 'Tables inside spells', kids: howSpells.slice(firstTable).map(p => slip(p)) }] },
@@ -100,16 +129,16 @@ window.SHELF = function ({ print, R }) {
   const baseType = t => { const m = /^Swarm of Tiny (.*?)s?$/.exec(t); return (m ? m[1] : t).replace(/ \(.*\)$/, ''); };
   const sub = t => (/\((.*)\)/.exec(t) || [])[1] || '';
   const mons = D.monsters.filter(m => byId[m.src]).map(m => ({ m, ty: baseType(m.type), sub: sub(m.type), n: crN(m.cr) })).sort((a, b) => a.n - b.n || a.m.name.localeCompare(b.m.name));
-  const card = x => ({ e: x.m.src, card: 'stat', w: 0.62, band: 'CR ' + x.m.cr });
+  const card = x => ({ e: x.m.src, card: 'stat', w: 0.62, band: 'challenge ' + x.m.cr });
   const of = (pred, title) => ({ t: title, kids: mons.filter(pred).map(card) });
   const T = ty => mons.filter(x => x.ty === ty);
   const fam = ['Black', 'Blue', 'Green', 'Red', 'White', 'Brass', 'Bronze', 'Copper', 'Gold', 'Silver'];
   const dragons = T('Dragon'), inFam = c => x => new RegExp(`\\b${c} Dragon`).test(x.m.name);
-  const bestiary = { t: 'Bestiary', pages: [[254, 364]], kids: [
+  const bestiary = { t: 'Bestiary', art: 'section-bestiary', pages: [[254, 364]], kids: [
     { t: 'Reading a stat block', kids: byHeads(monRules, [['The stat block', 'Stat Block Overview'], ['Armor, hit points, speed', 'Armor Class'], ['Abilities and defenses', 'Ability Scores'],
       ['Gear, senses, languages', 'Gear'], ['Challenge and experience', 'Challenge Rating'], ['Traits and actions', 'Traits']]) },
     // the book's Animals chapter folds in here: animals are Beasts (our tree goes by creature type, not by chapter)
-    { t: 'Beasts (with the book’s Animals)', kids: T('Beast').map(card) },
+    { t: 'Beasts and animals', kids: T('Beast').map(card) },
     { t: 'Celestials and fiends', kids: [{ t: 'Celestials', kids: T('Celestial').map(card) }, of(x => x.ty === 'Fiend' && x.sub === 'Demon', 'Demons'), of(x => x.ty === 'Fiend' && x.sub === 'Devil', 'Devils'), of(x => x.ty === 'Fiend' && !x.sub, 'Other fiends')] },
     { t: 'Constructs, oozes and plants', kids: [of(x => x.ty === 'Construct', 'Constructs'), of(x => x.ty === 'Ooze', 'Oozes'), of(x => x.ty === 'Plant', 'Plants')] },
     { t: 'Dragons', kids: [...fam.map(c => ({ t: `${c} dragons`, kids: dragons.filter(inFam(c)).map(card) })), { t: 'Other dragons', kids: dragons.filter(x => !fam.some(c => inFam(c)(x))).map(card) }] },
@@ -129,7 +158,7 @@ window.SHELF = function ({ print, R }) {
   const kinds = ['Armor', 'Weapon', 'Potion', 'Ring', 'Rod', 'Staff', 'Wand', 'Scroll', 'Wondrous Item'];
   const rarity = (title, pred) => ({ t: title, kids: kinds.map(k => ({ t: kindName[k], kids: items.filter(i => pred(rarOf(i)) && i.category === k).sort((a, b) => a.name.localeCompare(b.name)).map(i => ({ e: i.src, h: 250, band: kindName[k] })) })).filter(g => g.kids.length) });
   const magic = [
-    { t: 'How magic items work', kids: byHeads(itemRules, [['Categories', 'Magic Item Categories'], ['Rarity and use', 'Magic Item Rules'], ['Crafting', 'Crafting Magic Items'], ['Sentient items', 'Sentient Magic Items']]) },
+    { t: 'How magic items work', art: 'section-magic-items', kids: byHeads(itemRules, [['Categories', 'Magic Item Categories'], ['Rarity and use', 'Magic Item Rules'], ['Crafting', 'Crafting Magic Items'], ['Sentient items', 'Sentient Magic Items']]) },
     rarity('Common, varying and by bonus', r => ['common', 'varies', 'by bonus'].includes(r)), rarity('Uncommon', r => r === 'uncommon'), rarity('Rare', r => r === 'rare'),
     rarity('Very rare', r => r === 'very rare'), rarity('Legendary and artifacts', r => r === 'legendary' || r === 'artifact'),
   ];
@@ -141,7 +170,7 @@ window.SHELF = function ({ print, R }) {
   const pickG = (...t) => t.map(x => eqG[x]).filter(Boolean);
   // mundane gear and magic items share a section (Harry's fan-out: five big sections read at a glance, not seven of
   // which two were too small to name from the overview); the mundane groups weigh more (players reach for them)
-  const gear = { t: 'Equipment and magic items', pages: [[89, 102], [204, 253]], kids: [
+  const gear = { t: 'Equipment and magic items', art: 'section-equipment', pages: [[89, 102], [204, 253]], kids: [
     { t: 'Weapons and armour', w: 1.27, kids: pickG('Coins', 'Weapons', 'Weapon properties', 'Weapon mastery', 'Armour') },
     { t: 'Gear, tools and mounts', w: 1.27, kids: pickG('Tools', 'Adventuring gear', 'Mounts and vehicles') },
     { t: 'Living, buying and crafting', w: 1.27, kids: [...pickG('Lifestyle and services', 'Buying magic'), { t: 'Crafting', kids: crafting.map(p => slip(p)) }] },
@@ -154,7 +183,7 @@ window.SHELF = function ({ print, R }) {
     ['Environmental effects', 'Environmental Effects'], ['Fear and poison', 'Fear and Mental Stress'], ['Traps and encounters', 'Traps']]) });
 
   // anything the tree did not place keeps a home (nothing is lost): it joins the section whose pages hold it
-  const tree = { t: 'SRD 5.2.1', kids: [characters, playing, spells, bestiary, gear] };
+  const tree = { t: 'SRD 5.2.1', kids: [characters, playing, spells, bestiary, gear], names: shelfNames };
   const rest = print.filter(p => !p.home && p.kind !== 'art' && p.kind !== 'monster' && p.kind !== 'item' && !used.has(p.id));
   rest.forEach(p => { const s = tree.kids.find(s => (s.pages || []).some(([a, b]) => p.page >= a && p.page <= b)) || playing; let g = s.kids.find(k => k.t === 'More from these pages');
     if (!g) s.kids.push(g = { t: 'More from these pages', kids: [] }); g.kids.push(slip(p)); });

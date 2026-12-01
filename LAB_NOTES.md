@@ -241,3 +241,19 @@ things (6–12 is the sweet spot), at every level, and lots of space between gro
 - **Open.** The pages strip is per section (a creature type's pages are not one run); "Lifestyle and services (2 of 2)
   and buying magic" is the kind of name a merge after a split makes; monsters at 0.62 is a guess at "classes outrank
   monsters"; a group heading's size follows its extent, so small groups (How species work) carry smaller headings.
+## 2026-11-30 — Our own art for the SRD table (branch art-fantasy, off theme-fantasy)
+- **Why:** the SRD 5.2.1 has no art (Harry, 11-30, "nice to have"). One house style: sourcebook interior spot illustration,
+  dip-pen ink and hatching under a restrained warm wash, floating on the page. Generated with Gemini's image tool (agy-run,
+  subscription), our own briefs, original designs only, diverse people for the classes. `assets/art/srd/` (README, LOG).
+- **Transparent, not multiply:** the generator paints a "photographed paper" that is not flat (grey-blue shading 215-255),
+  which showed as a pale box on parchment. Post-processing fits a quadratic paper surface to the sure-paper pixels and
+  takes it out by colour-to-alpha, plus a 4% edge fade; anything lighter than the paper becomes the card's own parchment.
+- **Data:** `window.OWN_ART` keyed by print-index ids (`srd-wizard`, `srd-mon-<id>`, `section-<slug>` with `chapter`).
+  Minimal rendering, a no-op without the data: a picture at the right of a slip (`slipHtml`), at the right of a stat
+  card's header (`statCardHtml`, sized in em so it keeps its share at any fit; the cached fits self-correct), a vignette at
+  the right of a chapter heading. The layout-trees helper is meant to do the real placement.
+- **Done:** 8 of 12 classes. The image quota ran out at 17:37 (resets ~22:20). Prepared and not yet run: 4 classes,
+  30 monsters, 7 vignettes (`/home/giblfiz/research/srd-art/`: shots.py, b03-b10 briefs; `queue.sh b03 … b10`, then
+  review.sh per batch, accept.py, build_index.py).
+Checks: scan_layout OK on srd.html (Chromium + Firefox), zero console errors; contact sheet and an in-app slip in
+`~/exchange/from-fauna/turnip-works-desk/art/2026-11-30-srd-art/`.

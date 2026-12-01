@@ -142,6 +142,7 @@
 .cltab td.clf { text-align: left; }
 .cltab .chip { font-size: inherit; }
 .clsub { margin-top: 14px; font-size: 19px; }
-.classcard .ownart { float: right; width: 30%; aspect-ratio: 1; object-fit: cover; margin: 0 0 10px 16px; border-radius: 6px; }
-.statcard .ownart { float: right; width: 30%; aspect-ratio: 1; object-fit: cover; margin: 0 0 8px 12px; border-radius: 6px; }
+.cltop { display: flex; align-items: flex-start; gap: 28px; }
+.clmain { flex: 1 1 auto; min-width: 0; }
+.classcard .classart { flex: none; width: 330px; height: auto; margin: -8px 0 0 0; }   /* our own art: transparent, on the card paper, no box (no negative right margin: the fit reads it as overflow) */
 .chapblk .statcard .mname { font-size: 54px; line-height: 1; }   /* the tree shelf: a card title one step under its group heading (R5) */

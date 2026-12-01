@@ -1,0 +1,161 @@
+# Provenance
+
+Every image: generated 2026-11-30 for this project. One house style, put verbatim at the top of every prompt:
+
+> Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+> - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+> - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+> - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+> - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+> - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+> - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+> - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+
+Each worker brief also said: the image tool only, no code drawing, no web APIs, no other files read.
+Accepted: 8. Rejected and regenerated (or dropped) after our own check at card size: 2
+- class-fighter attempt 1 (ours): shield hand gripping the shield's face, letter-like marks on the breastplate; replaced by the worker's attempt 2
+- worker self-rejections before keeping: class-barbarian x2 (second axe; framing), class-bard x1 (extra horn point, bow hold)
+
+### class-barbarian.webp  (srd-barbarian)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A barbarian in action: a broad-shouldered middle-aged human woman with dark brown skin and grey-streaked braided hair, mid-swing with a two-handed greataxe, mouth open in a battle roar, wearing furs, leather and a bear-claw necklace, one foot planted on a rock. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (aspect ratio 3:4): A barbarian in action: a broad-shouldered middle-aged human woman with dark brown skin (rendered with warm transparent burnt-umber and raw-sienna watercolour wash over crisp hand-drawn dip-pen ink cross-hatching) and grey-streaked braided hair, mid-swing with a two-handed greataxe, mouth open in a battle roar, wearing furs, leather and a bear-claw necklace, one foot planted on a rock. Dynamic diagonal mid-swing action pose: her torso twists as she cleaves through the air with the heavy plain-steel two-handed greataxe, with BOTH of her hands gripping the long straight wooden haft of the greataxe firmly together (both hands wrapped around the weapon shaft, five fingers on each hand, no empty raised fist) and delicate ink motion lines trailing the blade. Zero runes, zero markings, and zero symbols on the axe blade or armour. Full figure including the entire greataxe blade, haft, boots, and rock is framed well inside the page with a wide margin of pure blank white paper on all four sides and clean white paper at all edges and corners.
+- Attempts: 3. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 476x600 WebP.
+
+### class-bard.webp  (srd-bard)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A bard in action: a slender young tiefling man with small curled horns, a long tail and dark curly hair, leaping onto a tavern stool while playing a fiddle, coat-tails flying, a few motes of magical light spiralling off the strings like musical sparks. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (aspect ratio 3:4): A bard in action: a slender young tiefling man with small curled horns, a long tail and dark curly hair, leaping onto a tavern stool while playing a fiddle, coat-tails flying, a few motes of magical light spiralling off the strings like musical sparks (exactly two symmetrical small curled ram-like horns emerging cleanly from his brow, proper fiddle hold with right hand gripping the frog end of the violin bow and left hand fingering the neck with five fingers per hand, tiny glowing dots of light only with zero musical note symbols or text, full figure including horns, fiddle, bow, coat-tails, single tail, boots, and four-legged wooden stool completely inside wide clean white paper margins on all four sides).
+- Attempts: 2. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 433x600 WebP.
+
+### class-cleric.webp  (srd-cleric)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A cleric in action: an elderly East Asian man with a long white beard, wearing chain mail under a simple tabard, holding up a sun-disc holy symbol that radiates soft golden light, a flanged mace in his other hand, standing firm. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (aspect ratio 3:4): A cleric in action: an elderly East Asian man with a long white beard, wearing chain mail under a simple tabard, holding up a sun-disc holy symbol that radiates soft golden light, a flanged mace in his other hand, standing firm (purely geometric sun-disc and plain tabard with zero characters, runes, or text; full figure from raised sun-disc and radiating light down to boots and flanged mace completely inside wide clean white paper margins on all four sides).
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 426x600 WebP.
+
+### class-druid.webp  (srd-druid)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A druid in action: a weathered human woman with olive skin and close-cropped white hair, in layered moss-green and brown robes, sweeping a gnarled wooden staff so that thorny vines burst up from the ground, a fox crouched at her feet, leaves whirling. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (aspect ratio 3:4): A druid in action: a weathered human woman with olive skin and close-cropped white hair, in layered moss-green and brown robes, sweeping a gnarled wooden staff so that thorny vines burst up from the ground, a fox crouched at her feet, leaves whirling (no runes or markings anywhere; correct human and fox anatomy; keep the entire figure, staff, bursting vines, fox, and all whirling leaves well inside wide clean white paper margins so all four edges and corners remain pure blank white paper).
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 523x600 WebP.
+
+### class-fighter.webp  (srd-fighter)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A fighter in action: a stocky dwarf woman with a thick red braid, in battered plate armour, braced behind a round shield and thrusting a longsword forward, scarred and determined. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (aspect ratio 3:4): A fighter in action: a stocky dwarf woman with a thick red braid, in battered plate armour, braced behind a round shield and thrusting a longsword forward, scarred and determined (viewer sees the convex outer front face of the plain battered wooden-and-iron round shield with a central metal boss held on her left arm protecting her torso, with her left arm hidden behind the shield and her right gauntlet properly gripping the hilt of a straight longsword thrusting forward; zero runes, emblems, or lettering anywhere; full figure including entire longsword tip, round shield, thick red braid, and armoured boots completely inside wide clean white paper margins on all four sides).
+- Attempts: 2. Our check: worker's attempt 2 (it preferred attempt 1 for a faint edge line, which our edge fade removes); attempt 1 rejected by us: shield hand gripping the front of the shield and letter-like marks on the breastplate.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 555x600 WebP.
+
+### class-monk.webp  (srd-monk)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A monk in action: a tall lean Black woman with short natural hair, in simple wrapped linen garments and cloth hand-wraps, caught mid-air in a high flying kick, barefoot, a swirl of motion lines and dust below. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (aspect ratio 3:4): A monk in action: a tall lean Black woman with short natural hair, in simple wrapped linen garments and cloth hand-wraps, caught mid-air in a high flying kick, barefoot, a swirl of motion lines and dust below (plain linen garments with no symbols or characters; clean athletic anatomy with two arms, two legs, five fingers per hand, and five toes per bare foot; entire airborne figure, kicking foot, and swirl of ink motion lines and dust below completely inside wide clean white paper margins on all four sides).
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 473x600 WebP.
+
+### class-rogue.webp  (srd-rogue)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A rogue in action: a grinning halfling man with tousled black hair and light brown skin, in dark leather, crouched on a narrow rooftop ledge with a dagger in each hand, ready to spring, a coin pouch on his belt. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (aspect ratio 3:4): A rogue in action: a grinning halfling man with tousled black hair and light brown skin, in dark leather, crouched on a narrow rooftop ledge with a dagger in each hand, ready to spring, a coin pouch on his belt. He has nimble, compact halfling proportions and crouches coiled on a small vignette section of a narrow stone-and-slate rooftop ledge whose loose ink lines and light muted wash fade quickly into pure blank white paper well before all four image edges (no sky, no background buildings, no border). Each of his two hands (five fingers each, anatomically accurate) firmly grips the hilt of one plain unornamented steel dagger; a plain tied leather coin pouch hangs from his belt with zero symbols, runes, or text anywhere. Full figure including both dagger tips and the small rooftop ledge vignette is framed completely inside a wide margin of clean white paper on all four sides and corners.
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 460x600 WebP.
+
+### class-wizard.webp  (srd-wizard)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A wizard in action: a middle-aged South Asian woman with spectacles and a grey-streaked bun, in a deep blue robe, a thick spellbook floating open before her (pages blank or covered only in abstract squiggles, no readable writing), conjuring a crackling orb of arcane light between her hands. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (aspect ratio 3:4): A wizard in action: a middle-aged South Asian woman with spectacles and a grey-streaked bun, in a deep blue robe (rendered as a restrained transparent deep slate-blue watercolour wash over hand-drawn dip-pen ink cross-hatching), full figure standing in a dynamic casting stance with a generous margin of plain white paper around her on all four sides. A thick leather-bound spellbook floats open in the air before her with completely blank, unprinted pages (no writing, no runes, no symbols, no lines or marks on the pages or cover). Between her two hands (five fingers on each hand, anatomically accurate) she conjures a crackling orb of arcane light, drawn strictly with crisp dip-pen ink energy arcs and a light pale-ochre watercolour wash on pure white paper with no digital glow and clean white paper at all four edges and corners.
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 423x600 WebP.

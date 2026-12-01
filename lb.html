@@ -736,6 +736,15 @@ img { max-width: none; }
 .chapblk .chaphead { position: absolute; left: 30px; top: 22px; right: 30px; height: 80px; display: flex; align-items: baseline; gap: 24px; white-space: nowrap; }
 .chapblk .chaphead b { font: 700 64px/1 var(--f-display); color: var(--ochre); }
 .chapblk .chaphead span { font: 500 34px var(--f-body); color: var(--ink-3); }
+/* our own art (window.OWN_ART, one hook: ownArt/artImg/vigImg in app.js): a picture at the right of a slip, in a stat card's
+   header, at a class card's top right (rigs/srd.css), a vignette beside a section or group heading. Transparent images (ink and wash on no paper) sit on any card. */
+.ownart { display: block; pointer-events: none; user-select: none; }
+.entry .slipart { float: right; height: 100%; width: auto; max-width: 42%; object-fit: contain; margin: -4px -6px 0 8px; }
+.mhead .monart { height: 7.5em; width: auto; max-width: 45%; object-fit: contain; margin: -4px 4px 0 auto; flex: none; }   /* scales with the card's text, so it keeps its share whatever the fit */
+.chapblk .chaphead .ownvig { margin-left: auto; align-self: center; height: 118px; width: auto; }
+/* the tree shelf's vignettes: placed by renderShelf in the heading band of a section or group, right of its name */
+.n.shelfvig { pointer-events: none; }
+.shelfvig > .ownart { width: 100%; height: 100%; object-fit: contain; object-position: right bottom; }
 .lbl.chaplbl { color: var(--ochre); white-space: normal; line-height: .95; text-shadow: 0 0 .08em var(--paper), 0 0 .2em var(--paper); }
 /* builder cells (rigs that give BAREA): each step fills its own golden cell */
 .bstep.cell { position: absolute; margin: 0; box-sizing: border-box; overflow: hidden; contain: layout; padding: 0; }
@@ -866,7 +875,6 @@ html.settled .chapblk { content-visibility: visible; }
 .ghead.gpages { font-weight: 500; color: var(--ink-3); }
 .pageband { background: #0000000d; border-radius: 6px; }
 .shelfloose { pointer-events: none; } .shelfloose > * { pointer-events: auto; }
-.entry .ownart { float: right; width: 34%; aspect-ratio: 1; object-fit: cover; margin: 0 0 4px 8px; border-radius: 4px; }
 /* ---- Theme: fantasy (H, 29 Nov: "looks per game genre … make it look like it belongs to a classic fantasy sourcebook").
    A table declares its genre (src/scripts-<sys>.html: <!-- genre: fantasy -->); the head script then sets
    <html data-style="fantasy" data-variant="leather|parchment|candle">. All three variants share the sourcebook print:
@@ -1504,11 +1512,21 @@ const ICW0 = 316, IRH0 = 150, IGAP = 10, HEADH = 120, PPAD = 30;
 const CARDW = 800, CARDH = 1010;   // a card slot (cards: true parts): about a page's shape, a little smaller
 allParts.forEach(pt => { pt.sw = pt.cards ? CARDW : ICW0; pt.sh = pt.cards ? CARDH : pt.slipH || IRH0; });   // slipH: a part whose slips carry more (an item's kind and rarity)
 // an index slip: the entry's name, its one line, an optional tag (an item's kind and rarity), and its page
-// our own art for an entry, when the art pass has made one (window.OWN_ART: { id → image URL }, keyed by the print id
-// such as srd-mon-aboleth / srd-spell-fireball / srd-wizard, or by the rig's own id such as aboleth / wizard)
-const ownArt = (...ids) => { const A = window.OWN_ART; if (!A) return null; for (const id of ids) if (id && A[id]) return A[id]; return null; };
-const artImg = (...ids) => { const a = ownArt(...ids); return a ? `<img class="ownart" src="${esc(a)}" alt="" loading="lazy" draggable="false">` : ''; };
-function slipHtml(p) { return `${artImg(p.id)}<h3>${esc(p.title)}</h3><div class="t">${esc(p.text)}</div><div class="pg"><span class="chip" data-go="${p.id}">page ${p.page}</span>${p.tag ? ` <span class="stag">${esc(p.tag)}</span>` : ''} <span class="backs"></span></div>`; }
+// our own art: ONE hook for every table (H, 30 Nov). window.OWN_ART is a table's optional art index (assets/art/<table>/index.js):
+//   id -> { src, w, h, kind, credit[, chapter] }   (a bare URL string is read as { src })
+// ids are the print ids the table already uses (srd-wizard for a class, srd-mon-aboleth for a creature), or section-<slug>
+// for a vignette, whose `chapter` names the heading it belongs to. Absent, nothing changes. Where a picture goes is the
+// renderer's call: the tree shelf puts vignettes beside section and group headings (renderShelf), the rig puts a class's
+// at the top right of its class card and a creature's in its stat card's header; a slip with art carries it at its right.
+const ownArt = (...ids) => { const A = window.OWN_ART; if (!A) return null; for (const id of ids) { const a = id && A[id]; if (a) return typeof a === 'string' ? { src: a } : a; } return null; };
+const artTag = (a, cls) => a ? `<img class="ownart ${cls}" src="${esc(a.src)}"${a.w ? ` width="${a.w}" height="${a.h}"` : ''} alt="" loading="lazy" decoding="async" draggable="false">` : '';
+const artImg = (cls, ...ids) => artTag(ownArt(...ids), cls);
+const artSlug = t => String(t).toLowerCase().replace(/[\u2019']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// a heading's vignette: the id the tree names (node.art), else section-<slug of the heading>, else the entry whose chapter is it
+const vigArt = (title, id) => { const A = window.OWN_ART; if (!A || !title && !id) return null; const lc = String(title || '').toLowerCase();
+  return ownArt(id, 'section-' + artSlug(title)) || Object.values(A).find(a => a && typeof a === 'object' && a.chapter && a.chapter.toLowerCase() === lc) || null; };
+const vigImg = (title, id) => artTag(vigArt(title, id), 'ownvig');
+function slipHtml(p) { return `${artImg('slipart', p.id)}<h3>${esc(p.title)}</h3><div class="t">${esc(p.text)}</div><div class="pg"><span class="chip" data-go="${p.id}">page ${p.page}</span>${p.tag ? ` <span class="stag">${esc(p.tag)}</span>` : ''} <span class="backs"></span></div>`; }
 function partNatural(n, m, c, ic, stack = false, ICW = ICW0, IRH = IRH0) {   // natural size (u = 1) of a chapter block: c page columns, ic index columns,
   const rows = Math.ceil(n / c), ih = ic ? Math.ceil(m / ic) * IRH : 0;   // the index beside the pages, or stacked below them
   if (stack) return { w: PPAD * 2 + Math.max(c * (PW + PG) - PG, ic * (ICW + IGAP) - IGAP), h: HEADH + rows * (PH + PG) - PG + (ic ? 40 + ih - IGAP : 0) + PPAD, rows, stack };
@@ -1571,15 +1589,24 @@ function goldenLayout(items, x, y, w, h) {
 // Nothing here hides anything on zoom (E1): the whole tree is drawn at its true size, and the book region as a whole
 // keeps its old footprint (≤ 40% of the map) so the landmarks stay where they were; detail is reached by zooming.
 const FAN_LO = 4, FAN_HI = 12, PHI2 = 2.618, HEAD_K = 0.075;
+// white space between groups, in their headings' sizes (H, 30 Nov: "lots of white space between groups, and then a little
+// white space between cards… we don't want it to be blocked"): doubled from 1 after the first look; cards keep their small gap
+const GROUP_GAP = 2;
 const isLeafN = n => n.kids.every(k => k.e);
 const cntN = n => n.e ? 1 : n.kids.reduce((a, k) => a + cntN(k), 0);
+// generated names read plainly (H, 30 Nov: not "CR 0: Baboon to Goat"): a band range ("challenge 1–2", "levels 1–5"), the
+// bands themselves when few ("illusion and necromancy"), letter tabs for an alphabetical run ("A–C"); a rig may still
+// replace any of them by hand (tree.names, applied after this)
+const capF = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+const letterOf = n => (String(n).match(/[A-Za-z0-9]/) || ['?'])[0].toUpperCase();
+const letterTab = (na, nb) => { const a = letterOf(na), b = letterOf(nb); return a === b ? a : `${a}–${b}`; };
 function bandTitle(list, nameOf, parentT = '') {
   const a = list[0], b = list.at(-1), ba = a.band, bb = b.band;
   if (ba && bb && ba !== bb) { const pa = ba.split(' '), pb = bb.split(' ');
-    if (pa.length > 1 && pa[0] === pb[0]) return `${pa[0] === 'level' ? 'Levels' : pa[0]} ${pa.slice(1).join(' ')}–${pb.slice(1).join(' ')}`;
-    return `${ba}–${bb}`; }
-  const na = nameOf(a.e), nb = nameOf(b.e);
-  return (ba && !parentT.includes(ba) ? ba + ': ' : '') + (na === nb ? na : `${na} to ${nb}`);
+    if (pa.length > 1 && pa[0] === pb[0]) return `${pa[0] === 'level' ? 'levels' : pa[0]} ${pa.slice(1).join(' ')}–${pb.slice(1).join(' ')}`;
+    const ds = [...new Set(list.map(x => x.band))];
+    return ds.length <= 3 ? joinNames(ds).toLowerCase() : `${ba} to ${bb}`.toLowerCase(); }
+  return (ba && !parentT.includes(ba) ? ba + ', ' : '') + letterTab(nameOf(a.e), nameOf(b.e));
 }
 // names for the parts of a split: by band (challenge, level, school) when the bands tell them apart, by first and last
 // name when the list is alphabetical, else by number ("Becoming a warlock (2 of 2)": a run in the book's own order)
@@ -1587,10 +1614,11 @@ function partTitles(chunks, nameOf, parentT, promoted) {
   const all = chunks.flat(), names = all.map(x => nameOf(x.e)), sorted = names.filter((n, i) => i && names[i - 1].localeCompare(n) <= 0).length >= 0.8 * (names.length - 1);   // mostly alphabetical
   const letters = all.every(x => (x.band || '').length === 1);   // a run of one-letter bands reads better by its first and last names
   const bandsTell = !(letters && sorted) && chunks.every(c => c[0].band);   // (a band shared by two parts adds their first and last names)
-  const byNames = c => { const a = nameOf(c[0].e), b = nameOf(c.at(-1).e); return a === b ? a : `${a} to ${b}`; };
-  if (!bandsTell && sorted) return chunks.map(c => promoted ? `${parentT}, ${byNames(c)}` : byNames(c));
-  return chunks.map((c, i) => bandsTell ? (promoted ? `${parentT}, ${bandTitle(c, nameOf, parentT)}` : bandTitle(c, nameOf, parentT))
-    : promoted ? `${parentT} (${i + 1} of ${chunks.length})` : `Part ${i + 1} of ${chunks.length}`);
+  const byNames = c => letterTab(nameOf(c[0].e), nameOf(c.at(-1).e));
+  const uniq = ts => ts.map((t, i) => ts.indexOf(t) < i ? `${t}, continued` : t);   // two tabs on one letter: the second continues it
+  if (!bandsTell && sorted) return uniq(chunks.map(c => promoted ? `${parentT}, ${byNames(c)}` : byNames(c)));
+  return uniq(chunks.map((c, i) => bandsTell ? (promoted ? `${parentT}, ${bandTitle(c, nameOf, parentT)}` : capF(bandTitle(c, nameOf, parentT)))
+    : promoted ? `${parentT} (${i + 1} of ${chunks.length})` : `Part ${i + 1} of ${chunks.length}`));
 }
 // k nearly equal runs, each cut moved to the nearest place the band changes (a challenge rating, a letter) when one is near
 function chunkList(list, k) {
@@ -1637,7 +1665,7 @@ function shelfNorm(node, nameOf) {
     if (all.length >= 16) { const cs = chunkList(all, FAN_LO), ts = partTitles(cs, nameOf, '', false); out = cs.map((c, i) => ({ t: ts[i], kids: c, _base: '' })); } }
   // 5. more than 12 groups: gather neighbours under shared headings
   if (out.length > FAN_HI) { const k = Math.ceil(out.length / FAN_HI), per = Math.ceil(out.length / k), g = [];
-    for (let i = 0; i < out.length; i += per) { const s = out.slice(i, i + per); g.push({ t: s.length > 1 ? `${s[0].t} to ${s.at(-1).t}` : s[0].t, kids: s }); } out = g; }
+    for (let i = 0; i < out.length; i += per) { const s = out.slice(i, i + per); g.push({ t: s.length > 1 ? `${s[0].t} to ${s.at(-1).t}` : s[0].t, kids: s, _gath: true }); } out = g; }
   return { ...node, kids: out };
 }
 // where the 4–12 rule could not be met (reported to the console and kept on window.almanac.shelfReport)
@@ -1649,12 +1677,18 @@ function shelfAudit(node, path = [], out = []) {
 
 // sizes in natural units (px of each thing's own layout); a node's weight multiplies everything under it
 // tp: the title's size on that kind of thing, so a group's heading can sit one level (×2.6) above its cards' titles
-function shelfLayout(root, K, PAGE) {
+function shelfLayout(root, K, PAGE, vigOf = () => 0) {
   const est = (t, hs) => (t.length + 4) * hs * 0.62;   // (+ its count)   // a heading's width in its display face (generous)
   const paretoA = (opts, lo = 0.45, hi = 3.2) => { const ok = opts.filter(o => o.w / o.h >= lo && o.w / o.h <= hi); if (ok.length) opts = ok;
     opts.sort((a, b) => a.w - b.w || a.h - b.h); const o = []; for (const x of opts) if (!o.length || x.h < o.at(-1).h - 1e-6) o.push(x);
     if (o.length <= 40) return o; const s = []; for (let i = 0; i < 40; i++) s.push(o[Math.round(i * (o.length - 1) / 39)]); return [...new Set(s)]; };
   const headOf = (t, hs, w) => { const lines = Math.min(6, Math.max(1, Math.ceil(est(t, hs) / Math.max(w, 1)))); return lines * hs * 1.18 + hs * 0.38; };
+  // a heading with a vignette (our own art for that section or group, vigOf → its aspect): the picture stands at the right
+  // of the heading band, VIG headings tall, so it reads when the group fills the screen; the band is as tall as the picture
+  const VIG = 4.5, vigD = (node, hs) => { const a = node.t ? vigOf(node) : 0; return a ? { h: VIG * hs, w: VIG * hs * a, gap: 0.6 * hs } : null; };
+  const band = (node, hs, w) => { const v = vigD(node, hs), tw = v ? Math.max(w - v.w - v.gap, 0.4 * w) : w, th = headOf(node.t, hs, tw);
+    return { hh: v ? Math.max(th, v.h + 0.35 * hs) : th, th, tw, v }; };
+  const vw = (node, hs) => { const v = vigD(node, hs); return v ? v.w + v.gap : 0; };
   const dimsOf = (en, wt) => { const k = K[en.card || 'slip'] || K.slip, ew = (en.w || 1) * wt; return { w: k.w * ew, h: (en.h || k.h) * ew, tp: k.tp * ew }; };
   // heading sizes first. A heading is readable when its parent fills the screen: it follows the group's extent (HEAD_K of
   // the side of its area), stays well above its kids' headings and its lead card's title, and sibling groups share one
@@ -1704,8 +1738,8 @@ function shelfLayout(root, K, PAGE) {
     const cw = Math.max(...dims.map(d => d.w)), ch = Math.max(...dims.map(d => d.h)), n = node.kids.length;
     const g = 0.06 * Math.min(cw, ch * 1.3), hs = node._hs || 0, opts = [];
     for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); if (c > 1 && Math.ceil(n / (c - 1)) === rows) continue;
-      const gw = c * cw + (c - 1) * g, w = Math.max(gw, node.t ? Math.min(est(node.t, hs), gw * 3) : 0), hh = node.t ? headOf(node.t, hs, w) : 0, h = hh + rows * ch + (rows - 1) * g;
-      opts.push({ w, h, put: (x, y, out) => { out.push({ k: 'group', node, x, y, w, h, depth, hs, hh, leaf: true });
+      const gw = c * cw + (c - 1) * g, w = Math.max(gw, node.t ? Math.min(est(node.t, hs) + vw(node, hs), gw * 3) : 0), bd = node.t ? band(node, hs, w) : null, hh = bd ? bd.hh : 0, h = hh + rows * ch + (rows - 1) * g;
+      opts.push({ w, h, put: (x, y, out) => { out.push({ k: 'group', node, x, y, w, h, depth, hs, hh, bd, leaf: true });
         node.kids.forEach((en, i) => { const d = dims[i]; out.push({ k: 'entry', en, x: x + (i % c) * (cw + g), y: y + hh + Math.floor(i / c) * (ch + g), w: d.w, h: d.h, wt: (en.w || 1) * wt }); }); } }); }
     return { hs, opts: paretoA(opts, strip ? 0 : 0.45, strip ? 1e9 : 3.2) };
   }
@@ -1713,9 +1747,9 @@ function shelfLayout(root, K, PAGE) {
     if (isLeafN(node)) return leaf(node, wt, depth, strip);
     const kids = node.kids.map(k => lay(k, wt * (k.w || 1), depth + 1, strip || k.strip));
     if (node.lead) kids.unshift(leaf({ t: '', kids: [node.lead] }, wt, depth + 1));
-    const kh = Math.max(...kids.map(k => k.hs)), hs = node._hs || 0, G = 1.0 * kh, pad = depth === 1 ? 0.7 * hs : 0;   // between groups: about their heading's size
-    const res = pack(kids, G, false).map(p => { const w0 = Math.max(p.w, node.t ? Math.min(est(node.t, hs), p.w) : 0), hh = node.t ? headOf(node.t, hs, w0) : 0;
-      return { w: w0 + 2 * pad, h: hh + p.h + 2 * pad, put: (x, y, out) => { out.push({ k: 'group', node, x, y, w: w0 + 2 * pad, h: hh + p.h + 2 * pad, depth, hs, hh, pad }); p.put(x + pad, y + pad + hh, out); } }; });
+    const kh = Math.max(...kids.map(k => k.hs)), hs = node._hs || 0, G = GROUP_GAP * kh, pad = depth === 1 ? 0.7 * hs : 0;   // between groups: twice their heading's size
+    const res = pack(kids, G, false).map(p => { const w0 = Math.max(p.w, node.t ? Math.min(est(node.t, hs) + vw(node, hs), p.w) : 0), bd = node.t ? band(node, hs, w0) : null, hh = bd ? bd.hh : 0;
+      return { w: w0 + 2 * pad, h: hh + p.h + 2 * pad, put: (x, y, out) => { out.push({ k: 'group', node, x, y, w: w0 + 2 * pad, h: hh + p.h + 2 * pad, depth, hs, hh, bd, pad }); p.put(x + pad, y + pad + hh, out); } }; });
     return { hs, opts: paretoA(res, strip ? 0 : 0.45, strip ? 1e9 : 3.2) };
   }
   // the root: sections, each with its pages under it
@@ -1726,14 +1760,14 @@ function shelfLayout(root, K, PAGE) {
     const pn = shelfNorm({ t: 'The book’s pages', strip: true, kids: [{ t: 'The book’s pages', strip: true, kids: pg.map(n => ({ e: 'page-' + n, card: 'page', band: 'p. ' + n })) }] }, e => e);
     const pnode = pn.kids.length === 1 ? { ...pn.kids[0], strip: true } : pn; measure(pnode, PAGE); const P = lay(pnode, PAGE, 2);
     // section = its tree, then a quiet band of its pages under it, as wide as the tree
-    const opts = L.opts.map(o => { const pad = 0.7 * L.hs, inner = o.w - 2 * pad, p = P.opts.filter(q => q.w <= Math.max(inner, P.opts[0].w)).sort((a, b) => a.h - b.h)[0] || P.opts[0], gap = 0.45 * L.hs;
+    const opts = L.opts.map(o => { const pad = 0.7 * L.hs, inner = o.w - 2 * pad, p = P.opts.filter(q => q.w <= Math.max(inner, P.opts[0].w)).sort((a, b) => a.h - b.h)[0] || P.opts[0], gap = 0.45 * GROUP_GAP * L.hs;
       return { w: Math.max(o.w, p.w + 2 * pad), h: o.h + gap + p.h, put: (x, y, out) => { o.put(x, y, out); const g = out.find(q => q.k === 'group' && q.node === s); g.h += gap + p.h; g.w = Math.max(g.w, p.w + 2 * pad);
         const i0 = out.length; p.put(x + pad, y + o.h - pad + gap, out); out.slice(i0).forEach(q => q.pages = true); out[i0].band = true; } }; });
     return { hs: L.hs, opts: paretoA(opts) };
   });
   return { secs, rootOpts: (W, Hh) => {
     // the sections as one cluster: the same packer, then the shape that lets the whole be largest in the book's box
-    const G = 0.8 * Math.max(...secs.map(s => s.hs));
+    const G = 0.8 * GROUP_GAP * Math.max(...secs.map(s => s.hs));
     return pack(secs, G, true).map(p => ({ ...p, k: Math.min(W / p.w, Hh / p.h), put: out => p.put(0, 0, out) })).sort((a, b) => b.k - a.k)[0];
   } };
 }
@@ -1743,16 +1777,23 @@ const CLASSW = 1200, CLASSH = 1560;   // a class card (the rig fills it: rigs/<s
 function shelfTree() {
   const nameOf = id => printIndex[id]?.title || id;
   const tree = shelfNorm(SHELF_T, nameOf);
+  // hand-written names (H, 30 Nov): the rig may rename any heading the fan-out made ("Gaining levels (2 of 2)")
+  if (typeof SHELF_T.names === 'function') { const rn = (n, parent) => { if (n.e) return; if (parent && n.t) { const t = SHELF_T.names(n.t, parent.t, n, parent); if (t) n.t = t; } n.kids.forEach(k => rn(k, n)); }; rn(tree, null); }
   tree.kids.push({ t: '', w: 1.27, kids: [{ e: 'interp', card: 'interp' }] });   // where the book is open: a card of its own
   const report = shelfAudit({ ...tree, kids: tree.kids.slice(0, -1) });
+  // vignettes (our own art): a node may name its picture (art: 'section-…'); else a picture whose id or chapter matches its
+  // heading. Each picture is shown once, on the first (highest) heading that claims it
+  const vigs = new Map(), taken = new Set(), walkT = (n, f) => { if (n.e) return; f(n); n.kids.forEach(k => walkT(k, f)); };
+  walkT(tree, n => { const a = n !== tree && n.art && ownArt(n.art); if (a && !taken.has(a.src)) { vigs.set(n, a); taken.add(a.src); } });
+  walkT(tree, n => { const a = n !== tree && !vigs.has(n) && n.t && vigArt(n.t); if (a && !taken.has(a.src)) { vigs.set(n, a); taken.add(a.src); } });
   if (report.length) console.info('shelf fan-out outside 4–12:', report);
   const K = { slip: { w: ICW0, h: IRH0 - IGAP, tp: 19 }, stat: { w: CARDW, h: CARDH - IGAP, tp: 44 }, class: { w: CLASSW, h: CLASSH, tp: 80 }, interp: { w: 1700, h: 900, tp: 34 }, page: { w: PW, h: PH, tp: 70 } };
-  const L = shelfLayout(tree, K, PAGE_K);
+  const L = shelfLayout(tree, K, PAGE_K, n => { const a = vigs.get(n); return a ? (a.w && a.h ? a.w / a.h : 16 / 9) : 0; });
   // the book region keeps its old footprint (at most 40% of the map, no wider than the room left of the launcher), so the
   // map, the party and the sessions do not move; the tree inside it is reached by zooming
   const area = 0.40 * MW * MH, W = Math.min(Math.sqrt(area * PHI), PX - 2000), H = area / W;
   const best = L.rootOpts(W - 80, H - BOOK_TOP - 40), out = []; best.put(out);
-  return { tree, out, k: best.k, K, bookW: Math.round(best.w * best.k + 80), bookH: Math.round(best.h * best.k + BOOK_TOP + 40), report };
+  return { tree, out, vigs, k: best.k, K, bookW: Math.round(best.w * best.k + 80), bookH: Math.round(best.h * best.k + BOOK_TOP + 40), report };
 }
 let bookW, bookH, cells, TL = null;
 if (SHELF_T) { TL = shelfTree(); bookW = TL.bookW; bookH = TL.bookH; cells = []; }
@@ -1791,7 +1832,8 @@ function renderShelf(T) {
       cur = add(bk, sec ? 'chapblk secblk' : 'shelfloose', ox + q.x * k, oy + q.y * k, q.w, q.h, ''); cur.style.transformOrigin = '0 0'; cur.style.transform = `scale(${k})`; c0 = q;
       if (!sec) continue;
       path = [q.node.t];
-      const h = add(cur, 'ghead g1', q.pad, q.pad, q.w - 2 * q.pad, null, esc(q.node.t)); h.style.fontSize = q.hs + 'px';
+      const bd = q.bd, h = add(cur, 'ghead g1', q.pad, q.pad + (bd ? bd.hh - bd.th : 0), bd?.v ? bd.tw : q.w - 2 * q.pad, null, esc(q.node.t)); h.style.fontSize = q.hs + 'px';
+      if (bd?.v) add(cur, 'shelfvig', q.w - q.pad - bd.v.w, q.pad, bd.v.w, bd.v.h, artTag(T.vigs.get(q.node), 'vigimg'));
       reg(uid('sec-' + slug(q.node.t)), { el: cur, title: q.node.t, kind: 'chapter', box: WB(q.x, q.y, q.w, q.h) });
       // the section's name over it, big from afar and fading as you go in (E1): L1 is what the overview reads (R5)
       const b = WB(q.x, q.y, q.w, q.h), L = q.node.t.length, size = Math.min(b.h * 0.26, b.w * 1.7 / Math.max(6, L > 14 ? Math.ceil(L * 0.6) : L));   // a long name may take two lines
@@ -1803,9 +1845,10 @@ function renderShelf(T) {
       if (q.band) { const p = q.hs * 0.5, e = add(cur, 'pageband', lx - p, ly - p, q.w + 2 * p, q.h + 2 * p, ''); }
       if (!q.node.t) continue;
       path = [...path.slice(0, q.depth - 1), q.node.t];
-      const n = cntN(q.node), e = add(cur, `ghead g${Math.min(q.depth, 4)}${q.pages ? ' gpages' : ''}`, lx + (q.pad || 0), ly + (q.pad || 0), q.w - 2 * (q.pad || 0), null,
-        `${esc(q.node.t)}${q.pages ? '' : ` <small>${n}</small>`}`);
+      const n = cntN(q.node), bd = q.bd, pd = q.pad || 0, e = add(cur, `ghead g${Math.min(q.depth, 4)}${q.pages ? ' gpages' : ''}`, lx + pd, ly + pd + (bd ? bd.hh - bd.th : 0), bd?.v ? bd.tw : q.w - 2 * pd, null,
+        `${esc(q.node.t)}${q.pages || !q.leaf || q.depth < 3 ? '' : ` <small>${n}</small>`}`);   // a count only on a small group of cards (after a big heading it was noise: "Classes 375")
       e.style.fontSize = q.hs + 'px';
+      if (bd?.v) add(cur, 'shelfvig', lx + q.w - pd - bd.v.w, ly + pd, bd.v.w, bd.v.h, artTag(T.vigs.get(q.node), 'vigimg'));
       if (!q.pages) reg(uid('grp-' + slug(path.join(' '))), { el: e, title: path.slice(1).join(' › '), kind: 'group', box: WB(q.x, q.y, q.w, q.h) });
       continue;
     }
@@ -1846,7 +1889,7 @@ cells.forEach(cell => {
   // justify: spread what is left of the cell into the gaps, so the block fills its cell (no dead margin, E6)
   const ex = cw / u - d.w, ey = chh / u - d.h;
   const gx = stack ? ex / (c + 1) : c > 1 || ic ? ex / ((c - 1) + (ic ? 1 : 0) + 2) : ex / 2, gy = stack ? ey / (d.rows + (ic ? 2 : 1)) : d.rows > 1 ? ey / (d.rows + 1) : ey / 2;
-  const blk = add(bk, 'chapblk', cx, cy, cw / u, chh / u, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span></div>`);
+  const blk = add(bk, 'chapblk', cx, cy, cw / u, chh / u, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span>${vigImg(pt.title)}</div>`);
   blk.style.transformOrigin = '0 0'; blk.style.transform = `scale(${u})`;
   pt.box = { x: BX + cx, y: BY + cy, w: cw, h: chh };
   reg('part-' + pt.from, { el: blk, title: pt.title, kind: 'chapter', box: pt.box });
@@ -1881,7 +1924,7 @@ if (advParts.length) {
     const m = pt.entries.length, ICW = ICW0, IRH = IRH0; let ic = m ? 1 : 0; while (ic && ic < m && Math.ceil(m / ic) * IRH - IGAP > PH * 1.2) ic++;
     const d = partNatural(pt.n, m, pt.n, ic), w = d.w * u, h = d.h * u;
     if (x > 0 && x + w > SWID) { x = 0; y += rowH + gap; rowH = 0; }
-    const blk = add(world, 'chapblk advblk', x, y, d.w, d.h, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span></div>`);
+    const blk = add(world, 'chapblk advblk', x, y, d.w, d.h, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span>${vigImg(pt.title)}</div>`);
     blk.style.transformOrigin = '0 0'; blk.style.transform = `scale(${u})`;
     reg('part-' + pt.from, { el: blk, title: pt.title, kind: 'chapter', box: { x, y, w, h } });
     const W = (px, py, pw, ph) => ({ x: x + px * u, y: y + py * u, w: pw * u, h: ph * u }), x0 = PPAD;
@@ -3713,7 +3756,7 @@ document.addEventListener('click', ev => {
   historyNote(`Visibility of ${nodes[id]?.title || id}: ${VIS_MODES.find(x => x[0] === state.vis[id].mode)[1]}`); persist();
   document.querySelectorAll(`.visknob[data-vid="${id}"]`).forEach(k => { k.innerHTML = knobHtml(id); k._o = null; k.parentElement.classList.toggle('vis-private', state.vis[id].mode !== 'all'); }); dirty = true;
 }, true);
-window.almanac = { cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt, shelfReport: TL?.report || null };   // for tests
+window.almanac = { cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null };   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
 // the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary
