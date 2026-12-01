@@ -540,7 +540,7 @@ function statCardHtml(m) {
   const line = (k, v) => v ? `<div class="mline"><span class="k">${k}</span> ${esc(v)}</div>` : '';
   const senses = [...Object.entries(m.senses || {}).map(([k, v]) => `${capital(k)} ${FEET(v)}`), m.passive != null ? `passive Perception ${m.passive}` : ''].filter(Boolean).join(', ');
   const n = (state.foes || []).filter(f => f.mon === m.id && f.s === state.prepN).length;
-  return `<div class="fit mfit">
+  return `<div class="fit mfit">${artImg(m.src, m.id)}
     <div class="mhead"><div><h3 class="mname" data-go="${m.src}">${esc(m.name)}</h3><div class="mwho">${esc([m.size, m.type].filter(Boolean).join(' '))}${m.alignment ? ', ' + esc(m.alignment) : ''}</div></div><span class="chip" data-go="${m.src}">page ${printIndex[m.src]?.page || ''}</span></div>
     <div class="der mder">
       <div><div class="k">Armour Class</div><span class="pv mid">${m.ac}</span></div>
@@ -616,6 +616,49 @@ Promise.resolve().then(() => {
   statCards().forEach(c => { c.classList.add('statcard'); statQ.add(c); });
   requestAnimationFrame(() => { dirty = true; statT = setTimeout(statIdle, 30); });
 });
+
+// ---------------------------------------------------------------- class cards (the tree shelf: one big card per class)
+// Each class is one card (H, 30 Nov: classes outrank monsters): its numbers, a table of what every level brings, and
+// its subclass. Feature names go to their rules on the page; the slips under the card hold the rest of the chapter.
+const PROG_NAME = { rages: 'Rages', rageDamage: 'Rage damage', masteries: 'Weapon masteries', cantrips: 'Cantrips', prepared: 'Prepared spells', sneak: 'Sneak attack',
+  martialArts: 'Martial arts', focus: 'Focus points', unarmoredMove: 'Unarmoured movement', inspiration: 'Bardic inspiration', invocations: 'Invocations', pactSlots: 'Spell slots', pactLevel: 'Slot level',
+  sorcery: 'Sorcery points', channel: 'Channel divinity', wildShape: 'Wild shape', favored: 'Favoured enemy', secondWind: 'Second wind', layOnHands: 'Lay on hands' };
+const ordN = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0] || 'th');
+function classCardHtml(c) {
+  const feat = f => printIndex[f.id] ? `<span class="chip" data-go="${f.id}">${esc(f.name)}</span>` : esc(f.name);
+  const cols = Object.keys(c.prog[0] || {}).filter(k => c.prog.some(r => r[k] && r[k] !== '0'));
+  const colName = k => /^s\d$/.test(k) ? ordN(+k.slice(1)) : PROG_NAME[k] || capital(k.replace(/([A-Z])/g, ' $1').toLowerCase());
+  const rows = c.prog.map((r, i) => { const lv = i + 1, fs = [...c.features.filter(f => f.lv === lv), ...(c.subclass?.features || []).filter(f => f.lv === lv).map(f => ({ ...f, sub: true }))];
+    return `<tr><th>${lv}</th><td>${sgn(Math.ceil(lv / 4) + 1)}</td><td class="clf">${fs.map(f => f.sub ? `<i>${feat(f)}</i>` : feat(f)).join(', ') || '—'}</td>${cols.map(k => `<td>${r[k] || '—'}</td>`).join('')}</tr>`; }).join('');
+  const page = printIndex[c.src]?.page, skills = (c.skillFrom || []).map(k => R.SKL[k]?.name || k).join(', ');
+  const fact = (k, v) => v ? `<div><span class="k">${k}</span> ${v}</div>` : '';
+  return `<div class="fit clfit">${artImg(c.src, c.id)}
+    <div class="clhead"><h3 class="clname" data-go="${c.src}">${esc(c.name)}</h3>${page ? `<span class="chip" data-go="${c.src}">page ${page}</span>` : ''}</div>
+    <div class="clfacts">${fact('Hit die', 'd' + c.hd)}${fact('Primary', (c.primary || []).map(a => ABN[a]).join(c.primaryAny ? ' or ' : ' and '))}${fact('Saves', (c.saves || []).map(a => ABN[a]).join(', '))}
+      ${fact('Skills', `choose ${c.skillN}: ${esc(skills)}`)}${fact('Armour', (c.armor || []).length ? c.armor.map(capital).join(', ') : 'none')}${fact('Weapons', esc(capital((c.weapons || '').replace('+', ' and '))))}${c.caster ? fact('Spellcasting', `${capital(c.caster)} caster, ${ABN[c.ability] || ''}`) : ''}</div>
+    <table class="cltab"><thead><tr><th>Level</th><th>Prof.</th><th>Features <small>(<i>subclass</i>)</small></th>${cols.map(k => `<th>${colName(k)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+    ${c.subclass ? `<div class="clsub"><span class="k">Subclass at level ${c.subLv || 3}</span> <span class="chip" data-go="${c.subclass.src}">${esc(c.subclass.name)}</span>: ${c.subclass.features.map(f => `${feat(f)} <small>(${f.lv})</small>`).join(', ')}</div>` : ''}
+  </div>`;
+}
+Promise.resolve().then(() => {
+  const cards = [...document.querySelectorAll('.classcard[data-pid]')];
+  cards.forEach(card => { const c = R.D.classes.find(x => x.src === card.dataset.pid); if (!c) return; card.innerHTML = classCardHtml(c); card.classList.add('drawn'); });
+  // fitted like the stat cards (width + transform, binary search on the card alone; CSS zoom relaid the whole page each
+  // step). A fit is kept per class and look, so later visits draw at once; the first fit waits for the fonts and idle time
+  const key = 'turnip-almanac-classfit:' + STYLE(); let saved = {}; try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
+  const todo = cards.filter(c => { const z = saved[c.dataset.pid]; if (z) { setClass(c, z); return false; } return true; });
+  if (!todo.length) return;
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+  document.fonts?.ready.then(() => { const step = () => { const c = todo.shift(); if (!c) { try { localStorage.setItem(key, JSON.stringify(saved)); } catch {} return; }
+    saved[c.dataset.pid] = fitClass(c); idle(step, { timeout: 2000 }); }; idle(step, { timeout: 2000 }); });
+});
+const setClass = (card, z) => { const f = card.firstElementChild; if (!f) return; f.style.width = ((CLASSW - 68) / z) + 'px'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${z})`; };
+function fitClass(card) {
+  const f = card.firstElementChild; if (!f || !card.offsetHeight) return 0.5; const W = CLASSW - 68, H = CLASSH - 60;
+  const ok = z => { f.style.width = (W / z) + 'px'; return f.offsetHeight * z <= H && f.scrollWidth <= f.clientWidth + 1; };
+  let lo = 0.3, hi = 2.4; for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+  lo = +lo.toFixed(3); setClass(card, lo); return lo;
+}
 
 // ---------------------------------------------------------------- rolling for a monster
 const lastMonCrit = {};

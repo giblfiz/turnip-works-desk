@@ -11,7 +11,7 @@ src/scripts-<sys>.html; build.sh writes it in below); a genre brings its own loo
 Other tables keep the old choice (Options in the quickbar; pulp is the default). */
 (() => {
   const GENRE = '', R = document.documentElement;
-  const GENRES = { fantasy: { looks: [['leather', 'Sourcebook on leather'], ['parchment', 'All parchment'], ['candle', 'Candlelit']], alias: { a: 'leather', b: 'parchment', c: 'candle' } } };
+  const GENRES = { fantasy: { looks: [['candle', 'Candlelit'], ['leather', 'Sourcebook on leather'], ['parchment', 'All parchment']], alias: { a: 'leather', b: 'parchment', c: 'candle' } } };
   const G = GENRES[GENRE], KEY = G ? 'turnip-almanac-look:' + GENRE : 'turnip-almanac-style';
   const ok = k => k === 'pulp' || k === 'classic' || !!G?.looks.some(l => l[0] === k);
   const norm = k => { k = String(k || '').toLowerCase(); return G?.alias[k] || k; };
@@ -852,6 +852,14 @@ html, body { touch-action: none; overscroll-behavior: none; }
 #tuner .tlooks button { border: 1.5px solid var(--ochre); background: var(--btn-face, var(--paper)); box-shadow: 0 2px 0 var(--ledge, #a8770f); border-radius: 8px; padding: 5px 9px; font: 600 13px var(--f-body, system-ui); color: var(--ink); cursor: pointer; }
 #tuner .tlooks button.sel { background: var(--ochre); color: var(--paper); box-shadow: none; transform: translateY(2px); }
 #tuner .tnote { padding: 2px 12px 6px; font-size: 12px; color: var(--ink-3); }
+/* the shelf as a tree (H, 30 Nov): headings by level, white space as structure, the book's pages as a quiet band */
+.ghead { font-family: var(--f-display); font-weight: 700; line-height: 1.12; color: var(--ink); letter-spacing: -0.01em; white-space: normal; overflow-wrap: normal; }
+.ghead small { font-size: .42em; font-weight: 500; color: var(--ink-3); letter-spacing: 0; margin-left: .3em; vertical-align: .25em; }
+.ghead.g1 { color: var(--ochre); }
+.ghead.gpages { font-weight: 500; color: var(--ink-3); }
+.pageband { background: #0000000d; border-radius: 6px; }
+.shelfloose { pointer-events: none; } .shelfloose > * { pointer-events: auto; }
+.entry .ownart { float: right; width: 34%; aspect-ratio: 1; object-fit: cover; margin: 0 0 4px 8px; border-radius: 4px; }
 /* ---- Theme: fantasy (H, 29 Nov: "looks per game genre … make it look like it belongs to a classic fantasy sourcebook").
    A table declares its genre (src/scripts-<sys>.html: <!-- genre: fantasy -->); the head script then sets
    <html data-style="fantasy" data-variant="leather|parchment|candle">. All three variants share the sourcebook print:
@@ -1109,6 +1117,12 @@ html, body { touch-action: none; overscroll-behavior: none; }
 :root[data-style="fantasy"] #tuner .th b { font-family: var(--f-display); color: var(--maroon); font-weight: 400; font-size: 18px; }
 :root[data-style="fantasy"] #tuner .tlooks button { background: linear-gradient(180deg, #fcf7ea, #efe2c2); color: var(--maroon); border: 1.5px solid #b8964d; box-shadow: 0 2px 0 #7a5a2e; border-radius: 4px; font-family: var(--f-display); letter-spacing: .03em; }
 :root[data-style="fantasy"] #tuner .tlooks button.sel { background: linear-gradient(180deg, #7d2615, #5f190b); color: #f8ebcf; box-shadow: inset 0 2px 4px #0007; }
+/* tree shelf headings (H, 30 Nov): maroon small caps over a gold rule, the section's own name in red */
+:root[data-style="fantasy"] .ghead { font-family: var(--f-display); font-weight: 400; color: var(--maroon); letter-spacing: .02em; border-bottom: .045em solid var(--gold); padding-bottom: .04em; }
+:root[data-style="fantasy"] .ghead.g1 { color: var(--red); border-bottom-width: .03em; }
+:root[data-style="fantasy"] .ghead small { color: var(--gold-2); font-family: var(--f-body); }
+:root[data-style="fantasy"] .ghead.gpages { color: #8a6f45; border-bottom-color: #0000; }
+:root[data-style="fantasy"] .pageband { background: #6b4a2a14; box-shadow: inset 0 0 0 1px #9a7a4430; }
 /* ---- Theme: Pulp catalogue (Harry, 16 Nov: "grab the look and feel from the pulp catalog option").
    From the generated study 15-pulp-catalogue, read by Gemini: newsprint cards on a dark desk, crimson and mustard,
    slab display type, condensed caps labels, ink-ruled boxes with hard offset shadows, bevelled red keys,
@@ -1428,7 +1442,7 @@ const labels = [];
 function label(parent, text, x, y, size, opts = {}) {
   const e = add(parent, 'lbl' + (opts.over ? ' over' : '') + (opts.cls ? ' ' + opts.cls : ''), x, y, opts.w ?? null, null, esc(text));
   e.style.fontSize = size + 'px'; if (opts.align) e.style.textAlign = opts.align;
-  labels.push({ e, size: size * (opts.k || 1), over: !!opts.over, ww: opts.w != null ? opts.w * (opts.k || 1) : null, s0: size, y0: y, k: opts.k || 1, region: !opts.over && !opts.cls });
+  labels.push({ e, size: size * (opts.k || 1), over: !!opts.over, fade: opts.fade || null, ww: opts.w != null ? opts.w * (opts.k || 1) : null, s0: size, y0: y, k: opts.k || 1, region: !opts.over && !opts.cls });
   if (!opts.over && !opts.cls) labelsTheme(labels.at(-1)); return e;
 }
 // a look may cap the region headlines (CSS --lbl-cap on the root, in world units): a capped headline keeps its foot where
@@ -1494,7 +1508,11 @@ const ICW0 = 316, IRH0 = 150, IGAP = 10, HEADH = 120, PPAD = 30;
 const CARDW = 800, CARDH = 1010;   // a card slot (cards: true parts): about a page's shape, a little smaller
 allParts.forEach(pt => { pt.sw = pt.cards ? CARDW : ICW0; pt.sh = pt.cards ? CARDH : pt.slipH || IRH0; });   // slipH: a part whose slips carry more (an item's kind and rarity)
 // an index slip: the entry's name, its one line, an optional tag (an item's kind and rarity), and its page
-function slipHtml(p) { return `<h3>${esc(p.title)}</h3><div class="t">${esc(p.text)}</div><div class="pg"><span class="chip" data-go="${p.id}">page ${p.page}</span>${p.tag ? ` <span class="stag">${esc(p.tag)}</span>` : ''} <span class="backs"></span></div>`; }
+// our own art for an entry, when the art pass has made one (window.OWN_ART: { id → image URL }, keyed by the print id
+// such as srd-mon-aboleth / srd-spell-fireball / srd-wizard, or by the rig's own id such as aboleth / wizard)
+const ownArt = (...ids) => { const A = window.OWN_ART; if (!A) return null; for (const id of ids) if (id && A[id]) return A[id]; return null; };
+const artImg = (...ids) => { const a = ownArt(...ids); return a ? `<img class="ownart" src="${esc(a)}" alt="" loading="lazy" draggable="false">` : ''; };
+function slipHtml(p) { return `${artImg(p.id)}<h3>${esc(p.title)}</h3><div class="t">${esc(p.text)}</div><div class="pg"><span class="chip" data-go="${p.id}">page ${p.page}</span>${p.tag ? ` <span class="stag">${esc(p.tag)}</span>` : ''} <span class="backs"></span></div>`; }
 function partNatural(n, m, c, ic, stack = false, ICW = ICW0, IRH = IRH0) {   // natural size (u = 1) of a chapter block: c page columns, ic index columns,
   const rows = Math.ceil(n / c), ih = ic ? Math.ceil(m / ic) * IRH : 0;   // the index beside the pages, or stacked below them
   if (stack) return { w: PPAD * 2 + Math.max(c * (PW + PG) - PG, ic * (ICW + IGAP) - IGAP), h: HEADH + rows * (PH + PG) - PG + (ic ? 40 + ih - IGAP : 0) + PPAD, rows, stack };
@@ -1547,7 +1565,202 @@ function goldenLayout(items, x, y, w, h) {
 }
 // the book's own outline may flex (1.0–2.2) if that lets every chapter come out nearer golden; it must leave room for the
 // help card and the launcher above the map's right end (PX − 1900)
-let bookW, bookH, cells;
+// ------------------------------------------------------------------ the shelf as a tree (H, 30 Nov)
+// A rig may organise its book as a tree (window.SHELF, e.g. rigs/srd-shelf.js): sections → groups → entries, and the
+// book's own pages as a strip of small thumbnails under each section. Scale says how important a thing is, in steps
+// you can see (R1: about ×2.6 a level; R2: a weight per node for importance inside a level): section headings over
+// group headings over card titles over the pages' print. White space is structure (R4): wide gaps between groups, a
+// narrow one between cards, all of it scaled with the level. Fan-out (H, 30 Nov): every group holds 4–12 things;
+// a bigger group is split into bands (by challenge, letter, level), a smaller one joins a neighbour.
+// Nothing here hides anything on zoom (E1): the whole tree is drawn at its true size, and the book region as a whole
+// keeps its old footprint (≤ 40% of the map) so the landmarks stay where they were; detail is reached by zooming.
+const FAN_LO = 4, FAN_HI = 12, PHI2 = 2.618, HEAD_K = 0.075;
+const isLeafN = n => n.kids.every(k => k.e);
+const cntN = n => n.e ? 1 : n.kids.reduce((a, k) => a + cntN(k), 0);
+function bandTitle(list, nameOf, parentT = '') {
+  const a = list[0], b = list.at(-1), ba = a.band, bb = b.band;
+  if (ba && bb && ba !== bb) { const pa = ba.split(' '), pb = bb.split(' ');
+    if (pa.length > 1 && pa[0] === pb[0]) return `${pa[0] === 'level' ? 'Levels' : pa[0]} ${pa.slice(1).join(' ')}–${pb.slice(1).join(' ')}`;
+    return `${ba}–${bb}`; }
+  const na = nameOf(a.e), nb = nameOf(b.e);
+  return (ba && !parentT.includes(ba) ? ba + ': ' : '') + (na === nb ? na : `${na} to ${nb}`);
+}
+// names for the parts of a split: by band (challenge, level, school) when the bands tell them apart, by first and last
+// name when the list is alphabetical, else by number ("Becoming a warlock (2 of 2)": a run in the book's own order)
+function partTitles(chunks, nameOf, parentT, promoted) {
+  const all = chunks.flat(), names = all.map(x => nameOf(x.e)), sorted = names.filter((n, i) => i && names[i - 1].localeCompare(n) <= 0).length >= 0.8 * (names.length - 1);   // mostly alphabetical
+  const letters = all.every(x => (x.band || '').length === 1);   // a run of one-letter bands reads better by its first and last names
+  const bandsTell = !(letters && sorted) && chunks.every(c => c[0].band);   // (a band shared by two parts adds their first and last names)
+  const byNames = c => { const a = nameOf(c[0].e), b = nameOf(c.at(-1).e); return a === b ? a : `${a} to ${b}`; };
+  if (!bandsTell && sorted) return chunks.map(c => promoted ? `${parentT}, ${byNames(c)}` : byNames(c));
+  return chunks.map((c, i) => bandsTell ? (promoted ? `${parentT}, ${bandTitle(c, nameOf, parentT)}` : bandTitle(c, nameOf, parentT))
+    : promoted ? `${parentT} (${i + 1} of ${chunks.length})` : `Part ${i + 1} of ${chunks.length}`);
+}
+// k nearly equal runs, each cut moved to the nearest place the band changes (a challenge rating, a letter) when one is near
+function chunkList(list, k) {
+  const n = list.length, cuts = [0];
+  for (let i = 1; i < k; i++) { const t = Math.round(i * n / k), win = Math.floor(n / k / 3); let best = t;
+    for (let d = 0; d <= win; d++) { if (t - d > cuts.at(-1) && list[t - d].band !== list[t - d - 1].band) { best = t - d; break; } if (t + d < n && list[t + d].band !== list[t + d - 1].band) { best = t + d; break; } }
+    cuts.push(Math.max(cuts.at(-1) + 1, best)); }
+  cuts.push(n); const out = cuts.slice(1).map((c, i) => list.slice(cuts[i], c)).filter(c => c.length);
+  if (out.some(c => c.length > FAN_HI || (c.length < FAN_LO && n >= FAN_LO * k)) && Math.ceil(n / k) <= FAN_HI) return Array.from({ length: k }, (_, i) => list.slice(Math.round(i * n / k), Math.round((i + 1) * n / k)));
+  return out;
+}
+const joinNames = names => { const L = names.map((s, i) => i && /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s); return L.length < 2 ? L[0] : L.slice(0, -1).join(', ') + ' and ' + L.at(-1); };
+function shelfNorm(node, nameOf) {
+  if (node.e || isLeafN(node)) return node;
+  // a node holding loose entries beside groups: the loose ones form a group of their own
+  if (node.kids.some(k => k.e)) node.kids = [{ t: node.t, kids: node.kids.filter(k => k.e) }, ...node.kids.filter(k => !k.e)];
+  let out = node.kids.map(k => shelfNorm(k, nameOf));
+  const chunkNode = (lf) => { const n = lf.kids.length, k = n > 144 ? Math.min(FAN_HI, Math.max(FAN_LO, Math.ceil(n / 72))) : Math.max(FAN_LO, Math.ceil(n / FAN_HI));
+    const cs = chunkList(lf.kids, k), ts = partTitles(cs, nameOf, lf.t, false); return shelfNorm({ ...lf, kids: cs.map((c, i) => ({ t: ts[i], kids: c, _base: '' })) }, nameOf); };
+  // 1. a group of more than 12: split it into 2–3 neighbours when there is room beside it, else into a group of bands
+  out = out.flatMap(k => { if (!isLeafN(k) || k.kids.length <= FAN_HI) return [k]; const parts = Math.ceil(k.kids.length / FAN_HI);
+    if (parts <= 3 && out.length - 1 + parts <= FAN_HI) { const cs = chunkList(k.kids, parts), base = k._base ?? (k._names ? '' : k.t), ts = partTitles(cs, nameOf, base, !!base);
+      return cs.map((c, i) => ({ ...k, t: ts[i], kids: c, _names: null, _base: base })); }
+    return [chunkNode(k)]; });
+  // 2. a group of fewer than 4 joins the smaller of its neighbours (when the two together hold no more than 12)
+  for (let guard = 0; guard < 99; guard++) {
+    const i = out.findIndex(k => isLeafN(k) && k.kids.length < FAN_LO); if (i < 0) break;
+    const cand = [i - 1, i + 1].filter(j => j >= 0 && j < out.length && isLeafN(out[j]) && out[j].kids.length + out[i].kids.length <= FAN_HI && !out[j].lead && !out[i].lead)
+      .sort((a, b) => out[a].kids.length - out[b].kids.length);
+    if (!cand.length) break; const j = cand[0], [a, b] = i < j ? [out[i], out[j]] : [out[j], out[i]];
+    const names = [...(a._names || [a.t]), ...(b._names || [b.t])];
+    out.splice(Math.min(i, j), 2, { ...a, t: joinNames(names), _names: names, kids: [...a.kids, ...b.kids] });
+  }
+  // 3. fewer than 4 groups: split the biggest (of 8 or more) in two, until there are 4
+  for (let guard = 0; guard < 6 && out.length < FAN_LO; guard++) {
+    const big = out.filter(k => isLeafN(k) && k.kids.length >= 8).sort((a, b) => b.kids.length - a.kids.length)[0]; if (!big) break;
+    const i = out.indexOf(big), cs = chunkList(big.kids, 2), base = big._base ?? (big._names ? '' : big.t), ts = partTitles(cs, nameOf, base, !!base);
+    out.splice(i, 1, ...cs.map((c, j) => ({ ...big, t: ts[j], kids: c, _names: null, _base: base })));
+  }
+  // 4. still under 4, all small: one group of them all (no more than 15)
+  if (out.length < FAN_LO && out.every(isLeafN) && out.reduce((a, k) => a + k.kids.length, 0) <= 15 && !node.lead) return { ...node, kids: out.flatMap(k => k.kids) };
+  // 4b. still under 4, but 16 or more things: four bands of them all, in order (named by their band: the school, the challenge)
+  if (out.length < FAN_LO && out.every(isLeafN) && !node.lead) { const all = out.flatMap(k => k.kids);
+    if (all.length >= 16) { const cs = chunkList(all, FAN_LO), ts = partTitles(cs, nameOf, '', false); out = cs.map((c, i) => ({ t: ts[i], kids: c, _base: '' })); } }
+  // 5. more than 12 groups: gather neighbours under shared headings
+  if (out.length > FAN_HI) { const k = Math.ceil(out.length / FAN_HI), per = Math.ceil(out.length / k), g = [];
+    for (let i = 0; i < out.length; i += per) { const s = out.slice(i, i + per); g.push({ t: s.length > 1 ? `${s[0].t} to ${s.at(-1).t}` : s[0].t, kids: s }); } out = g; }
+  return { ...node, kids: out };
+}
+// where the 4–12 rule could not be met (reported to the console and kept on window.almanac.shelfReport)
+function shelfAudit(node, path = [], out = []) {
+  if (node.e) return out; const n = node.kids.length, p = [...path, node.t].join(' › ');
+  if (n < FAN_LO || n > FAN_HI) out.push(`${p}: ${n} ${isLeafN(node) ? 'items' : 'groups'}`);
+  if (!isLeafN(node)) node.kids.forEach(k => shelfAudit(k, [...path, node.t], out)); return out;
+}
+
+// sizes in natural units (px of each thing's own layout); a node's weight multiplies everything under it
+// tp: the title's size on that kind of thing, so a group's heading can sit one level (×2.6) above its cards' titles
+function shelfLayout(root, K, PAGE) {
+  const est = (t, hs) => (t.length + 4) * hs * 0.62;   // (+ its count)   // a heading's width in its display face (generous)
+  const paretoA = (opts, lo = 0.45, hi = 3.2) => { const ok = opts.filter(o => o.w / o.h >= lo && o.w / o.h <= hi); if (ok.length) opts = ok;
+    opts.sort((a, b) => a.w - b.w || a.h - b.h); const o = []; for (const x of opts) if (!o.length || x.h < o.at(-1).h - 1e-6) o.push(x);
+    if (o.length <= 40) return o; const s = []; for (let i = 0; i < 40; i++) s.push(o[Math.round(i * (o.length - 1) / 39)]); return [...new Set(s)]; };
+  const headOf = (t, hs, w) => { const lines = Math.min(6, Math.max(1, Math.ceil(est(t, hs) / Math.max(w, 1)))); return lines * hs * 1.18 + hs * 0.38; };
+  const dimsOf = (en, wt) => { const k = K[en.card || 'slip'] || K.slip, ew = (en.w || 1) * wt; return { w: k.w * ew, h: (en.h || k.h) * ew, tp: k.tp * ew }; };
+  // heading sizes first. A heading is readable when its parent fills the screen: it follows the group's extent (HEAD_K of
+  // the side of its area), stays well above its kids' headings and its lead card's title, and sibling groups share one
+  // size (the largest their own size allows): a heading's size says its level, not how many things it holds (R1)
+  function measure(node, wt) {
+    if (isLeafN(node)) { const d = node.kids.map(en => dimsOf(en, wt)), n = d.length, cw = Math.max(...d.map(x => x.w)), ch = Math.max(...d.map(x => x.h));
+      node._area = n * cw * ch * 1.2; node._hs = node.t ? Math.max(PHI2 * Math.max(...d.map(x => x.tp)), HEAD_K * Math.sqrt(node._area)) : 0; return node._area; }
+    const lead = node.lead ? dimsOf(node.lead, wt) : null;
+    const ka = node.kids.reduce((a, k) => a + measure(k, wt * (k.w || 1)), 0) + (lead ? lead.w * lead.h : 0);
+    node._area = ka * 1.35; const kh = Math.max(...node.kids.map(k => k._hs || 0)); node._kh = kh;
+    node._hs = node.t ? Math.max(1.6 * kh, lead ? PHI2 * lead.tp : 0, Math.min(PHI2 * kh, HEAD_K * Math.sqrt(node._area))) : 0;   // at most one level (×2.6) over its kids
+    const lv = kh; if (node !== root) node.kids.forEach(k => { if (k.t) k._hs = Math.max(k._hs, Math.min(lv, Math.sqrt(k._area * 1.618) / 6, k._kh ? PHI2 * k._kh : Infinity)); });
+    return node._area;
+  }
+  // one packer for every level: kids keep their order; a row holds columns, and a column may stack small kids that fit
+  // the row's height together (masonry in reading order); rows are broken to keep the right edge even
+  function pack(kids, G, justify) {
+    const allH = [...new Set(kids.flatMap(k => k.opts.map(o => Math.round(o.h))))].sort((a, b) => a - b);
+    const Hs = allH.length <= 18 ? allH : Array.from({ length: 18 }, (_, i) => allH[Math.round(i * (allH.length - 1) / 17)]), res = [];
+    for (const H of Hs) for (const m of [1, 2, 3]) {
+      const lim = m === 1 ? H : (H - (m - 1) * G) / m;
+      const pick = kids.map(k => k.opts.filter(o => o.h <= lim + 0.5).sort((a, b) => a.w - b.w)[0] || k.opts.filter(o => o.h <= H + 0.5).sort((a, b) => a.w - b.w)[0] || k.opts.reduce((a, o) => o.h < a.h ? o : a));
+      const cols = []; for (let i = 0; i < pick.length; i++) { const c = cols.at(-1);
+        if (m > 1 && c && c.h + G + pick[i].h <= H + 0.5 && pick[i].h < H * 0.75) { c.items.push(pick[i]); c.h += G + pick[i].h; c.w = Math.max(c.w, pick[i].w); }
+        else cols.push({ items: [pick[i]], w: pick[i].w, h: pick[i].h }); }
+      if (m > 1 && cols.length === pick.length) continue;   // nothing stacked: same as m = 1
+      const ws = cols.map(c => c.w), n = ws.length, maxW = Math.max(...ws), sumW = ws.reduce((a, b) => a + b, 0) + G * (n - 1);
+      for (let t = 0; t <= 15; t++) {
+        const Wm = maxW * Math.pow(sumW / maxW, t / 15) + 0.5, best = [0], prev = [0];
+        for (let i = 1; i <= n; i++) { best[i] = Infinity;
+          for (let j = i - 1; j >= 0; j--) { const rw = ws.slice(j, i).reduce((a, b) => a + b, 0) + G * (i - j - 1); if (rw > Wm && i - j > 1) break;
+            const c = best[j] + (i === n ? 0 : (Wm - rw) ** 2) + Wm * Wm * 0.02; if (c < best[i]) { best[i] = c; prev[i] = j; } } }
+        const rows = []; for (let i = n; i > 0; i = prev[i]) rows.unshift([prev[i], i]);
+        const rw = rows.map(([a, b]) => ws.slice(a, b).reduce((s, x) => s + x, 0) + G * (b - a - 1)), rh = rows.map(([a, b]) => Math.max(...cols.slice(a, b).map(c => c.h)));
+        const w = Math.max(...rw), h = rh.reduce((a, b) => a + b, 0) + G * (rows.length - 1);
+        res.push({ w, h, put: (x, y, out) => { let yy = y; rows.forEach(([a, b], r) => {
+          // a row a little short of the widest is spread to meet it (an even right edge); a much shorter one stays packed left
+          const slack = w - rw[r], sp = b - a > 1 && (justify || slack < 0.25 * w) ? slack / (b - a - 1) : 0; let xx = x;
+          for (let i = a; i < b; i++) { let cy = yy; for (const o of cols[i].items) { o.put(xx, cy, out); cy += o.h + G; } xx += cols[i].w + G + sp; }
+          yy += rh[r] + G; }); } });
+      }
+    }
+    return res;
+  }
+  function leaf(node, wt, depth, strip = node.strip) {
+    const dims = node.kids.map(en => dimsOf(en, wt));
+    const cw = Math.max(...dims.map(d => d.w)), ch = Math.max(...dims.map(d => d.h)), n = node.kids.length;
+    const g = 0.06 * Math.min(cw, ch * 1.3), hs = node._hs || 0, opts = [];
+    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); if (c > 1 && Math.ceil(n / (c - 1)) === rows) continue;
+      const gw = c * cw + (c - 1) * g, w = Math.max(gw, node.t ? Math.min(est(node.t, hs), gw * 3) : 0), hh = node.t ? headOf(node.t, hs, w) : 0, h = hh + rows * ch + (rows - 1) * g;
+      opts.push({ w, h, put: (x, y, out) => { out.push({ k: 'group', node, x, y, w, h, depth, hs, hh, leaf: true });
+        node.kids.forEach((en, i) => { const d = dims[i]; out.push({ k: 'entry', en, x: x + (i % c) * (cw + g), y: y + hh + Math.floor(i / c) * (ch + g), w: d.w, h: d.h, wt: (en.w || 1) * wt }); }); } }); }
+    return { hs, opts: paretoA(opts, strip ? 0 : 0.45, strip ? 1e9 : 3.2) };
+  }
+  function lay(node, wt, depth, strip = node.strip) {
+    if (isLeafN(node)) return leaf(node, wt, depth, strip);
+    const kids = node.kids.map(k => lay(k, wt * (k.w || 1), depth + 1, strip || k.strip));
+    if (node.lead) kids.unshift(leaf({ t: '', kids: [node.lead] }, wt, depth + 1));
+    const kh = Math.max(...kids.map(k => k.hs)), hs = node._hs || 0, G = 1.0 * kh, pad = depth === 1 ? 0.7 * hs : 0;   // between groups: about their heading's size
+    const res = pack(kids, G, false).map(p => { const w0 = Math.max(p.w, node.t ? Math.min(est(node.t, hs), p.w) : 0), hh = node.t ? headOf(node.t, hs, w0) : 0;
+      return { w: w0 + 2 * pad, h: hh + p.h + 2 * pad, put: (x, y, out) => { out.push({ k: 'group', node, x, y, w: w0 + 2 * pad, h: hh + p.h + 2 * pad, depth, hs, hh, pad }); p.put(x + pad, y + pad + hh, out); } }; });
+    return { hs, opts: paretoA(res, strip ? 0 : 0.45, strip ? 1e9 : 3.2) };
+  }
+  // the root: sections, each with its pages under it
+  measure(root, 1);
+  const secs = root.kids.map(s => {
+    const L = lay(s, s.w || 1, 1), pg = s.pages ? s.pages.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)) : [];
+    if (!pg.length) return L;
+    const pn = shelfNorm({ t: 'The book’s pages', strip: true, kids: [{ t: 'The book’s pages', strip: true, kids: pg.map(n => ({ e: 'page-' + n, card: 'page', band: 'p. ' + n })) }] }, e => e);
+    const pnode = pn.kids.length === 1 ? { ...pn.kids[0], strip: true } : pn; measure(pnode, PAGE); const P = lay(pnode, PAGE, 2);
+    // section = its tree, then a quiet band of its pages under it, as wide as the tree
+    const opts = L.opts.map(o => { const pad = 0.7 * L.hs, inner = o.w - 2 * pad, p = P.opts.filter(q => q.w <= Math.max(inner, P.opts[0].w)).sort((a, b) => a.h - b.h)[0] || P.opts[0], gap = 0.45 * L.hs;
+      return { w: Math.max(o.w, p.w + 2 * pad), h: o.h + gap + p.h, put: (x, y, out) => { o.put(x, y, out); const g = out.find(q => q.k === 'group' && q.node === s); g.h += gap + p.h; g.w = Math.max(g.w, p.w + 2 * pad);
+        const i0 = out.length; p.put(x + pad, y + o.h - pad + gap, out); out.slice(i0).forEach(q => q.pages = true); out[i0].band = true; } }; });
+    return { hs: L.hs, opts: paretoA(opts) };
+  });
+  return { secs, rootOpts: (W, Hh) => {
+    // the sections as one cluster: the same packer, then the shape that lets the whole be largest in the book's box
+    const G = 0.8 * Math.max(...secs.map(s => s.hs));
+    return pack(secs, G, true).map(p => ({ ...p, k: Math.min(W / p.w, Hh / p.h), put: out => p.put(0, 0, out) })).sort((a, b) => b.k - a.k)[0];
+  } };
+}
+const SHELF_T = typeof window.SHELF === 'function' && !/[?&]shelf=chapters\b/.test(location.search) ? window.SHELF({ print: C.print, R, book: BK }) : null;
+const PAGE_K = 0.27;            // the book's pages on a tree shelf: L4, about a ×2.6 step under our cards (H, 30 Nov)
+const CLASSW = 1200, CLASSH = 1560;   // a class card (the rig fills it: rigs/<sys>-ui.js)
+function shelfTree() {
+  const nameOf = id => printIndex[id]?.title || id;
+  const tree = shelfNorm(SHELF_T, nameOf);
+  tree.kids.push({ t: '', w: 1.27, kids: [{ e: 'interp', card: 'interp' }] });   // where the book is open: a card of its own
+  const report = shelfAudit({ ...tree, kids: tree.kids.slice(0, -1) });
+  if (report.length) console.info('shelf fan-out outside 4–12:', report);
+  const K = { slip: { w: ICW0, h: IRH0 - IGAP, tp: 19 }, stat: { w: CARDW, h: CARDH - IGAP, tp: 44 }, class: { w: CLASSW, h: CLASSH, tp: 80 }, interp: { w: 1700, h: 900, tp: 34 }, page: { w: PW, h: PH, tp: 70 } };
+  const L = shelfLayout(tree, K, PAGE_K);
+  // the book region keeps its old footprint (at most 40% of the map, no wider than the room left of the launcher), so the
+  // map, the party and the sessions do not move; the tree inside it is reached by zooming
+  const area = 0.40 * MW * MH, W = Math.min(Math.sqrt(area * PHI), PX - 2000), H = area / W;
+  const best = L.rootOpts(W - 80, H - BOOK_TOP - 40), out = []; best.put(out);
+  return { tree, out, k: best.k, K, bookW: Math.round(best.w * best.k + 80), bookH: Math.round(best.h * best.k + BOOK_TOP + 40), report };
+}
+let bookW, bookH, cells, TL = null;
+if (SHELF_T) { TL = shelfTree(); bookW = TL.bookW; bookH = TL.bookH; cells = []; }
+else {
 const SHELF_KEY = 'turnip-almanac-shelf:' + [C.id, Math.round(bookArea), PX, ...parts.map(p => p.title + p.n + p.entries.length + (p.cards ? 'c' : '') + (p.slipH || ''))].join('|');
 const shelfSaved = (() => { try { return JSON.parse(localStorage.getItem(SHELF_KEY) || 'null'); } catch { return null; } })();
 if (shelfSaved) { bookW = shelfSaved.w; bookH = shelfSaved.h; const byT = Object.fromEntries([...parts, INTERP].map(p => [p.title, p])); cells = shelfSaved.cells.map(c => ({ ...c, i: byT[c.t] })); }
@@ -1561,12 +1774,62 @@ else { let bestL = null;
   }
   bookW = Math.round(bestL.w); bookH = Math.round(bestL.h + BOOK_TOP); cells = bestL.L.cells;
   try { localStorage.setItem(SHELF_KEY, JSON.stringify({ w: bookW, h: bookH, cells: cells.map(c => ({ t: c.i.title, x: c.x, y: c.y, w: c.w, h: c.h })) })); } catch {} }
-const U0 = Math.min(1, Math.sqrt(bookArea / ((natTotal + INTERP.area) * 1.08)));   // the shelf's overall scale
+}
+const U0 = TL ? TL.k : Math.min(1, Math.sqrt(bookArea / ((natTotal + INTERP.area) * 1.08)));   // the shelf's overall scale
 const BX = 0, BY = -bookH - 260, CGAP = 40;
 const bk = add(world, 'bk', BX, BY, bookW, bookH, `<div class="bhead"><img src="${BK.icon || 'assets/genre-modern.png'}" alt=""><div><h2>${esc(BK.fullTitle || BK.title)}</h2><div class="t">${esc(BK.sub)} · the rules this campaign runs on</div></div></div>`);
 reg(BK.id, { el: bk, title: BK.fullTitle || BK.title, kind: 'book', icon: BK.icon || 'assets/genre-modern.png', box: { x: BX, y: BY, w: bookW, h: bookH } });
 label(world, 'The rulebook', BX, BY - 420, 300);
 const pageFrames = [];
+if (TL) renderShelf(TL);
+// draw the tree shelf: each section a paper panel at the shelf's one scale (k); inside it every group heading, card and
+// page sits at its own weight (a transform), so a size on screen always says the level (R1, R2)
+function renderShelf(T) {
+  const k = T.k, ox = 40, oy = BOOK_TOP, WB = (x, y, w, h) => ({ x: BX + ox + x * k, y: BY + oy + y * k, w: w * k, h: h * k });
+  const slug = t => t.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  let cur = null, c0 = null, path = [];
+  const used = new Set(), uid = id => { let u = id, n = 2; while (used.has(u)) u = id + '-' + n++; used.add(u); return u; };
+  for (const q of T.out) {
+    if (q.k === 'group' && q.depth === 1) {
+      const sec = !q.leaf;
+      cur = add(bk, sec ? 'chapblk secblk' : 'shelfloose', ox + q.x * k, oy + q.y * k, q.w, q.h, ''); cur.style.transformOrigin = '0 0'; cur.style.transform = `scale(${k})`; c0 = q;
+      if (!sec) continue;
+      path = [q.node.t];
+      const h = add(cur, 'ghead g1', q.pad, q.pad, q.w - 2 * q.pad, null, esc(q.node.t)); h.style.fontSize = q.hs + 'px';
+      reg(uid('sec-' + slug(q.node.t)), { el: cur, title: q.node.t, kind: 'chapter', box: WB(q.x, q.y, q.w, q.h) });
+      // the section's name over it, big from afar and fading as you go in (E1): L1 is what the overview reads (R5)
+      const b = WB(q.x, q.y, q.w, q.h), L = q.node.t.length, size = Math.min(b.h * 0.26, b.w * 1.7 / Math.max(6, L > 14 ? Math.ceil(L * 0.6) : L));   // a long name may take two lines
+      label(world, q.node.t, b.x, b.y + b.h / 2 - size * 0.55, size, { over: true, w: b.w, align: 'center', cls: 'chaplbl', fade: [30, 70] });   // gone by the time the section's own heading reads
+      continue;
+    }
+    const lx = q.x - c0.x, ly = q.y - c0.y;
+    if (q.k === 'group') {
+      if (q.band) { const p = q.hs * 0.5, e = add(cur, 'pageband', lx - p, ly - p, q.w + 2 * p, q.h + 2 * p, ''); }
+      if (!q.node.t) continue;
+      path = [...path.slice(0, q.depth - 1), q.node.t];
+      const n = cntN(q.node), e = add(cur, `ghead g${Math.min(q.depth, 4)}${q.pages ? ' gpages' : ''}`, lx + (q.pad || 0), ly + (q.pad || 0), q.w - 2 * (q.pad || 0), null,
+        `${esc(q.node.t)}${q.pages ? '' : ` <small>${n}</small>`}`);
+      e.style.fontSize = q.hs + 'px';
+      if (!q.pages) reg(uid('grp-' + slug(path.join(' '))), { el: e, title: path.slice(1).join(' › '), kind: 'group', box: WB(q.x, q.y, q.w, q.h) });
+      continue;
+    }
+    const en = q.en, kk = T.K[en.card || 'slip'], nw = kk.w, nh = en.h || kk.h, box = WB(q.x, q.y, q.w, q.h);
+    let e;
+    if (en.card === 'page') { const n = +en.e.slice(5);
+      e = add(cur, 'pagef', lx, ly, PW, PH, `<div class="ph">${n}</div><div class="cv"></div>`);
+      label(e, String(n), PW - 170, 20, 200, { cls: 'pnumlbl', over: true, k: k * q.wt });
+      pageFrames.push(reg('page-' + n, { el: e, title: `${BK.title} · page ${n}`, kind: 'page', box, n }));
+    } else if (en.card === 'interp') {
+      e = add(cur, 'card interpcard', lx, ly, nw, nh, `<div class="fit"><h3>Where this book is open, the Desk decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`);
+      requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e));
+    } else { const p = printIndex[en.e]; if (!p) continue; const card = en.card === 'stat' || en.card === 'class';
+      e = add(cur, 'entry card' + (card ? ' bookcard' : '') + (en.card === 'class' ? ' classcard' : ''), lx, ly, nw, nh, slipHtml(en.tag ? { ...p, tag: en.tag } : p));
+      if (card) e.dataset.pid = p.id;
+      reg('idx-' + p.id, { el: e, title: p.title, kind: 'index', box });
+    }
+    if (q.wt !== 1) { e.style.transformOrigin = '0 0'; e.style.transform = `scale(${q.wt})`; }
+  }
+}
 cells.forEach(cell => {
   const cx = cell.x + CGAP / 2, cy = cell.y + CGAP / 2, cw = cell.w - CGAP, chh = cell.h - CGAP, pt = cell.i;
   if (pt.interp) { const e = add(bk, 'card interpcard', cx, cy, cw / U0, chh / U0, `<div class="fit"><h3>Where this book is open, the Desk decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`); e.style.transformOrigin = '0 0'; e.style.transform = `scale(${U0})`; requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e)); return; }
@@ -2622,7 +2885,7 @@ function commandsFor(q) {
   if (ws[0] === 'back') out.push({ k: 'cmd', t: 'Back', run: goBack });
   return out;
 }
-const KIND_SEC = { character: 'People', person: 'People', thread: 'Threads', place: 'Places', rule: 'Rules', session: 'Sessions', step: 'Builder', note: 'Notes', idea: 'Notes', karma: 'Notes', 'loose note': 'Notes', map: 'Places', book: 'Rules', table: 'At the table', action: 'At the table', help: 'At the table' };
+const KIND_SEC = { chapter: 'Rules', group: 'Rules', character: 'People', person: 'People', thread: 'Threads', place: 'Places', rule: 'Rules', session: 'Sessions', step: 'Builder', note: 'Notes', idea: 'Notes', karma: 'Notes', 'loose note': 'Notes', map: 'Places', book: 'Rules', table: 'At the table', action: 'At the table', help: 'At the table' };
 function searchFor(q) {
   q = q.trim().toLowerCase(); const out = [];
   const all = Object.values(nodes).filter(n => n.title && KIND_SEC[n.kind] && n.el);
@@ -3057,7 +3320,7 @@ let threadSrc = null;       // { pcId, key, pinned }
 // ------------------------------------------------------------------ frame loop
 function labelPass() {
   const vw = W();
-  for (const l of labels) { const f = l.size * cam.s; const lo = l.over ? 40 : 70, hi = l.over ? 110 : 260; const end = l.over ? 0 : 0.05;
+  for (const l of labels) { const f = l.size * cam.s; const lo = l.fade ? l.fade[0] : l.over ? 40 : 70, hi = l.fade ? l.fade[1] : l.over ? 110 : 260; const end = l.over ? 0 : 0.05;
     let o = f <= lo ? 0.9 : f >= hi ? end : 0.9 - (f - lo) / (hi - lo) * (0.9 - end);
     // a headline over content also fades once the thing it names fills most of the screen: by then you are inside it
     if (l.over && o > 0) { if (l.ww == null && l.e.isConnected) l.ww = l.e.getBoundingClientRect().width / cam.s || 0; const sw = (l.ww || 0) * cam.s;
@@ -3632,7 +3895,7 @@ document.addEventListener('click', ev => {
   historyNote(`Visibility of ${nodes[id]?.title || id}: ${VIS_MODES.find(x => x[0] === state.vis[id].mode)[1]}`); persist();
   document.querySelectorAll(`.visknob[data-vid="${id}"]`).forEach(k => { k.innerHTML = knobHtml(id); k._o = null; k.parentElement.classList.toggle('vis-private', state.vis[id].mode !== 'all'); }); dirty = true;
 }, true);
-window.almanac = { cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt };   // for tests
+window.almanac = { cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt, shelfReport: TL?.report || null };   // for tests
 requestAnimationFrame(frame);
 })();
 </script>

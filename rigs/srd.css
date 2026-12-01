@@ -128,3 +128,20 @@
 /* the book's chapter blocks (fixed boxes) are laid out only when on screen: the sheets fit themselves at load with many
    measurements, and each one otherwise laid out this whole 364-page book again (~0.7 s at first load) */
 .chapblk { content-visibility: auto; }
+/* class cards on the tree shelf */
+.classcard { padding: 0; }
+.classcard .clfit { position: absolute; left: 34px; top: 30px; }
+.clhead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.classcard .clname { font-size: 80px; line-height: 1; margin: 0; }
+.clfacts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; font-size: 19px; margin: 12px 0 14px; }
+.clfacts .k, .clsub .k { font-weight: 700; color: var(--ink-2); }
+.cltab { width: 100%; border-collapse: collapse; font-size: 17px; table-layout: auto; }
+.cltab thead th { white-space: normal; }
+.cltab th, .cltab td { padding: 3px 6px; text-align: center; border-bottom: 1px solid #00000018; vertical-align: top; }
+.cltab thead th { font-size: 14px; line-height: 1.1; }
+.cltab td.clf { text-align: left; }
+.cltab .chip { font-size: inherit; }
+.clsub { margin-top: 14px; font-size: 19px; }
+.classcard .ownart { float: right; width: 30%; aspect-ratio: 1; object-fit: cover; margin: 0 0 10px 16px; border-radius: 6px; }
+.statcard .ownart { float: right; width: 30%; aspect-ratio: 1; object-fit: cover; margin: 0 0 8px 12px; border-radius: 6px; }
+.chapblk .statcard .mname { font-size: 54px; line-height: 1; }   /* the tree shelf: a card title one step under its group heading (R5) */

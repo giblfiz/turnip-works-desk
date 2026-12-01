@@ -19,6 +19,13 @@ rejected designs. The implementation is replaceable; these contracts are not.
 - E2a **Big books are chapter blocks** (H, 14 Nov): the book is a cluster of chapters (an ordered golden treemap), each
   block an index column beside its pages, scaled as a whole to fill its cell. The whole book is at most ~40% of the map's
   area, so the map stays the anchor. Each chapter carries a big headline that fades as you go in (E1).
+- E2c **A rig may shelve its book as a tree** (H, 30 Nov: "our cards outrank the book's pages", "trees everywhere", "truly
+  different scales"). Sections → groups → entries in *our* order (not the book's), each section's real pages a quiet strip
+  of small thumbnails under it. Scale says level (about ×2.6 a step, section heading over group heading over card title
+  over page print), a weight per node says importance inside a level (classes over monsters). Every group holds 4–12
+  things (H, 30 Nov): bigger ones split into bands (challenge, level, school, letters), smaller ones join a neighbour.
+  White space is structure: wide gaps between groups, narrow ones between cards. The book region keeps E2a's footprint;
+  the tree is reached by zooming (scale, don't hide: E1). `window.SHELF` (rigs/srd-shelf.js); no SHELF = E2a's chapter blocks.
 - E2b **Builder steps are golden cells** (H, 14 Nov: "verticals that squirt down"): the builder is split into cells near
   the golden ratio, sized by how much each step holds; inside its cell a step picks its column count and scale to fill it.
   Cells never move when a choice is made. Long lists show one slice at a time (weapons by era; powers by system).
@@ -29,6 +36,7 @@ rejected designs. The implementation is replaceable; these contracts are not.
 **Space**
 - E6 **No whitespace.** Each section's contents are scaled (CSS zoom, binary search) to fill its box exactly.
   Sheets therefore look different from one another; that is intended.
+  On a tree shelf (E2c) E6 holds inside each card and slip; the gaps *between* groups are structure, not waste.
 - E7 **Never abbreviate.** No ellipses, no clipped labels; if a word does not fit, the section shrinks.
 - E8 **Screen UI is paid for in blood; the canvas is cheap.** Screen UI is only: the quickbar (one line of text,
   top centre, like Turnip Works'), the ‹ back button inside it, transient roll toasts, and edge arrows that

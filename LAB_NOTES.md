@@ -138,3 +138,50 @@ leather and candle (pc-mira species); no horizontal scroll at 390; zero console 
 First load (median of 3, cold): before 4.06 s load / 6.38 s settled; A 3.61 / 4.71, B 3.61 / 4.63, C 3.64 / 4.80 (no
 paper masks to draw). Screens: `~/exchange/from-fauna/turnip-works-desk/screens/2026-11-29-fantasy-looks/`.
 Open: leather texture is the stone's grain dyed (image quota ran out); the overview on a phone still sits low (as before).
+
+## 2026-11-30 — the fifth-edition shelf as a tree (branch `layout-trees`, off `theme-fantasy`)
+
+Harry, after "I love this" on the fantasy look: our cards outrank the book's pages ("the Titterpig summaries … way more
+important"), "trees everywhere" with white space ("we effectively have infinite space"), "truly different scales" by
+importance ("classes are more important in most ways than monsters"); then the fan-out rule: every group holds 4–12
+things (6–12 is the sweet spot), at every level, and lots of space between groups, a little between cards.
+- **Engine (src/app.js, "the shelf as a tree").** A rig may publish `window.SHELF({ print, R, book })` → a tree of
+  `{ t, kids, w?, lead?, pages? }` nodes and `{ e, card?, h?, band?, tag? }` entries. The engine (1) normalises the fan-out:
+  a group over 12 splits into 2–3 neighbours or a group of bands, cut where the band changes (challenge, level, school,
+  letter); a group under 4 joins its smaller neighbour; under 4 groups, the biggest splits; titles come from the bands,
+  else first–last names for alphabetical runs, else "(1 of 2)"; (2) sizes headings bottom-up (2.6 × the cards' title size,
+  or 0.075 × the side of the group's area, at most one ×2.6 step over its kids; siblings share one size); (3) packs every
+  node with one packer: rows of columns in reading order, a column may stack small groups (masonry), rows broken by
+  least squares for an even edge, shapes kept within 0.45–3.2 (pages exempt); (4) each section gets its pages under it as a
+  band of thumbnails at 0.27 (one ×2.6 step under a slip's text); (5) the book region keeps the old footprint (≤ 40% of
+  the map, ≤ PX − 2000 wide) and the cluster is scaled into it, so the map, party, sessions and history do not move.
+  Tables without SHELF keep the chapter blocks (E2a), unchanged; `?shelf=chapters` shows them on the srd table too.
+- **Our tree (rigs/srd-shelf.js).** Five sections: Character creation and classes (Making a character; Classes, one
+  big card per class with its level table and subclass, its slips in groups under it; How species work; The species;
+  Backgrounds; Feats), Playing the game (Abilities and tests; Actions and exploration; Combat; Damage and healing;
+  Conditions; Rules glossary; the GM's toolbox), Spells (How spells work; cantrips; 1st–9th level, each by school),
+  Bestiary (Reading a stat block; Beasts with the book's Animals folded in; Celestials and fiends; Constructs, oozes and
+  plants; Dragons by family; Elementals and fey; Giants and humanoids; Monstrosities; Aberrations and undead; within a
+  type by challenge), Equipment and magic items (three mundane groups, How magic items work, five rarities by kind).
+  Equipment, magic items and the toolbox were sections of their own first: from the overview their names could not be
+  read (two were ~300 units wide), so they joined bigger ones. All 1932 print entries are placed (checked).
+- **Weights (R2).** Character and rules sections 1.27; class cards 1200×1560 at 1.27; conditions 1.27 inside; monsters
+  0.62 (a stat card is 800×1000: without it the bestiary was half the book); the toolbox 0.79 inside its section.
+- **Class cards** (rigs/srd-ui.js): numbers, a level table (features, subclass features in italics, every progression
+  column the class has), subclass line; fitted by width + transform, the fit kept per class and look (localStorage
+  `turnip-almanac-classfit:<look>`), first fit in idle time after the fonts (a CSS-zoom fit cost ~1.4 s of forced layout).
+- **Own art hook.** `window.OWN_ART = { id: url }` (print id `srd-mon-…`/`srd-spell-…`/`srd-wizard`, or the rig's id):
+  slips, stat cards and class cards show it when present (`artImg()` in the engine). Nothing loads it yet: the art pass
+  adds its own script line.
+- **Measured** (world units; the map is 9225 wide): book 6974 × 4324 (was 7380 × 4400). Text ladder in the bestiary:
+  section heading 142 → type 35–54 → subgroup 13 → card title 4.8 → page print 0.57; classes: 146 → 91 → 35 → class card
+  title 13 → slip titles ~3. Stat card 66 wide (was 140), slip 42–54 (was ~140), page 36 (was 153), class card 204.
+  Deeper zoom reaches all of it (a page reads at ~12× of 14).
+- **Checks.** scan_layout OK on all five tables (Chromium, Firefox); walk4 zero errors; phone.py: index, brp, lb, ep2 (`pc-vesna bg bg`)
+  pass; srd fails "long press on the map makes a note" exactly as `theme-fantasy` does (pre-existing on that table).
+  DOM check: 356 headings, none wider than its box or over a card; page scroll width 390 at 390 px; zero console errors
+  (desktop, iPhone 13). Load (headless Chromium, 1400×900, DCL): theme-fantasy 3.3–3.9 s cold / 1.6–1.9 s warm; this
+  branch 3.8–4.3 / 1.7–2.3.
+- **Open.** The pages strip is per section (a creature type's pages are not one run); "Lifestyle and services (2 of 2)
+  and buying magic" is the kind of name a merge after a split makes; monsters at 0.62 is a guess at "classes outrank
+  monsters"; a group heading's size follows its extent, so small groups (How species work) carry smaller headings.
