@@ -138,3 +138,60 @@ leather and candle (pc-mira species); no horizontal scroll at 390; zero console 
 First load (median of 3, cold): before 4.06 s load / 6.38 s settled; A 3.61 / 4.71, B 3.61 / 4.63, C 3.64 / 4.80 (no
 paper masks to draw). Screens: `~/exchange/from-fauna/turnip-works-desk/screens/2026-11-29-fantasy-looks/`.
 Open: leather texture is the stone's grain dyed (image quota ran out); the overview on a phone still sits low (as before).
+
+## 2026-11-30 — panning the fifth-edition table is laggy (branch `perf`)
+
+Harry, on his PC: dragging the fantasy table is laggy; responsiveness and load are "pretty important". Also: a dropped world
+map picture is forced square.
+
+**Pre-registered before measuring** (what I expect the top cost of a drag to be, with my confidence):
+- 55%: paint + raster of everything on screen at every frame. `#world` is moved by a transform set from script, with no
+  `will-change`, so it is probably not its own compositor layer; each pan frame repaints the candlelit look's textured,
+  multiplied card backgrounds, gradients and wide shadows.
+- 25%: style recalc over ~40,000 elements when `#vp` gains and loses `moving` at the start and end of every gesture
+  (a hitch at the start and one 220 ms after the end, rather than steady per-frame cost).
+- 15%: script in the frame loop (`labelPass` over every headline, `drawThreads`, edge arrows) at every frame.
+- 5%: something else. pdf.js should not matter on the preview (no copy opened there); checked separately with a copy.
+Expected drag p95 at 4× CPU throttle: 60–120 ms at overview.
+
+**Measured** (`tests/perf.py`: Chromium on hearth's GPU, 1920x1080, CPU throttled through CDP; rAF frame intervals over a
+3-second drag; long tasks from PerformanceObserver; a Chromium trace summed by event). Before = `theme-fantasy`, after = `perf`.
+
+| scenario | 4x before p50/p95 (long tasks, worst) | 4x after | 6x before | 6x after |
+|---|---|---|---|---|
+| drag, overview | 92 / 1795 ms (7, 2.05 s); 10 frames in 3 s | 16.7 / 16.8 (5, 0.10 s) | 16.7 / 2043 (4, 3.1 s); 8 frames | 16.7 / 16.8 (5, 0.16 s) |
+| drag, mid zoom over the bestiary | 16.7 / 45 (4, 1.15 s) | 16.7 / 16.7 (3, 0.07 s) | 16.7 / 33 (3, 1.44 s) | 16.7 / 16.8 (8, 0.14 s) |
+| drag, close over a sheet | 16.7 / 16.8 (2, 0.19 s) | 16.7 / 16.8 (2, 0.06 s) | 16.7 / 16.8 (2, 0.28 s) | 16.7 / 16.8 (2, 0.10 s) |
+| wheel zoom in and out | 16.7 / 16.8 (5, 0.70 s) | 16.7 / 50 (8, 0.53 s) | 16.7 / 33 (6, 1.06 s) | 16.7 / 83 (8, 0.29 s) |
+| first load (median of 5), 1x / 4x | load 3.56 / 11.56 s, settled 19.6 / 31.4 s | 3.45 / 11.58 s, 19.5 / 31.9 s | | |
+
+**What it was** (the pre-registration was wrong: not pixels; style, layout and layerization over ~40,000-56,000 elements):
+1. The grabbing cursor: `#vp.panning { cursor: grabbing }` changed an inherited property on the canvas root, so the start
+   and end of every drag restyled every element (0.37 s each on hearth, ~1.5 s at 4x). Now the cursor lives on a sheet
+   (`#panshield`) shown only during a mouse drag (it also stops hover re-hit-testing under a moving pointer).
+2. One visible `<select>` (the log's speaker) made Chromium lay out and repaint the whole table at every frame the canvas
+   moved (found by bisecting the world's children; ~3 ms layout + ~17 ms paint a frame on hearth). The speaker is now a
+   row of keys (E9), chosen one sunk.
+3. Layerization: with ~56,000 elements every repaint or transform change re-layerizes every paint chunk (~10-12 ms a frame
+   on hearth, mostly the book). The world's transform is now carried by a held Web Animation (equal keyframes, fill
+   forwards; `setWorldTransform`), which goes to the compositor without layerizing and keeps the whole world painted
+   (no cull-rect repaints at the edges). Idle CPU measured the same with it held. `#world` has `will-change: transform`.
+4. Chapter blocks on `content-visibility: auto` were laid out and repainted whole whenever a pan brought one back
+   (a 0.65 s frame at 4x over the bestiary). They stay `auto` while the table is being built (the sheets' fitting) and
+   become ordinary content once fonts are in and the page is idle (`html.settled`).
+5. The fantasy look's close-in shadow switch set `--card-sh`, an inherited custom property, restyling every element inside
+   every card when the zoom crossed the line (0.5 s); it now sets `box-shadow` itself.
+6. Headline fades: any repaint pays the full layerization, so during a zoom (wheel, pinch, flight) fades are redrawn at
+   most every 300 ms and once when the zoom rests (`LBL_EVERY`). That is why the wheel's p95 rose (a fade frame costs
+   ~35-50 ms at 4x, ~7% of frames) while its worst frames fell (0.70 s → 0.17 s at 4x). Left open: the remaining
+   per-repaint cost is ~84 compositor layers (Overlap) times the book's chunks; cutting that would make zoom frames cheap.
+
+**Map** (Harry's ruling): a picture dropped on a blank map keeps its shape: the map keeps its width (9225) and its height
+follows the picture (2:1 → 4613, 1:2 → 18450); places keep their fractions; only the map's bottom edge, the attribution
+on it and the places move. The party, the book and the history card are laid out from the nominal height and stay put.
+The shape is saved (`mapAspect`); older saves take it from the picture when it loads.
+
+Checks: walk4 (zero errors, Firefox pan), scan_layout on index, srd, brp (Chromium + Firefox), phone.py on srd and index
+ALL PASS, builds.js as before (ember 91 pre-existing); srd walk on 1400x900, iPhone 13 and Firefox: zero console errors,
+log speaker keys work, rects follow the camera, no horizontal scroll; deep zoom to 14x on index (pulp) and srd: no crash.
+

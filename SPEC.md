@@ -14,6 +14,8 @@ rejected designs. The implementation is replaceable; these contracts are not.
 - E2 **Tight cluster, about the golden ratio, at every scale**: the whole canvas, each sheet (2100 × 1300),
   each sub-block (the builder's step block). Neither an endless vertical string nor an endless horizontal one.
 - E3 **The map is the anchor.** It is huge; the party sits on its right edge and fits that edge exactly.
+  A picture dropped on a blank map keeps its own shape (H, 30 Nov): the map keeps its width and its height follows the
+  picture; places keep their fractions of it; nothing else moves (nothing lies below the map).
 - E4 **Collections grow without pushing their neighbours.** Each collection ends in a dashed ghost card in the
   slot where its next item will go ("+ S7", "+ Person", "+ Thread", empty seats). Adding = clicking that slot.
 - E2a **Big books are chapter blocks** (H, 14 Nov): the book is a cluster of chapters (an ordered golden treemap), each
@@ -113,6 +115,8 @@ summons, notes, snotes (session notes), smeta, npcx/threadx, pockets, sessx/prep
 - `tests/scan_layout.py [url]` — E6/E7 (run on `index.html` and `brp.html`): no section overflow, no cut or abbreviated label, no roll button outside its
   column, in Chromium and Firefox.
 - `tests/builds.js` — the four 11-06 sample builds cost 99/100/100/100 under 2.1.
+- `tests/perf.py <url> <outdir> [--throttle 4,6]` — frame times (Chromium on the GPU, CPU throttled): first load, 3-second drags at
+  overview, mid zoom over the bestiary and close over a sheet, a wheel zoom. Target: drag p95 under ~20 ms at 4x.
 - `tests/phone.py [url]` — E13a on an emulated iPhone with raw touch events (pan from a button, tap, pinch + handoff,
   flick, double-tap, long-press note, page never zooms).
 - Perceptual: Gemini blind reads (agy-run, isolated folder). Useful for "does this read as X"; ~half its defect
