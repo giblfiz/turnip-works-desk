@@ -12,9 +12,10 @@ Every image: generated 2026-11-30 for this project. One house style, put verbati
 > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
 
 Each worker brief also said: the image tool only, no code drawing, no web APIs, no other files read.
-Accepted: 8. Rejected and regenerated (or dropped) after our own check at card size: 2
+Accepted: 16. Rejected and regenerated (or dropped) after our own check at card size: 3
 - class-fighter attempt 1 (ours): shield hand gripping the shield's face, letter-like marks on the breastplate; replaced by the worker's attempt 2
 - worker self-rejections before keeping: class-barbarian x2 (second axe; framing), class-bard x1 (extra horn point, bow hold)
+- mon-adult-red-dragon b04 (ours): two tails; regenerated in b11
 
 ### class-barbarian.webp  (srd-barbarian)
 - Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
@@ -124,6 +125,42 @@ Accepted: 8. Rejected and regenerated (or dropped) after our own check at card s
 - Attempts: 1. Our check: accepted at card size on candlelit parchment.
 - Processed: colour-to-alpha on the paper, edge fade, trimmed, 473x600 WebP.
 
+### class-paladin.webp  (srd-paladin)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A paladin in action: a big green-skinned orc man with small tusks and a neat black beard, in heavy plate armour and a white surcoat, raising a longsword that glows with holy light, a kite shield on his other arm, solemn and protective. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (3:4 portrait aspect ratio): A paladin in action: a big green-skinned orc man with small tusks and a neat black beard, in heavy plate armour and a white surcoat, raising a longsword that glows with holy light, a kite shield on his other arm, solemn and protective. Full-body spot vignette centered with generous blank white paper margins on all four sides, ensuring the entire tip of the raised sword, shield, and feet are completely visible well inside the white page edges; the holy light around the blade is rendered with fine radiating ink lines and a delicate pale ochre watercolour wash against pure white paper.
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 397x600 WebP.
+
+### class-ranger.webp  (srd-ranger)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A ranger in action: a freckled elf woman with pointed ears and auburn hair, in a hooded green-brown travelling cloak, kneeling in ferns and drawing a longbow to full draw, a hawk taking off from her shoulder. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (3:4 portrait aspect ratio): A ranger in action: a freckled elf woman with pointed ears and auburn hair, in a hooded green-brown travelling cloak, kneeling in ferns and drawing a longbow to full draw, a hawk taking off from her shoulder. Full-body spot vignette centered with generous blank white paper margins on all four sides, ensuring both tips of the longbow, the arrow tip, the hawk's spread wings, the cloak hem, and the few sparse fern fronds around her knees stay completely inside the frame well away from the pure white page edges; one hand grips the bow riser cleanly while the other draws a single straight bowstring and arrow properly.
+- Attempts: 1. Our check: accepted provisionally: the bowstring runs only from the upper limb to her hand (lower half missing), barely visible at card size; queued for a retry (b12).
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 478x600 WebP.
+
 ### class-rogue.webp  (srd-rogue)
 - Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
 - Brief: house style (top of this file) + subject: A rogue in action: a grinning halfling man with tousled black hair and light brown skin, in dark leather, crouched on a narrow rooftop ledge with a dagger in each hand, ready to spring, a coin pouch on his belt. Aspect 3:4.
@@ -142,6 +179,24 @@ Accepted: 8. Rejected and regenerated (or dropped) after our own check at card s
 - Attempts: 1. Our check: accepted at card size on candlelit parchment.
 - Processed: colour-to-alpha on the paper, edge fade, trimmed, 460x600 WebP.
 
+### class-sorcerer.webp  (srd-sorcerer)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A sorcerer in action: a bronze-scaled dragonborn woman (dragon-headed humanoid, no wings, no tail), in flowing robes whipped by wind, unleashing a torrent of flame from both open hands, her eyes glowing. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject (3:4 portrait aspect ratio): A sorcerer in action: a bronze-scaled dragonborn woman (dragon-headed humanoid, no wings, no tail), in flowing robes whipped by wind, unleashing a torrent of flame from both open hands, her eyes glowing. Strictly wingless and tailless bipedal dragon-headed humanoid (no wings on back, no tail). Full-body spot vignette centered on plain white paper with generous blank white margins on all four sides; the swirling torrent of flame is rendered with dynamic hand-drawn ink linework and transparent ochre, raw sienna, and madder-red watercolour washes that stay compactly inside the frame and fade cleanly into pure white paper well before all four edges, with no dark background or smoke cloud.
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 476x600 WebP.
+
 ### class-wizard.webp  (srd-wizard)
 - Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
 - Brief: house style (top of this file) + subject: A wizard in action: a middle-aged South Asian woman with spectacles and a grey-streaked bun, in a deep blue robe, a thick spellbook floating open before her (pages blank or covered only in abstract squiggles, no readable writing), conjuring a crackling orb of arcane light between her hands. Aspect 3:4.
@@ -159,3 +214,93 @@ Accepted: 8. Rejected and regenerated (or dropped) after our own check at card s
   > Subject (aspect ratio 3:4): A wizard in action: a middle-aged South Asian woman with spectacles and a grey-streaked bun, in a deep blue robe (rendered as a restrained transparent deep slate-blue watercolour wash over hand-drawn dip-pen ink cross-hatching), full figure standing in a dynamic casting stance with a generous margin of plain white paper around her on all four sides. A thick leather-bound spellbook floats open in the air before her with completely blank, unprinted pages (no writing, no runes, no symbols, no lines or marks on the pages or cover). Between her two hands (five fingers on each hand, anatomically accurate) she conjures a crackling orb of arcane light, drawn strictly with crisp dip-pen ink energy arcs and a light pale-ochre watercolour wash on pure white paper with no digital glow and clean white paper at all four edges and corners.
 - Attempts: 1. Our check: accepted at card size on candlelit parchment.
 - Processed: colour-to-alpha on the paper, edge fade, trimmed, 423x600 WebP.
+
+### mon-lich.webp  (srd-mon-lich)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A lich: a skeletal undead sorcerer in rich decaying robes and a tarnished crown, glowing eyes in a skull face, holding a small glowing gem-like box in one bony hand, arcane fire in the other. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject: A lich: a skeletal undead sorcerer in rich decaying robes and a tarnished crown, glowing eyes in a skull face, holding a small glowing gem-like box in one bony hand, arcane fire in the other. Heavy layered decaying robes with raw frayed sleeve cuffs and completely plain unbordered fabric throughout—no decorative trim borders, no cuff patterns, no embroidery, no squiggles, and no runes or glyphs anywhere on the sleeves, collar, stole, crown, or box. No staff or extra props; five distinct skeletal digits on each hand, standing on sparse ink ground strokes on pure bright white paper.
+- Attempts: 3. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 469x600 WebP.
+
+### mon-owlbear.webp  (srd-mon-owlbear)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: An owlbear: a huge bear-bodied beast with the head, beak and feathered face of a great horned owl, feathers blending into brown fur, rearing up on its hind legs with claws spread, screeching. Aspect 1:1.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject: An owlbear: a huge bear-bodied beast with the head, beak and feathered face of a great horned owl, feathers blending into brown fur, rearing up on its hind legs with claws spread, screeching.
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 600x565 WebP.
+
+### mon-skeleton.webp  (srd-mon-skeleton)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: An animated human skeleton warrior, bones yellowed, holding a rusty shortsword and a cracked round shield, tiny points of light in its empty eye sockets, scraps of old cloth. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject: An animated human skeleton warrior, bones yellowed, holding a rusty shortsword and a cracked round shield, tiny points of light in its empty eye sockets, scraps of old cloth. Plain bare unpainted cracked wooden planks with a simple iron boss and iron rim on the round shield—strictly no paint, heraldry, bands, or markings on the shield. Isolated book-page spot illustration on a completely uniform pure white page with zero corner shading or photograph lighting cast; five distinct bony digits gripping the shortsword hilt properly and five toes on each skeletal foot.
+- Attempts: 3. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 491x600 WebP.
+
+### mon-troll.webp  (srd-mon-troll)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A troll: a tall, gangly, rubbery green-skinned giant with a long nose, dark matted hair, long arms ending in claws, hunched and snarling, warty skin. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject: A troll: a tall, gangly, rubbery green-skinned giant with a long nose, dark matted hair, long arms ending in claws, hunched and snarling, warty skin.
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 438x600 WebP.
+
+### mon-zombie.webp  (srd-mon-zombie)
+- Date: 2026-11-30. Model: Google Gemini image tool (`generate_image`, "Nano Banana") via the Antigravity CLI (`agy-run`, worker model gemini-4-carbon-high), subscription.
+- Brief: house style (top of this file) + subject: A shambling zombie: a rotting human corpse in tattered farm clothes, grey-green skin, lurching forward with arms outstretched, slack jaw. Grim but not gory. Aspect 3:4.
+- Prompt as sent (worker's log):
+
+  > Classic fantasy-sourcebook INTERIOR SPOT ILLUSTRATION, as printed in the body of a tabletop roleplaying rulebook:
+  > - Confident dip-pen ink linework with fine cross-hatching for shadow, drawn by hand; varied line weight.
+  > - A restrained, transparent watercolour wash over the ink: warm muted earth palette (ochre, raw sienna, burnt umber, muted sage green, dusty slate blue, a touch of deep madder red). Not saturated, not glossy, not digital-painterly, not 3D-rendered, not anime, not photographic.
+  > - Drawn on PLAIN WHITE PAPER. Vignette composition: the subject floats on the blank white page. NO frame, NO border, NO panel edge, NO filled background rectangle. Only a few suggestive ground strokes / loose wash under and around the subject that fade out to pure white paper well before the image edges. All four edges and corners of the image must be clean white paper.
+  > - Leave a margin of white paper around the subject; do not crop limbs, wings, tails or weapons at the image edge.
+  > - Original design. Do NOT imitate any specific published book's illustrations, any specific artist, or the signature look of any game company.
+  > - ABSOLUTELY NO TEXT: no lettering, no captions, no labels, no signature, no watermark, no runes or glyphs that resemble letters, no writing on pages or scrolls.
+  > - Anatomy must be correct: right number of fingers, limbs, eyes; hands holding weapons properly.
+  > 
+  > Subject: A shambling zombie: a rotting human corpse in tattered farm clothes, grey-green skin, lurching forward with arms outstretched, slack jaw. Grim but not gory.
+- Attempts: 1. Our check: accepted at card size on candlelit parchment.
+- Processed: colour-to-alpha on the paper, edge fade, trimmed, 426x600 WebP.
