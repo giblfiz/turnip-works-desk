@@ -257,3 +257,36 @@ things (6–12 is the sweet spot), at every level, and lots of space between gro
   review.sh per batch, accept.py, build_index.py).
 Checks: scan_layout OK on srd.html (Chromium + Firefox), zero console errors; contact sheet and an in-app slip in
 `~/exchange/from-fauna/turnip-works-desk/art/2026-11-30-srd-art/`.
+
+## 2026-11-30 — fantasy-next: perf + layout-trees + art-fantasy merged, then Harry's follow-ups (branch `fantasy-next`)
+
+Merged in that order off `theme-fantasy`. Conflicts: notes (both kept; the tree became P-69), style.css (both blocks),
+src/app.js and rigs/srd-ui.js (two art hooks, see below); built html never hand-merged, rebuilt with ./build.sh.
+- **One art hook** (src/app.js): `window.OWN_ART` in the art helper's format (`id → { src, w, h, kind, credit[, chapter] }`;
+  a bare URL also read). `ownArt(...ids)`, `artImg(cls, ...ids)`, `vigArt/vigImg(title, id)`. Placement is the renderer's:
+  vignettes stand in the heading band of a section or group on the tree (`art:` on the node in rigs/srd-shelf.js, else
+  `section-<slug>`, else a matching `chapter`; each picture once), 4.5 headings tall with the space reserved by the packer;
+  a class's picture at its class card's top right (`.cltop` flex; class fits cached apart with/without art, key `classfit2`);
+  a creature's in its stat card header; a slip's at its right. No cover crops, no rounded boxes: the WebP sits on the paper.
+  Art present today: 8 class pictures. No monster pictures or vignettes exist yet (quota); the hooks were checked with
+  stand-ins (class pictures under `section-*` keys via a routed index.js): they land beside "Classes" and "Bestiary".
+- **perf's `.chapblk` trick** still holds: tree sections are `.chapblk.secblk`. But a drag over the bestiary measured p95
+  117 ms at 4x (layerize 1.07 s, paint 0.72 s): small stat cards on `content-visibility: auto` came back on screen by the
+  dozen. `html.settled .bookcard { content-visibility: visible }` → p95 16.8 ms.
+- **White space** (H): `GROUP_GAP = 2` (gaps between groups at every level, the page band and the sections, were 1×
+  their heading size); cards keep their small gap.
+- **Names** (H): generated names read plainly ("challenge 1–2", "levels 1–5", letter tabs "A–C", schools joined); the rest
+  by hand in rigs/srd-shelf.js (`SHELF_NAMES`, `shelfNames`, applied via `tree.names`): "Levels and tiers", "Services and
+  buying magic", "Beasts, challenge 0, B–G", "Features at levels 1–5". Counts only after small (depth ≥ 3) groups of cards.
+- **Zoom** (not fixed): wheel p95 67–83 ms at 4x (perf's branch measured 83 today). Cause found: Chromium will not merge
+  the world's sparse paint chunks into the animated world layer, so each becomes an "Overlap" layer (69–98); each fade
+  repaint re-layerizes them all. Hiding the region tabs (`.rt`) cut layers 98 → 69 but did not move p95; reverted. A real
+  fix moves headline fades onto the compositor (labels in their own layer, opacity by held animation): not cheap.
+- **Measured** (tests/perf.py, 4x, hearth): drag p95 overview / bestiary / sheet 16.8 / 16.8 / 16.8 ms (perf: 16.7 / 16.8 /
+  16.7); load 12.2 s vs perf 11.7 s. Unthrottled first load (median of 5, 1400×900): theme-fantasy 3.47 s, perf 3.49 s,
+  fantasy-next 3.88 s (+0.41 s, the tree's own cost).
+- **Checks.** scan_layout OK on all five tables (Chromium + Firefox); walk4 zero errors, Firefox pan; phone.py index ALL
+  PASS; srd ALL PASS once the table has settled (20 s), but in the first ~15 s on a phone the class and stat card fits
+  (46 long tasks, 6.5 s; perf's branch 27, 4.2 s) make the flick, double-tap and long-press checks miss (layout-trees
+  misses two the same way). No horizontal scroll at 390; zero console errors desktop and iPhone 13.
+  Screens: `~/exchange/from-fauna/turnip-works-desk/screens/2026-11-30-fantasy-next/`.

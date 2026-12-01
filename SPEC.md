@@ -26,7 +26,11 @@ rejected designs. The implementation is replaceable; these contracts are not.
   of small thumbnails under it. Scale says level (about ×2.6 a step, section heading over group heading over card title
   over page print), a weight per node says importance inside a level (classes over monsters). Every group holds 4–12
   things (H, 30 Nov): bigger ones split into bands (challenge, level, school, letters), smaller ones join a neighbour.
-  White space is structure: wide gaps between groups, narrow ones between cards. The book region keeps E2a's footprint;
+  White space is structure: wide gaps between groups (twice a group heading's size, at every level), narrow ones between
+  cards (H, 30 Nov: "we don't want it to be blocked"). Group names are short and plain, written by hand where the split
+  made them ("Beasts, challenge 1–2", not "CR 0: Baboon to Goat"); no bare counts after big headings. Our own art
+  (`window.OWN_ART`, one hook) sits on the paper with no box: a class picture at its card's top right, a creature's in its
+  stat card header, a vignette beside its section or group heading. The book region keeps E2a's footprint;
   the tree is reached by zooming (scale, don't hide: E1). `window.SHELF` (rigs/srd-shelf.js); no SHELF = E2a's chapter blocks.
 - E2b **Builder steps are golden cells** (H, 14 Nov: "verticals that squirt down"): the builder is split into cells near
   the golden ratio, sized by how much each step holds; inside its cell a step picks its column count and scale to fill it.
