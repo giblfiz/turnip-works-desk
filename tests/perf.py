@@ -139,12 +139,13 @@ def main():
             p.goto(url, wait_until='load'); settle(p, 3000)
             if a.copy:
                 p.set_input_files('[data-opencopy]', a.copy); p.wait_for_function('almanac.pdfState().ok', timeout=60000)
-                p.evaluate("almanac.flyTo('part-204')"); p.wait_for_timeout(4000); settle(p, 6000)
+                p.evaluate("almanac.flyTo(almanac.nodes['part-204'] ? 'part-204' : 'sec-bestiary')"); p.wait_for_timeout(4000); settle(p, 6000)
             cdp = ctx.new_cdp_session(p); cdp.send('Emulation.setCPUThrottlingRate', {'rate': thr})
             views = {
                 'overview': "almanac.setView(almanac.viewFor(almanac.BOUNDS, 1.02))",
                 # the bestiary chapter (Monsters A-Z): a view ~900 world units wide, a few stat cards and pages on screen
-                'bestiary': "(() => { const b = almanac.nodes['part-204'].box; almanac.setView([b.x + b.w * 0.55, b.y + b.h * 0.45, 900]); })()",
+                # (on a tree shelf, E2c, the Bestiary section: its creatures' stat cards are smaller, so more of them are on screen)
+                'bestiary': "(() => { const b = (almanac.nodes['part-204'] || almanac.nodes['sec-bestiary']).box; almanac.setView([b.x + b.w * 0.55, b.y + b.h * 0.45, 900]); })()",
                 # a character sheet close in: ~700 world units wide over the attributes
                 'sheet': "(() => { const b = almanac.nodes['pc-mira'].box; almanac.setView([b.x + b.w * 0.35, b.y + b.h * 0.3, 700]); })()",
             }

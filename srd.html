@@ -1454,6 +1454,9 @@ html.settled .chapblk { content-visibility: visible; }
 .statcard .mfit { transform-origin: 0 0; }
 /* a stat card off screen is not laid out or painted (it holds ~150 elements; there are 331) */
 .bookcard { content-visibility: auto; contain-intrinsic-size: 800px 1000px; contain: strict; }
+/* once the table has settled (html.settled, src/app.js), cards are ordinary content too: on a tree shelf a pan brings dozens
+   of small stat cards back on screen at once, and on auto each was laid out and painted in that frame (2026-11-30) */
+html.settled .bookcard { content-visibility: visible; }
 .statcard:not(.drawn) { padding: 30px; }
 .statcard:not(.drawn) h3 { font-size: 46px; }
 .statcard:not(.drawn) .t { font-size: 24px; }
