@@ -65,8 +65,12 @@
 :root[data-style="fantasy"] .pagef { border: 0; border-radius: 1px; box-shadow: 0 0 0 1px #6b4a2a40, 0 2px 7px #0b060466; }
 :root[data-style="fantasy"] .ghost, :root[data-style="fantasy"] .seat { background: transparent !important; box-shadow: none !important; border: 0 !important; }
 /* close in, the wide shadows rest (their cost grows with the area on screen) */
-#vp.close :is(.card, .sheet, .scard, .tablecard, .pcard, .histcard, .helpcard, .interpcard, .pockettab, .inbox, .chapblk, .bk, .artcard) { --card-sh: 0 0 0 #0000; }
+/* (box-shadow itself, never the --card-sh variable: a custom property inherits, so changing it restyled every element inside
+   every card, ~0.5 s each time the zoom crossed the line; 2026-11-30) */
 :root[data-style="fantasy"] #vp.close :is(.card, .sheet, .scard, .tablecard, .pcard, .histcard, .helpcard, .interpcard, .pockettab, .inbox, .artcard) { box-shadow: var(--card-edge), var(--card-glow) !important; }
+:root[data-style="fantasy"] #vp.close .bk { box-shadow: 0 0 0 1px #9a7a4488, 0 0 0 7px #7a5a2a33 !important; }
+:root[data-style="fantasy"] #vp.close .interpcard { box-shadow: inset 0 9px 0 #5f5a3a, inset 0 -9px 0 #5f5a3a !important; }
+:root[data-style="fantasy"] #vp.close .scard.prep { box-shadow: 0 0 0 2px #b8964d !important; }
 
 /* ---- type: maroon small caps over a gold rule; Bookman-style body; a clean sans for tables and notes */
 :root[data-style="fantasy"] body { font-family: var(--f-body); }
@@ -156,7 +160,7 @@
 :root[data-style="fantasy"] .builder.active { box-shadow: inset 0 0 0 6px #f3e9d0, inset 0 0 0 8px #b8964d, 0 0 0 8px #c9ad6acc !important; }
 :root[data-style="fantasy"] .bstep { background: var(--parch-lite) var(--parch-tex) 0 0 / 820px; background-blend-mode: multiply; border: 0; border-radius: 3px; box-shadow: 0 0 0 1px #9a7a4455, 0 2px 6px #0b060426; }
 :root[data-style="fantasy"] .bstep .q .no { color: var(--gold-2); }
-:root[data-style="fantasy"] :is(.loginput, .logwho, .karmabar select, .bstep input, .bstep select) { background: #fbf6ea; border: 1.5px solid #b8964d99 !important; border-radius: 3px; color: var(--ink); font-family: var(--f-body); box-shadow: inset 0 2px 3px #5a3a1a22; }
+:root[data-style="fantasy"] :is(.loginput, .karmabar select, .bstep input, .bstep select) { background: #fbf6ea; border: 1.5px solid #b8964d99 !important; border-radius: 3px; color: var(--ink); font-family: var(--f-body); box-shadow: inset 0 2px 3px #5a3a1a22; }
 
 /* ---- sessions, people, the table, history */
 :root[data-style="fantasy"] .scard .snum { font-family: var(--f-display); font-weight: 400; color: var(--gold-2); }

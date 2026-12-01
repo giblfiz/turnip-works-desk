@@ -20,11 +20,11 @@ const store = {
   set(v) { try { lsSet(STORE_KEY, JSON.stringify({ ...this.get(), ...v })); } catch {} },
 };
 const saved = store.get();
-const state = { notes: saved.notes || null, pins: saved.pins || ['map', 'now'], live: saved.live || {}, choices: saved.choices || {}, rolls: saved.rolls || {}, extra: saved.extra || [], portraits: saved.portraits || {}, art: saved.art || [], done: saved.done || {}, summons: saved.summons || {}, vis: saved.vis || {}, mapImg: saved.mapImg || '', order: saved.order || null, removed: saved.removed || [], rollCount: saved.rollCount || {}, adv: saved.adv || {}, checks: saved.checks || {}, summonPick: {}, asof: {}, build: null };
+const state = { notes: saved.notes || null, pins: saved.pins || ['map', 'now'], live: saved.live || {}, choices: saved.choices || {}, rolls: saved.rolls || {}, extra: saved.extra || [], portraits: saved.portraits || {}, art: saved.art || [], done: saved.done || {}, summons: saved.summons || {}, vis: saved.vis || {}, mapImg: saved.mapImg || '', mapAspect: saved.mapAspect || 0, order: saved.order || null, removed: saved.removed || [], rollCount: saved.rollCount || {}, adv: saved.adv || {}, checks: saved.checks || {}, summonPick: {}, asof: {}, build: null };
 let dirty = true;
 let openPop = null;
 const qdice = { pool: 4, tn: 4 };
-const persist = () => store.set({ notes: state.notes, pins: state.pins, live: state.live, choices: state.choices, rolls: state.rolls, extra: state.extra, portraits: state.portraits, art: state.art, done: state.done, summons: state.summons, order: state.order, removed: state.removed, rollCount: state.rollCount, adv: state.adv, checks: state.checks, mapImg: state.mapImg, vis: state.vis });
+const persist = () => store.set({ notes: state.notes, pins: state.pins, live: state.live, choices: state.choices, rolls: state.rolls, extra: state.extra, portraits: state.portraits, art: state.art, done: state.done, summons: state.summons, order: state.order, removed: state.removed, rollCount: state.rollCount, adv: state.adv, checks: state.checks, mapImg: state.mapImg, mapAspect: state.mapAspect, vis: state.vis });
 
 const nodes = {};
 const lodNodes = new Set();                       // kept for the engine; nothing registers LOD any more
@@ -79,14 +79,29 @@ const PX = MW + 160;                                        // party column x, o
 // ------------------------------------------------------------------ the map: the anchor
 const mapEl = add(world, 'map' + (C.mapBlank ? ' blankmap' : ''), 0, 0, MW, MH, `<img class="mapimg" src="${MAP.src || ''}" alt="${esc(MAP.alt || 'Street map of central Seattle')}" draggable="false" ${MAP.src ? '' : 'hidden'}>${MAP_ART ? `<div class="mapwait">The map comes from your copy of the book.<br>Open it on the book above.</div>` : C.mapBlank && !state.mapImg ? `<div class="mapwait">Your world map goes here.<br>Drop a picture of it on this spot.</div>` : ''}`);
 reg('map', { el: mapEl, title: `Campaign map · ${C.mapTitle || 'Seattle'}`, kind: 'map', icon: 'assets/type-OFC.png', box: { x: 0, y: 0, w: MW, h: MH } });
+// A picture dropped on a blank map keeps its own shape (H, 30 Nov: "dropping a world map forces it to a square"): the map
+// keeps its width and its height follows the picture. Nothing lies below the map, so only the map's bottom edge moves;
+// places keep their fractions of the map (so they move with the picture they were put on), the party, the book and the
+// history card keep their places (they are laid out from the nominal height MH, never from the picture).
+let MAPH = C.mapBlank && state.mapImg && state.mapAspect ? Math.round(MW * state.mapAspect) : MH;
+const mapPlaces = [];
 label(world, C.mapTitle || 'Seattle · the sprawl', 560, 520, 520, { cls: 'onmap', over: true });   // on the world, not the map: the map's torn edge must not cut it
-add(mapEl, 'attrib', MW - 1500, MH - 110, 1440, 80, esc(MAP.attribution || 'Map data © OpenStreetMap contributors, ODbL'));
+const mapAttrib = add(mapEl, 'attrib', MW - 1500, MAPH - 110, 1440, 80, esc(MAP.attribution || 'Map data © OpenStreetMap contributors, ODbL'));
 C.places.forEach(p => {
   const pt = p.fx != null ? { fx: p.fx, fy: p.fy } : (MAP.points || {})[p.key] || { fx: p.x / 1400, fy: p.y / 1000 };
-  const x = pt.fx * MW, y = pt.fy * MH;
+  const x = pt.fx * MW, y = pt.fy * MAPH;
   const e = add(mapEl, 'place', x - 220, y - 220, 440, null, `<img class="pi" src="${p.icon}" alt=""><div class="pn">${esc(p.name)}</div><div class="pnote">${esc(p.note)}</div><a class="tw" href="https://turnipworks.net/" target="_blank" rel="noopener">Open table in Turnip Works ↗</a><div class="backs"></div>`);
-  reg(p.id, { el: e, title: p.name, kind: 'place', icon: p.icon, box: { x: x - 220, y: y - 220, w: 440, h: 640 } });
+  reg(p.id, { el: e, title: p.name, kind: 'place', icon: p.icon, box: { x: x - 220, y: y - 220, w: 440, h: 640 } }); mapPlaces.push({ id: p.id, e, fy: pt.fy });
 });
+if (MAPH !== MH) mapEl.style.height = MAPH + 'px', nodes.map.box.h = MAPH;
+if (C.mapBlank && state.mapImg && !state.mapAspect) { const im = mapEl.querySelector('.mapimg'), take = () => { if (im.naturalWidth) { state.mapAspect = im.naturalHeight / im.naturalWidth; setMapShape(state.mapAspect); persist(); } };
+  im.complete ? setTimeout(take) : im.addEventListener('load', take, { once: true }); }
+function setMapShape(aspect) {
+  MAPH = Math.round(MW * aspect); mapEl.style.height = MAPH + 'px'; nodes.map.box.h = MAPH;
+  mapAttrib.style.top = (MAPH - 110) + 'px';
+  mapPlaces.forEach(({ id, e, fy }) => { const y = fy * MAPH; e.style.top = (y - 220) + 'px'; nodes[id].box = { ...nodes[id].box, y: y - 220 }; });
+  updateBounds(); dirty = true;
+}
 
 // ------------------------------------------------------------------ the shelf: the book, its index beside its real pages
 const BK = C.book, PW = 1000, PH = Math.round(PW * BK.ph / BK.pw), PG = 60;
@@ -609,7 +624,7 @@ function layoutPeople() {
   ghostT = add(world, 'ghost', PCX + (PCW + SGAP) / 2, y, (PCW - SGAP) / 2, 300, `<button class="ghostbtn" data-newthread="1"><span class="plus">+</span><span>Thread</span></button>`);
   py = y + 360; refreshBacks(); updateBounds();
 }
-function updateBounds() { const top = Math.min(BY - 700, -3700), left = -HISTW - 360; Object.assign(BOUNDS, { x: left, y: top, w: PCX + PCW + 200 - left, h: Math.max(MH, py, sy, ADV_BOTTOM) - top + 120 }); }
+function updateBounds() { const top = Math.min(BY - 700, -3700), left = -HISTW - 360; Object.assign(BOUNDS, { x: left, y: top, w: PCX + PCW + 200 - left, h: Math.max(MH, MAPH, py, sy, ADV_BOTTOM) - top + 120 }); }
 const BOUNDS = {};
 // editing a person's or thread's name and words
 document.addEventListener('focusout', () => {}, true);
@@ -712,15 +727,19 @@ function renderLog(stick) {
     const face = sp.icon ? `<span class="lface"><img src="${sp.icon}" alt="" draggable="false"></span>` : `<span class="lface gm">${esc(sp.name.slice(0, 2))}</span>`;
     return e.kind === 'roll' ? `<div class="lrow roll-e">${face}<div class="lbody"><span class="lt">${fmt(e.t)}</span>${rollHtml(e.rec)}</div></div>`
       : `<div class="lrow chat-e">${face}<div class="lbody"><span class="lt">${fmt(e.t)}</span><b>${esc(sp.name)}</b> ${renderNote(e.text, '', new Set())}</div></div>`; }).join('');
-  const opts = [['gm', 'GM'], ...PCS.map(pc => [pc.id, choicesOf(pc).name || WORDS.Char])].map(([v, n]) => `<option value="${v}" ${v === logSpeaker ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  // who is speaking: a row of keys, not a <select>. A visible <select> anywhere on the canvas made Chromium lay out and
+  // repaint the whole table at every frame of a pan (measured 2026-11-30: ~3 ms layout + ~17 ms paint a frame on hearth)
+  if (!PCS.some(pc => pc.id === logSpeaker)) logSpeaker = 'gm';
+  const opts = [['gm', 'GM'], ...PCS.map(pc => [pc.id, choicesOf(pc).name || WORDS.Char])].map(([v, n]) => `<button class="${v === logSpeaker ? 'sel' : ''}" data-logwho="${v}" aria-pressed="${v === logSpeaker}">${esc(n)}</button>`).join('');
   const had = logCard.querySelector('.loginput'), draft = had ? had.value : '';
   logCard.innerHTML = `<h3>Log <span class="sub3">rolls and chat</span></h3><div class="loglist scrolly">${rows || '<div class="none">Nothing yet. Rolls land here; so does anything said below or with <i>say</i> in the quickbar.</div>'}</div>
-    <div class="logsay"><select class="logwho" aria-label="Who is speaking">${opts}</select><input class="loginput" placeholder="Say something… (@names link)" aria-label="Say something" value="${esc(draft)}"><button class="btn" data-logsend="1">Say</button></div>`;
+    <div class="seg logwho" role="group" aria-label="Who is speaking">${opts}</div><div class="logsay"><input class="loginput" placeholder="Say something… (@names link)" aria-label="Say something" value="${esc(draft)}"><button class="btn" data-logsend="1">Say</button></div>`;
   const l2 = logCard.querySelector('.loglist'); if (stick || atEnd) l2.scrollTop = l2.scrollHeight;
 }
 function say(text, who) { text = (text || '').trim(); if (!text) return; adoptMentions(text); logPush({ kind: 'chat', who: who || logSpeaker, text }); }
 document.addEventListener('click', ev => { if (ev.target.closest('[data-logsend]')) { const i = logCard.querySelector('.loginput'); say(i.value); logCard.querySelector('.loginput').focus({ preventScroll: true }); } });
-document.addEventListener('change', ev => { if (ev.target.closest?.('.logwho')) logSpeaker = ev.target.value; });
+document.addEventListener('click', ev => { const k = ev.target.closest?.('[data-logwho]'); if (!k) return; logSpeaker = k.dataset.logwho;
+  logCard.querySelectorAll('[data-logwho]').forEach(b => { const on = b.dataset.logwho === logSpeaker; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); });
 document.addEventListener('keydown', ev => { if (ev.target.closest?.('.loginput') && ev.key === 'Enter') { ev.preventDefault(); say(ev.target.value); logCard.querySelector('.loginput')?.focus({ preventScroll: true }); } });
 function renderQuick() { if (tableReady) renderTable(); }
 document.addEventListener('click', ev => {
@@ -926,7 +945,8 @@ document.addEventListener('drop', async ev => {
   // a table with no street map (C.mapBlank): a picture dropped on the map becomes the map, kept in this browser
   if (C.mapBlank && ev.target.closest?.('.map') && !ev.target.closest?.('[data-pocket], .place')) {
     let big; try { big = await shrinkImage(file, 2600); } catch { return; }
-    state.mapImg = big.src; const im = mapEl.querySelector('.mapimg'); im.src = big.src; im.hidden = false; mapEl.querySelector('.mapwait')?.remove();
+    state.mapImg = big.src; state.mapAspect = big.h / big.w; setMapShape(state.mapAspect);
+    const im = mapEl.querySelector('.mapimg'); im.src = big.src; im.hidden = false; mapEl.querySelector('.mapwait')?.remove();
     historyNote('Put in a world map'); persist(); return; }
   let img; try { img = await shrinkImage(file); } catch { return; }
   const pk = ev.target.closest?.('[data-pocket]'); if (pk) { addScrap(pk.dataset.pocket, { kind: 'img', src: img.src }); return; }
@@ -1049,12 +1069,26 @@ const MIN_S = 0.02, MAX_S = 14;
 function W() { return vp.clientWidth; } function H() { return vp.clientHeight; }
 // while the canvas moves, the worn-paper filters rest (they are costly to redraw at every zoom step) and come back after
 let movingT = 0;
+// The world's transform is carried by a held Web Animation (two equal keyframes, filling forwards), not by its inline
+// style (2026-11-30, Harry: "dragging is laggy"). In Chromium a style change sends every frame through layerization, a
+// pass over every painted piece of the table (~12 ms a frame on hearth, ~45 ms at 4x CPU throttle, mostly the book),
+// and a resting composited layer repaints its edges whenever a pan moves its cull rect; an animated transform goes to the
+// compositor directly and is painted whole once. A held animation with equal keyframes costs nothing while nothing
+// moves (idle CPU measured the same). getBoundingClientRect and getComputedStyle see the animated value, so every reader
+// of positions is unaffected.
+let worldAnim = null;
+function setWorldTransform(t) {
+  if (!world.animate || !worldReady) { world.style.transform = t; return; }
+  const kf = [{ transform: t }, { transform: t }];
+  if (worldAnim && worldAnim.playState !== 'idle') worldAnim.effect.setKeyframes(kf); else worldAnim = world.animate(kf, { duration: 1e9, fill: 'forwards' });
+}
+let worldReady = false; setTimeout(() => { worldReady = true; }, 0);
 function apply() {
   // close in, the filters would be computed over pictures tens of thousands of pixels wide and the browser runs out of
   // graphics memory (H, 16 Nov: "zoomed in a bunch and it crashed"); past this scale only texture and shading remain
   vp.classList.toggle('close', cam.s * Math.min(3, devicePixelRatio || 1) > 1.3);   // in device pixels: a phone's 3× screen gets there sooner
   if (!vp.classList.contains('moving')) vp.classList.add('moving'); clearTimeout(movingT); movingT = setTimeout(() => vp.classList.remove('moving'), 220);
-  world.style.transform = `translate(${-cam.x * cam.s}px, ${-cam.y * cam.s}px) scale(${cam.s})`;
+  setWorldTransform(`translate(${-cam.x * cam.s}px, ${-cam.y * cam.s}px) scale(${cam.s})`);
   let step = 40; while (step * cam.s < 18) step *= 5; while (step * cam.s > 90) step /= 5;
   const g = step * cam.s; vp.style.backgroundSize = `${g}px ${g}px`; vp.style.backgroundPosition = `${-cam.x * cam.s % g}px ${-cam.y * cam.s % g}px`;
   dirty = true;
@@ -1192,13 +1226,26 @@ function labelPass() {
       if (sw > 0.5 * vw) o *= Math.max(0, 1 - (sw - 0.5 * vw) / (0.3 * vw)); }
     if (l._o !== o) { l.e.style.opacity = o.toFixed(2); l.e.style.visibility = o < 0.01 ? 'hidden' : ''; if (l.region) l.e.classList.toggle('fading', o < 0.8); l._o = o; } }
 }
-function frame() {
-  if (dirty) { dirty = false; labelPass(); if (typeof knobsPass === 'function') knobsPass(); edgeArrows(); drawThreads(); pagesPass(); }
+// While the zoom is changing (a wheel, a pinch, a flight), the headline fades are redrawn at most every LBL_EVERY ms
+// and once more when the zoom rests. Any repaint on this canvas costs a pass over every painted piece of the table
+// (~10 ms on hearth, ~35 ms at 4x CPU throttle); redrawing fades at every zoom frame made a wheel zoom stutter
+// (2026-11-30). A pan does not change any fade, so pans never pay it. Nothing shown changes, only when a fade updates.
+const LBL_EVERY = 300;
+let lblS = 0, lblT = 0, lblWait = false;
+function frame(now) {
+  if (dirty) { dirty = false;
+    const zooming = cam.s !== lblS && now - lblT < LBL_EVERY;
+    if (zooming) lblWait = true;
+    else { labelPass(); if (typeof knobsPass === 'function') knobsPass(); lblS = cam.s; lblT = now; lblWait = false; }
+    edgeArrows(); drawThreads(); pagesPass(); }
+  else if (lblWait) dirty = true;   // come back for the fades once the interval has passed
   requestAnimationFrame(frame);
 }
 
 // ------------------------------------------------------------------ input
 let pan = null, pinch = null; const ptrs = new Map();
+// a mouse drag shows this sheet (the grabbing cursor, and no hover churn underneath); see #panshield in style.css
+const panShield = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'panshield', hidden: true }));
 const interactive = t => t.closest('button, input, select, textarea, label, a, [contenteditable], .chip, .tend, .arrow, [data-go], .opt, [data-act], [data-tok], .portrait, [data-rule-of]');
 const typing = t => t.closest('input, select, textarea, [contenteditable]');
 // Touch (H, 14 Nov, on a phone): the canvas is covered in buttons, so a finger pans from anywhere; a drag that moved is a
@@ -1233,7 +1280,7 @@ window.addEventListener('pointermove', ev => {
   if (!pan) return;
   const dx = ev.clientX - pan.sx, dy = ev.clientY - pan.sy;
   if (!pan.moved && Math.hypot(dx, dy) < (pan.touch ? 9 : 4)) return;
-  if (!pan.moved) { pan.moved = true; clearTimeout(press?.t); press = null; vp.classList.add('panning'); if (anim) { cancelAnimationFrame(anim.raf); anim = null; } }
+  if (!pan.moved) { pan.moved = true; clearTimeout(press?.t); press = null; if (!pan.touch) panShield.hidden = false; if (anim) { cancelAnimationFrame(anim.raf); anim = null; } }
   // a list that can scroll takes vertical drags first
   if (pan.scrolly && pan.scrolly.scrollHeight > pan.scrolly.clientHeight + 2) { const k = pan.scrolly.getBoundingClientRect().height / pan.scrolly.offsetHeight || 1;
     const want = pan.st - dy / k, clamped = Math.max(0, Math.min(pan.scrolly.scrollHeight - pan.scrolly.clientHeight, want)); pan.scrolly.scrollTop = clamped;
@@ -1260,7 +1307,7 @@ const up = ev => {
     if (lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30) { lastTap = null; suppressClickUntil = now + 350; doubleTapAt(ev.target, x, y); }
     else lastTap = { t: now, x, y };
   }
-  pan = null; vp.classList.remove('panning');
+  pan = null; panShield.hidden = true;
 };
 window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 // a drag or pinch that moved must not also press whatever it started on
@@ -1762,4 +1809,10 @@ document.addEventListener('click', ev => {
 }, true);
 window.almanac = { cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt };   // for tests
 requestAnimationFrame(frame);
+// Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
+// the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary
+// content. Left on auto, every block that a pan or zoom brought back on screen was laid out and repainted whole in one
+// frame (measured 2026-11-30: a 0.65 s frame at 4x CPU throttle when panning over the bestiary). Painting them once and
+// keeping that paint makes later pans free. Done in an idle moment; nothing about what is shown changes.
+(document.fonts?.ready || Promise.resolve()).then(() => setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => document.documentElement.classList.add('settled'), { timeout: 4000 }), 1500));
 })();

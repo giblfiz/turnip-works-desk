@@ -30,8 +30,11 @@ html, body { height: 100%; }
 body { background: var(--ground); color: var(--ink); font-family: var(--f-body); overflow: hidden; }
 #vp { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab;
   background-image: radial-gradient(var(--rule) 1px, transparent 1.2px); }
-#vp.panning { cursor: grabbing; }
-#world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+/* the grabbing hand lives on a sheet over the canvas, shown only while a mouse drags: putting it on #vp itself (an inherited
+   property) restyled all ~40,000 elements at the start and end of every drag (~0.4 s, 1.5 s at 4x throttle; 2026-11-30).
+   The sheet also keeps hover from re-hit-testing every card under a moving pointer. */
+#panshield { position: fixed; inset: 0; z-index: 5; cursor: grabbing; }
+#world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .n { position: absolute; box-sizing: border-box; }
 h1, h2, h3, .disp { font-family: var(--f-display); font-weight: 700; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
 button { font: inherit; color: inherit; }
@@ -193,7 +196,7 @@ img { max-width: none; }
 
 /* the map */
 .map { background: #e9e4d8; border-radius: 30px; overflow: hidden; box-shadow: var(--shadow); }
-.mapimg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mapimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .map .attrib { font: 500 44px var(--f-body); color: #5f5c55; text-align: right; background: #f3efe6cc; border-radius: 10px; padding: 14px 18px; box-sizing: border-box; }
 .place { text-align: center; border-radius: 28px; padding: 14px; box-sizing: border-box; margin: 0; width: 340px; height: auto; z-index: 2; }
 .place:hover { background: #a8770f1f; }
@@ -650,6 +653,8 @@ img { max-width: none; }
 .lbody .lt { font-size: 14px; color: var(--ink-3); margin-right: 8px; font-variant-numeric: tabular-nums; }
 .lrow .roll { font-size: 16px; margin-top: 2px; }
 .logsay { display: flex; gap: 8px; align-items: center; }
+.logwho { flex-wrap: wrap; gap: 8px; border: 0 !important; border-radius: 0; overflow: visible; background: none !important; margin: 10px 0 12px; }
+.logwho button { font-size: 17px; padding: 5px 12px; }
 .logsay select, .logsay input { font: 500 20px var(--f-body); padding: 8px 10px; border: 2px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); }
 .logsay input { flex: 1; min-width: 0; }
 .logsay .btn { font-size: 18px; }
@@ -825,3 +830,5 @@ html, body { touch-action: none; overscroll-behavior: none; }
 #tuner .tlooks button { border: 1.5px solid var(--ochre); background: var(--btn-face, var(--paper)); box-shadow: 0 2px 0 var(--ledge, #a8770f); border-radius: 8px; padding: 5px 9px; font: 600 13px var(--f-body, system-ui); color: var(--ink); cursor: pointer; }
 #tuner .tlooks button.sel { background: var(--ochre); color: var(--paper); box-shadow: none; transform: translateY(2px); }
 #tuner .tnote { padding: 2px 12px 6px; font-size: 12px; color: var(--ink-3); }
+/* after the table has settled, chapter blocks are ordinary content (see 'settled' in app.js; 2026-11-30) */
+html.settled .chapblk { content-visibility: visible; }
