@@ -43,9 +43,30 @@ window.OWN_ART = {
   "kind": "class",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
  },
+ "srd-paladin": {
+  "src": "assets/art/srd/class-paladin.webp",
+  "w": 397,
+  "h": 600,
+  "kind": "class",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-ranger": {
+  "src": "assets/art/srd/class-ranger.webp",
+  "w": 478,
+  "h": 600,
+  "kind": "class",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
  "srd-rogue": {
   "src": "assets/art/srd/class-rogue.webp",
   "w": 460,
+  "h": 600,
+  "kind": "class",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-sorcerer": {
+  "src": "assets/art/srd/class-sorcerer.webp",
+  "w": 476,
   "h": 600,
   "kind": "class",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
@@ -55,6 +76,41 @@ window.OWN_ART = {
   "w": 423,
   "h": 600,
   "kind": "class",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-lich": {
+  "src": "assets/art/srd/mon-lich.webp",
+  "w": 469,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-owlbear": {
+  "src": "assets/art/srd/mon-owlbear.webp",
+  "w": 600,
+  "h": 565,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-skeleton": {
+  "src": "assets/art/srd/mon-skeleton.webp",
+  "w": 491,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-troll": {
+  "src": "assets/art/srd/mon-troll.webp",
+  "w": 438,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-zombie": {
+  "src": "assets/art/srd/mon-zombie.webp",
+  "w": 426,
+  "h": 600,
+  "kind": "monster",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
  }
 };
