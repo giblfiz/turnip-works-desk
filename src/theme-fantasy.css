@@ -259,3 +259,9 @@
 :root[data-style="fantasy"] #tuner .th b { font-family: var(--f-display); color: var(--maroon); font-weight: 400; font-size: 18px; }
 :root[data-style="fantasy"] #tuner .tlooks button { background: linear-gradient(180deg, #fcf7ea, #efe2c2); color: var(--maroon); border: 1.5px solid #b8964d; box-shadow: 0 2px 0 #7a5a2e; border-radius: 4px; font-family: var(--f-display); letter-spacing: .03em; }
 :root[data-style="fantasy"] #tuner .tlooks button.sel { background: linear-gradient(180deg, #7d2615, #5f190b); color: #f8ebcf; box-shadow: inset 0 2px 4px #0007; }
+/* tree shelf headings (H, 30 Nov): maroon small caps over a gold rule, the section's own name in red */
+:root[data-style="fantasy"] .ghead { font-family: var(--f-display); font-weight: 400; color: var(--maroon); letter-spacing: .02em; border-bottom: .045em solid var(--gold); padding-bottom: .04em; }
+:root[data-style="fantasy"] .ghead.g1 { color: var(--red); border-bottom-width: .03em; }
+:root[data-style="fantasy"] .ghead small { color: var(--gold-2); font-family: var(--f-body); }
+:root[data-style="fantasy"] .ghead.gpages { color: #8a6f45; border-bottom-color: #0000; }
+:root[data-style="fantasy"] .pageband { background: #6b4a2a14; box-shadow: inset 0 0 0 1px #9a7a4430; }
