@@ -52,7 +52,7 @@ window.OWN_ART = {
  },
  "srd-ranger": {
   "src": "assets/art/srd/class-ranger.webp",
-  "w": 478,
+  "w": 457,
   "h": 600,
   "kind": "class",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
@@ -71,11 +71,39 @@ window.OWN_ART = {
   "kind": "class",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
  },
+ "srd-warlock": {
+  "src": "assets/art/srd/class-warlock.webp",
+  "w": 489,
+  "h": 600,
+  "kind": "class",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
  "srd-wizard": {
   "src": "assets/art/srd/class-wizard.webp",
   "w": 423,
   "h": 600,
   "kind": "class",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-adult-red-dragon": {
+  "src": "assets/art/srd/mon-adult-red-dragon.webp",
+  "w": 600,
+  "h": 465,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-goblin-warrior": {
+  "src": "assets/art/srd/mon-goblin-warrior.webp",
+  "w": 600,
+  "h": 588,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-kobold-warrior": {
+  "src": "assets/art/srd/mon-kobold-warrior.webp",
+  "w": 584,
+  "h": 600,
+  "kind": "monster",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
  },
  "srd-mon-lich": {
