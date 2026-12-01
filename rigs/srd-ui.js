@@ -541,7 +541,7 @@ function statCardHtml(m) {
   const senses = [...Object.entries(m.senses || {}).map(([k, v]) => `${capital(k)} ${FEET(v)}`), m.passive != null ? `passive Perception ${m.passive}` : ''].filter(Boolean).join(', ');
   const n = (state.foes || []).filter(f => f.mon === m.id && f.s === state.prepN).length;
   return `<div class="fit mfit">
-    <div class="mhead"><div><h3 class="mname" data-go="${m.src}">${esc(m.name)}</h3><div class="mwho">${esc([m.size, m.type].filter(Boolean).join(' '))}${m.alignment ? ', ' + esc(m.alignment) : ''}</div></div><span class="chip" data-go="${m.src}">page ${printIndex[m.src]?.page || ''}</span></div>
+    <div class="mhead"><div><h3 class="mname" data-go="${m.src}">${esc(m.name)}</h3><div class="mwho">${esc([m.size, m.type].filter(Boolean).join(' '))}${m.alignment ? ', ' + esc(m.alignment) : ''}</div></div>${ownArtImg(ownArt(m.src), 'monart')}<span class="chip" data-go="${m.src}">page ${printIndex[m.src]?.page || ''}</span></div>
     <div class="der mder">
       <div><div class="k">Armour Class</div><span class="pv mid">${m.ac}</span></div>
       <div><div class="k">Hit points</div><span class="pv mid">${m.hp}</span>${m.hd ? `<small>${monDmg(m, m.hd, 'Hit Points', m.hd)}</small>` : ''}</div>

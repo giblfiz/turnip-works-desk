@@ -731,6 +731,12 @@ img { max-width: none; }
 .chapblk .chaphead { position: absolute; left: 30px; top: 22px; right: 30px; height: 80px; display: flex; align-items: baseline; gap: 24px; white-space: nowrap; }
 .chapblk .chaphead b { font: 700 64px/1 var(--f-display); color: var(--ochre); }
 .chapblk .chaphead span { font: 500 34px var(--f-body); color: var(--ink-3); }
+/* our own art (window.OWN_ART; none unless a table ships an art index): a picture at the right of a slip, at the top right of
+   a stat card, a vignette at the right of a chapter heading. Transparent images (ink and wash on no paper) sit on any card. */
+.ownart { display: block; pointer-events: none; user-select: none; }
+.entry .slipart { float: right; height: 100%; width: auto; max-width: 42%; object-fit: contain; margin: -4px -6px 0 8px; }
+.mhead .monart { height: 7.5em; width: auto; max-width: 45%; object-fit: contain; margin: -4px 4px 0 auto; flex: none; }   /* scales with the card's text, so it keeps its share whatever the fit */
+.chapblk .chaphead .ownvig { margin-left: auto; align-self: center; height: 118px; width: auto; }
 .lbl.chaplbl { color: var(--ochre); white-space: normal; line-height: .95; text-shadow: 0 0 .08em var(--paper), 0 0 .2em var(--paper); }
 /* builder cells (rigs that give BAREA): each step fills its own golden cell */
 .bstep.cell { position: absolute; margin: 0; box-sizing: border-box; overflow: hidden; contain: layout; padding: 0; }
@@ -1443,6 +1449,7 @@ html, body { touch-action: none; overscroll-behavior: none; }
 <!-- genre: fantasy (the looks in src/theme-fantasy.css) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="books/fingerprints.js"></script>
+<script src="assets/art/srd/index.js"></script>  <!-- our own art (optional; absent = no pictures) -->
 <script src="rigs/srd-bestiary.js"></script>
 <script src="rigs/srd.js"></script>
 <script src="campaign-srd.js"></script>
@@ -1555,7 +1562,13 @@ const ICW0 = 316, IRH0 = 150, IGAP = 10, HEADH = 120, PPAD = 30;
 const CARDW = 800, CARDH = 1010;   // a card slot (cards: true parts): about a page's shape, a little smaller
 allParts.forEach(pt => { pt.sw = pt.cards ? CARDW : ICW0; pt.sh = pt.cards ? CARDH : pt.slipH || IRH0; });   // slipH: a part whose slips carry more (an item's kind and rarity)
 // an index slip: the entry's name, its one line, an optional tag (an item's kind and rarity), and its page
-function slipHtml(p) { return `<h3>${esc(p.title)}</h3><div class="t">${esc(p.text)}</div><div class="pg"><span class="chip" data-go="${p.id}">page ${p.page}</span>${p.tag ? ` <span class="stag">${esc(p.tag)}</span>` : ''} <span class="backs"></span></div>`; }
+// our own art (window.OWN_ART, a table's optional art index: id -> { src, w, h, credit }; assets/art/<table>/index.js).
+// Absent, nothing changes. A slip whose entry has art carries it at its right; a chapter whose title has a section
+// vignette (an entry with chapter: '<title>') carries it at the right of its heading.
+const ownArt = id => window.OWN_ART?.[id] || null;
+const ownArtImg = (a, cls) => a ? `<img class="ownart ${cls}" src="${esc(a.src)}" width="${a.w}" height="${a.h}" alt="" decoding="async" draggable="false">` : '';
+const ownVig = title => ownArtImg(Object.values(window.OWN_ART || {}).find(a => a.chapter === title), 'ownvig');
+function slipHtml(p) { return `${ownArtImg(ownArt(p.id), 'slipart')}<h3>${esc(p.title)}</h3><div class="t">${esc(p.text)}</div><div class="pg"><span class="chip" data-go="${p.id}">page ${p.page}</span>${p.tag ? ` <span class="stag">${esc(p.tag)}</span>` : ''} <span class="backs"></span></div>`; }
 function partNatural(n, m, c, ic, stack = false, ICW = ICW0, IRH = IRH0) {   // natural size (u = 1) of a chapter block: c page columns, ic index columns,
   const rows = Math.ceil(n / c), ih = ic ? Math.ceil(m / ic) * IRH : 0;   // the index beside the pages, or stacked below them
   if (stack) return { w: PPAD * 2 + Math.max(c * (PW + PG) - PG, ic * (ICW + IGAP) - IGAP), h: HEADH + rows * (PH + PG) - PG + (ic ? 40 + ih - IGAP : 0) + PPAD, rows, stack };
@@ -1648,7 +1661,7 @@ cells.forEach(cell => {
   // justify: spread what is left of the cell into the gaps, so the block fills its cell (no dead margin, E6)
   const ex = cw / u - d.w, ey = chh / u - d.h;
   const gx = stack ? ex / (c + 1) : c > 1 || ic ? ex / ((c - 1) + (ic ? 1 : 0) + 2) : ex / 2, gy = stack ? ey / (d.rows + (ic ? 2 : 1)) : d.rows > 1 ? ey / (d.rows + 1) : ey / 2;
-  const blk = add(bk, 'chapblk', cx, cy, cw / u, chh / u, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span></div>`);
+  const blk = add(bk, 'chapblk', cx, cy, cw / u, chh / u, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span>${ownVig(pt.title)}</div>`);
   blk.style.transformOrigin = '0 0'; blk.style.transform = `scale(${u})`;
   pt.box = { x: BX + cx, y: BY + cy, w: cw, h: chh };
   reg('part-' + pt.from, { el: blk, title: pt.title, kind: 'chapter', box: pt.box });
@@ -1683,7 +1696,7 @@ if (advParts.length) {
     const m = pt.entries.length, ICW = ICW0, IRH = IRH0; let ic = m ? 1 : 0; while (ic && ic < m && Math.ceil(m / ic) * IRH - IGAP > PH * 1.2) ic++;
     const d = partNatural(pt.n, m, pt.n, ic), w = d.w * u, h = d.h * u;
     if (x > 0 && x + w > SWID) { x = 0; y += rowH + gap; rowH = 0; }
-    const blk = add(world, 'chapblk advblk', x, y, d.w, d.h, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span></div>`);
+    const blk = add(world, 'chapblk advblk', x, y, d.w, d.h, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span>${ownVig(pt.title)}</div>`);
     blk.style.transformOrigin = '0 0'; blk.style.transform = `scale(${u})`;
     reg('part-' + pt.from, { el: blk, title: pt.title, kind: 'chapter', box: { x, y, w, h } });
     const W = (px, py, pw, ph) => ({ x: x + px * u, y: y + py * u, w: pw * u, h: ph * u }), x0 = PPAD;
@@ -2262,7 +2275,7 @@ function statCardHtml(m) {
   const senses = [...Object.entries(m.senses || {}).map(([k, v]) => `${capital(k)} ${FEET(v)}`), m.passive != null ? `passive Perception ${m.passive}` : ''].filter(Boolean).join(', ');
   const n = (state.foes || []).filter(f => f.mon === m.id && f.s === state.prepN).length;
   return `<div class="fit mfit">
-    <div class="mhead"><div><h3 class="mname" data-go="${m.src}">${esc(m.name)}</h3><div class="mwho">${esc([m.size, m.type].filter(Boolean).join(' '))}${m.alignment ? ', ' + esc(m.alignment) : ''}</div></div><span class="chip" data-go="${m.src}">page ${printIndex[m.src]?.page || ''}</span></div>
+    <div class="mhead"><div><h3 class="mname" data-go="${m.src}">${esc(m.name)}</h3><div class="mwho">${esc([m.size, m.type].filter(Boolean).join(' '))}${m.alignment ? ', ' + esc(m.alignment) : ''}</div></div>${ownArtImg(ownArt(m.src), 'monart')}<span class="chip" data-go="${m.src}">page ${printIndex[m.src]?.page || ''}</span></div>
     <div class="der mder">
       <div><div class="k">Armour Class</div><span class="pv mid">${m.ac}</span></div>
       <div><div class="k">Hit points</div><span class="pv mid">${m.hp}</span>${m.hd ? `<small>${monDmg(m, m.hd, 'Hit Points', m.hd)}</small>` : ''}</div>

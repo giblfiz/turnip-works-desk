@@ -704,6 +704,12 @@ img { max-width: none; }
 .chapblk .chaphead { position: absolute; left: 30px; top: 22px; right: 30px; height: 80px; display: flex; align-items: baseline; gap: 24px; white-space: nowrap; }
 .chapblk .chaphead b { font: 700 64px/1 var(--f-display); color: var(--ochre); }
 .chapblk .chaphead span { font: 500 34px var(--f-body); color: var(--ink-3); }
+/* our own art (window.OWN_ART; none unless a table ships an art index): a picture at the right of a slip, at the top right of
+   a stat card, a vignette at the right of a chapter heading. Transparent images (ink and wash on no paper) sit on any card. */
+.ownart { display: block; pointer-events: none; user-select: none; }
+.entry .slipart { float: right; height: 100%; width: auto; max-width: 42%; object-fit: contain; margin: -4px -6px 0 8px; }
+.mhead .monart { height: 7.5em; width: auto; max-width: 45%; object-fit: contain; margin: -4px 4px 0 auto; flex: none; }   /* scales with the card's text, so it keeps its share whatever the fit */
+.chapblk .chaphead .ownvig { margin-left: auto; align-self: center; height: 118px; width: auto; }
 .lbl.chaplbl { color: var(--ochre); white-space: normal; line-height: .95; text-shadow: 0 0 .08em var(--paper), 0 0 .2em var(--paper); }
 /* builder cells (rigs that give BAREA): each step fills its own golden cell */
 .bstep.cell { position: absolute; margin: 0; box-sizing: border-box; overflow: hidden; contain: layout; padding: 0; }

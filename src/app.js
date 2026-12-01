@@ -104,7 +104,13 @@ const ICW0 = 316, IRH0 = 150, IGAP = 10, HEADH = 120, PPAD = 30;
 const CARDW = 800, CARDH = 1010;   // a card slot (cards: true parts): about a page's shape, a little smaller
 allParts.forEach(pt => { pt.sw = pt.cards ? CARDW : ICW0; pt.sh = pt.cards ? CARDH : pt.slipH || IRH0; });   // slipH: a part whose slips carry more (an item's kind and rarity)
 // an index slip: the entry's name, its one line, an optional tag (an item's kind and rarity), and its page
-function slipHtml(p) { return `<h3>${esc(p.title)}</h3><div class="t">${esc(p.text)}</div><div class="pg"><span class="chip" data-go="${p.id}">page ${p.page}</span>${p.tag ? ` <span class="stag">${esc(p.tag)}</span>` : ''} <span class="backs"></span></div>`; }
+// our own art (window.OWN_ART, a table's optional art index: id -> { src, w, h, credit }; assets/art/<table>/index.js).
+// Absent, nothing changes. A slip whose entry has art carries it at its right; a chapter whose title has a section
+// vignette (an entry with chapter: '<title>') carries it at the right of its heading.
+const ownArt = id => window.OWN_ART?.[id] || null;
+const ownArtImg = (a, cls) => a ? `<img class="ownart ${cls}" src="${esc(a.src)}" width="${a.w}" height="${a.h}" alt="" decoding="async" draggable="false">` : '';
+const ownVig = title => ownArtImg(Object.values(window.OWN_ART || {}).find(a => a.chapter === title), 'ownvig');
+function slipHtml(p) { return `${ownArtImg(ownArt(p.id), 'slipart')}<h3>${esc(p.title)}</h3><div class="t">${esc(p.text)}</div><div class="pg"><span class="chip" data-go="${p.id}">page ${p.page}</span>${p.tag ? ` <span class="stag">${esc(p.tag)}</span>` : ''} <span class="backs"></span></div>`; }
 function partNatural(n, m, c, ic, stack = false, ICW = ICW0, IRH = IRH0) {   // natural size (u = 1) of a chapter block: c page columns, ic index columns,
   const rows = Math.ceil(n / c), ih = ic ? Math.ceil(m / ic) * IRH : 0;   // the index beside the pages, or stacked below them
   if (stack) return { w: PPAD * 2 + Math.max(c * (PW + PG) - PG, ic * (ICW + IGAP) - IGAP), h: HEADH + rows * (PH + PG) - PG + (ic ? 40 + ih - IGAP : 0) + PPAD, rows, stack };
@@ -197,7 +203,7 @@ cells.forEach(cell => {
   // justify: spread what is left of the cell into the gaps, so the block fills its cell (no dead margin, E6)
   const ex = cw / u - d.w, ey = chh / u - d.h;
   const gx = stack ? ex / (c + 1) : c > 1 || ic ? ex / ((c - 1) + (ic ? 1 : 0) + 2) : ex / 2, gy = stack ? ey / (d.rows + (ic ? 2 : 1)) : d.rows > 1 ? ey / (d.rows + 1) : ey / 2;
-  const blk = add(bk, 'chapblk', cx, cy, cw / u, chh / u, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span></div>`);
+  const blk = add(bk, 'chapblk', cx, cy, cw / u, chh / u, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span>${ownVig(pt.title)}</div>`);
   blk.style.transformOrigin = '0 0'; blk.style.transform = `scale(${u})`;
   pt.box = { x: BX + cx, y: BY + cy, w: cw, h: chh };
   reg('part-' + pt.from, { el: blk, title: pt.title, kind: 'chapter', box: pt.box });
@@ -232,7 +238,7 @@ if (advParts.length) {
     const m = pt.entries.length, ICW = ICW0, IRH = IRH0; let ic = m ? 1 : 0; while (ic && ic < m && Math.ceil(m / ic) * IRH - IGAP > PH * 1.2) ic++;
     const d = partNatural(pt.n, m, pt.n, ic), w = d.w * u, h = d.h * u;
     if (x > 0 && x + w > SWID) { x = 0; y += rowH + gap; rowH = 0; }
-    const blk = add(world, 'chapblk advblk', x, y, d.w, d.h, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span></div>`);
+    const blk = add(world, 'chapblk advblk', x, y, d.w, d.h, `<div class="chaphead"><b>${esc(pt.title)}</b> <span>pages ${pt.from}–${pt.to}</span>${ownVig(pt.title)}</div>`);
     blk.style.transformOrigin = '0 0'; blk.style.transform = `scale(${u})`;
     reg('part-' + pt.from, { el: blk, title: pt.title, kind: 'chapter', box: { x, y, w, h } });
     const W = (px, py, pw, ph) => ({ x: x + px * u, y: y + py * u, w: pw * u, h: ph * u }), x0 = PPAD;
