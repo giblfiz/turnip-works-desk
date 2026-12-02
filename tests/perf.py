@@ -92,7 +92,10 @@ DOMKINDS = """() => { const c = s => { let n = 0; document.querySelectorAll(s).f
 def layer_count(ctx, p):
     cdp = ctx.new_cdp_session(p); got = {}
     cdp.on('LayerTree.layerTreeDidChange', lambda e: got.__setitem__('layers', e.get('layers')))
-    cdp.send('LayerTree.enable'); p.evaluate('almanac.setView([almanac.cam.x + 0.01, almanac.cam.y, innerWidth / almanac.cam.s])'); p.wait_for_timeout(1500)
+    cdp.send('LayerTree.enable')
+    for i in range(10):   # the tree is reported after a commit: nudge the view until it comes (a busy host can take a while)
+        p.evaluate(f'almanac.setView([almanac.cam.x + {0.01 * (1 if i % 2 else -1)}, almanac.cam.y, innerWidth / almanac.cam.s])'); p.wait_for_timeout(800)
+        if got.get('layers'): break
     ls = got.get('layers') or []
     cdp.send('LayerTree.disable'); cdp.detach()
     draws = [l for l in ls if l.get('drawsContent')]
