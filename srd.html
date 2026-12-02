@@ -1513,6 +1513,9 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
 <script src="assets/map/map.js"></script>
 <script src="assets/tokens/tokens.js"></script>
 <script>
+// the table is built after a first paint (the quickbar and the desk show at once; the build takes seconds on a slow CPU)
+// (a hidden tab draws no frames: a timer builds it there)
+{ let built = false; const build = () => { if (built) return; built = true;
 
 (() => {
 'use strict';
@@ -4652,4 +4655,5 @@ const settleNow = () => { if (busyMoving()) { setTimeout(settleNow, 300); return
   b.classList.add('cvis'); (window.requestIdleCallback || (f => setTimeout(f, 200)))(settleNow, { timeout: 3000 }); };
 (document.fonts?.ready || Promise.resolve()).then(() => setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 200)))(settleNow, { timeout: 4000 }), 1500));
 })();
+}; requestAnimationFrame(() => setTimeout(build)); setTimeout(build, 250); }
 </script>

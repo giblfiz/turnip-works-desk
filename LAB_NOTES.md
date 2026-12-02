@@ -296,3 +296,69 @@ src/app.js and rigs/srd-ui.js (two art hooks, see below); built html never hand-
 Profiled `/preview/fantasy/` (`fantasy-next` `ff02229`) in headless Chromium (1× and 4× CPU) to see why the full open-source SRD still feels slow to load and heavy when zoomed out. Full breakdown and prioritized plan live in `docs/PERFORMANCE.md`.
 - **Key findings:** (1) Settled DOM is **60,752 nodes** (331 monster stat cards = 34,595 / 57%, 1,589 slips = 10,133, 364 pages incl. 2,154 `.region` + 2,154 `.rt` = 6,492, 4 sheets incl. builders = 4,344, 12 class cards = 3,605). (2) Cold load is 3.88 s / 13.6 s settled at 1× (**14.55 s / 52.2 s** at 4×, 35.2 s of long tasks). `fitSections()`/`fitCard()`/`fitCell()` still use CSS `zoom` (~1.5 s at 1× before paint, then repeated after `fonts.ready`), `pdf.min.js` (320 KB CDN) blocks load, and `statIdle` never pauses during gestures (early drag at t = 0.8–3.8 s drops to **~3 FPS**, 300 ms p50 / 767 ms p95 at 4×). (3) Wheel zoom hits 83 ms p95 / 717 ms max from **98 compositor layers** (88 `Overlap`, triggered by nested scales + `.rt` opacity transitions + `.lbl` mutations inside `#world`). (4) Sticky-note drag mutates `left`/`top` inside `#world` (**~6 FPS** at 4×, ~30 FPS at 1×). (5) `contentCoverage()` scans all 4,873 `nodes` every frame (3.85 ms at 4×) and `#world`'s `subtree: true` MutationObserver fires `knobsAll` (23 ms at 4×) on every stat-card insertion.
 - **Harry's direction (12-02):** Stay on HTML/CSS (no WebGL/WebGPU, no pre-rendered overview screenshots/tiles while iterating). Do the **good-sense hygiene fixes** first (pause background queues on gesture, finish `CSS zoom` → `transform: scale()`, defer `pdf.min.js`, kill per-frame/observer waste, shared hover tooltip for `.rt`), and use **lightweight live shells** (hydrate stat cards, builders, and page regions only near readable zoom) to cut the 60k DOM weight cleanly.
+
+## 2026-12-02 — perf-2: section 1 and the live shells, built and measured (branch `perf-2`, off `fantasy-next`)
+
+The audit's plan (docs/PERFORMANCE.md, Gemini's pass with Harry), built item by item. **Host:** hearth shared the day with
+a ~600% video render (load 10-20); every number below is under `nice -n -10` (the render slowed a little while tests ran).
+Unniced, 4x numbers were 1.5-2x worse and noisy. **Baseline reproduced** on `fantasy-next` (2f52e4d, same art), 4x:
+load 12.6-14.1 s (audit 14.55), early drag p50 375-483 / p95 759-802 ms (audit 300/767), wheel p95 83 (83.3), 94-103
+layers (98-101), 60,788 DOM nodes (60,752 + the new art). "Settled" here = no long task for 5 s and html.settled:
+63-67 s (audit 52 s by its own definition).
+
+| 4x CPU (nice -10) | before (fantasy-next) | after (perf-2) |
+|---|---|---|
+| first paint (FCP) / load event | 0.45 s / 12.6-14.1 s | 0.36 s / 4.0 s (the table is built just after the first paint) |
+| long tasks to settled / settled | 167-212, 42-48 s / 63-67 s | 67, 13 s / 47 s |
+| early drag p50/p95, 0.8 s after load (table built before load) | 375-483 / 759-802 ms | 16.7 / 16.8 ms (two runs) |
+| early drag, 0.8 s after the table exists (built after first paint) | (same as above) | 16.7 / 103 ms (one run; the first frames after the build) |
+| drag overview / bestiary / sheet p95 | 16.8 / 16.8 / 16.8 | 16.7 / 16.7 / 16.8 |
+| wheel zoom p95 (max) | 83 (750) | 50-65 (550) |
+| sticky-note drag p50/p95 | 16.7 / 203 (ecf4764; on fantasy-next a note could not be dragged) | 16.7 / 16.8 |
+| DOM nodes at overview / compositor layers | 60,788 / 94-103 | 22,347 / 53-69 |
+
+**Section 1, item by item** (4x, niced, alternating before/after runs):
+- Pause background queues under gestures: early drag p50 1083 → 33 ms and 967 → 17 ms (two pairs); p95 still 320-1400
+  ms from load-time tasks that no queue owns. Paid.
+- Notes on a transform: 203 → 297 ms p95 (plain transform still layerized the table and hit-tested every frame) — did
+  not pay alone; with a held Web Animation and #panshield during the drag: 66.7, and 16.8 with the shells. Paid.
+- contentCoverage → contentCovers (sorted list, stops at the answer): 9.3 ms → 0.008 ms a frame at 4x (in-page
+  microbenchmark, same answers over the map, a page and empty space). Grid writes skipped in looks without a grid;
+  knob observer narrowed to the world's and cards' own children (stops the 23 ms knobsAll on every stat card drawn).
+  End-to-end wheel/drag differences were inside the noise. Kept (they cost nothing).
+- `.rt` made on first hover/flash: −2,154 nodes, layers 94 → 53 at overview, 98 → 69 over the bestiary. Wheel p95
+  inside the noise on its own. Kept.
+- pdf.js on demand, pulp-only chew/paper: first paint 0.74 → 0.48 s; load within noise. Kept. Not done: trimming the
+  Google Fonts request (Libre Baskerville and Inter are the fantasy faces' fallback glyphs, so the request stays and
+  dropping 4 unused families saves only CSS bytes) and `font-display: swap` (a visible font flash for no measured gain).
+- CSS zoom → width + transform in fitSections/fitCard/fitCell, section fits kept in localStorage: the biggest load win
+  (cold load at 1x 7.1 → 2.4 s; 4x 32 → 17 s with the old storm; longest task 20.9 → 4.9 s). fitInto (SSR summons)
+  keeps zoom. Fits come out within a few per cent of the zoom fits, so some sheet/session/builder lines wrap at a
+  different word (pixel diffs 4-12% on those views; the same contents at the same places). Not done: caching shelfTree
+  (~0.3 s at 1x; deferred).
+- Nginx immutable caching/gzip: not touched (live config; noted for Harry).
+
+**Section 2, live shells.** Stat cards: far away, the card's own box + its real header + one element painting the rest
+(lines as strokes of their colour, keys as blocks of their face, rules), shapes read from a hidden off-screen measuring
+card; drawn in full at ~90 px near the view, back to a shell under ~45 px / far, in quiet moments; flyTo, the quickbar's
+`monster goblin` / `add 3 goblin`, add-to-session and dice draw the card in full first. Header does not move at the
+hand-over (0.00 per mille). Builders: cells kept (ids, boxes), contents painted from a measured full draw; mounted at
+~150 px, on a press or in use (Tab, flights to steps). Regions: attached near reading size or when anything reads a
+region node's `el` (flights, threads, search). Lessons: (1) any change in the world, or a transform changing anywhere,
+costs a layerization of the table (~35-100 ms at 4x), so nothing hydrates under a gesture below ~260 px and measuring
+boxes keep their classes and never carry a transform between frames; (2) measuring at overview size (5 px cards) was
+a full measure per frame; (3) switching all chapter blocks to visible at "settled" was a 4 s task: now one block per
+quiet moment.
+
+**Other fixes on the way.** A note could not be dragged by its grip in any look (the ⋯ button covered it). Seven
+section vignettes re-encoded 1200 → 1000 px (2.10 → 1.32 MB, transparency kept). The table is built after a first
+paint (requestAnimationFrame + timer), so the quickbar and the desk show at once.
+
+**Checks.** scan_layout OK on all five tables (Chromium + Firefox); walk4 zero errors, Firefox pan; phone.py srd
+(`pc-mira species species`) and index ALL PASS; zero console errors and no horizontal scroll at 390 px on all five
+(desktop and iPhone 13); shell and builder checks (/tmp scripts: hydrate/dehydrate, commands, dice, add, cells don't
+move) pass on all tables. Under 4x CPU, phone.py's flick, double-tap and long press still miss in the first ~40 s on
+both fantasy-next and perf-2 (pass after that): touch pans at builder zoom still layerize every frame on a 3x phone.
+**Open:** settled DOM 22.3k, not under 20k: the 1,589 slips (10.1k) and 12 class cards (3.6k) are not shells yet
+(Harry, 12-02: shells for everything at that scale — next); wheel p95 50-65 ms (headline fades repaint 53-69 layers:
+compositor fades, the audit's deferred item).

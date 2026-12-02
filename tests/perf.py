@@ -6,7 +6,7 @@ Chromium on the real GPU (ANGLE/EGL), CPU throttled through CDP (4x and 6x appro
 Scenarios (names for --only):
   load           cold first load (fresh context, median of --loads): FCP, LCP (the table's first big paint), load event, time to settled (the main thread
                  quiet for 5 s with no long task, and html.settled), long tasks until then, DOM nodes once settled
-  early          a 3-second drag at the opening view starting 0.8 s after the load event, with no wait for settle
+  early          a 3-second drag at the opening view starting 0.8 s after the table exists, with no wait for settle
                  (what a visitor who grabs the canvas at once feels; 2026-12-02 audit)
   drag-overview, drag-bestiary, drag-sheet
                  3-second drag-pans once settled: overview, mid zoom over the bestiary, close over a character sheet
@@ -174,7 +174,9 @@ def main():
             if not only or 'early' in only:
                 ctx = b.new_context(viewport={'width': 1920, 'height': 1080}); p = ctx.new_page(); p.add_init_script(INIT)
                 cdp = ctx.new_cdp_session(p); cdp.send('Emulation.setCPUThrottlingRate', {'rate': thr})
-                p.goto(url, wait_until='load', timeout=240000); p.wait_for_timeout(800)
+                # 0.8 s after the table exists (window.almanac: since 12-02 the table is built just after the first paint,
+                # which can be after the load event)
+                p.goto(url, wait_until='load', timeout=240000); p.wait_for_function('window.almanac', timeout=240000); p.wait_for_timeout(800)
                 pt = free_point(p, (0.5, 0.5))
                 R['early'] = run_gesture(b, p, a.outdir, f'early-{thr}x', drag(p, pt))
                 print(f'{thr}x early', {k: R['early'][k] for k in ("frames", "p50", "p95", "max", "over20", "longtasks", "longtask_ms", "longest")}, flush=True)

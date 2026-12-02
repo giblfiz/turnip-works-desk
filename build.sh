@@ -28,6 +28,6 @@ css = r('src/style.css') + ''.join(r('src/' + f) for f in sorted(os.listdir('src
 import re
 gm = re.search(r'<!--\s*genre:\s*([a-z-]+)', r(scripts))   # the table declares its genre in its scripts file
 head = r('src/head.html').replace("/*@GENRE@*/''", repr(gm.group(1) if gm else ''), 1)
-page = '<!doctype html>\n' + head + '<style>' + css + '</style>' + r('src/body.html') + r(scripts) + '<script>\n' + app + '</script>\n'
+page = '<!doctype html>\n' + head + '<style>' + css + '</style>' + r('src/body.html') + r(scripts) + '<script>\n// the table is built after a first paint (the quickbar and the desk show at once; the build takes seconds on a slow CPU)\n// (a hidden tab draws no frames: a timer builds it there)\n{ let built = false; const build = () => { if (built) return; built = true;\n' + app + '}; requestAnimationFrame(() => setTimeout(build)); setTimeout(build, 250); }\n</script>\n'
 open(out, 'w').write(page); print(f'built {out} ({len(page)} bytes) with {ui}')
 PY
