@@ -2640,8 +2640,9 @@ function lsFar() { lsFarT = 0; if (busyMoving() || !settledAll()) { lsFarT = set
         if (K.read) { K.read(el); lsPend.push(el); } else K.dehydrate(el); } }
     if (more && lsPend.length < 2000) { lsFarT = setTimeout(lsFar, 30); return; }
     // put them in, those still far (a pending one that came near again is dropped)
+    // (the viewport is read once, before: reading it between writes would lay the table out again for every item)
     for (const el of lsPend.splice(0)) { const K = el._lsKind, b = K.box(el);
-      if (b && !K.isShell(el) && !el.contains(document.activeElement) && (b.w * cam.s < K.outPx || !lsNear((b.x - cam.x) * cam.s, (b.y - cam.y) * cam.s, b.w * cam.s, b.h * cam.s, W(), H(), 1))) K.write(el);
+      if (b && !K.isShell(el) && !el.contains(document.activeElement) && (b.w * cam.s < K.outPx || !lsNear((b.x - cam.x) * cam.s, (b.y - cam.y) * cam.s, b.w * cam.s, b.h * cam.s, vw, vh, 1))) K.write(el);
       el._lsPend = null; }
     if (more) lsFarT = setTimeout(lsFar, 30);
   }, { timeout: 1000 });
@@ -2651,8 +2652,8 @@ function lsHydrate(e) { for (let x = e; x && x !== world; x = x.parentElement) i
 // a kind that keeps an item's contents as they are while it is far (see above)
 function freezeKind(o) {
   const K = { inPx: 90, outPx: 45, ...o, isShell: el => !!(o.root ? o.root(el) : el)?._lsHtml && (o.root ? o.root(el) : el)._lsShell === (o.root ? o.root(el) : el).firstElementChild,
-    read(el) { const r = o.root ? o.root(el) : el; if (r) el._lsPend = { r, html: r.innerHTML, sh: shellOf(r, o.bigAt) }; },
-    write(el) { const p = el._lsPend; if (!p) return; el._lsPend = null; if (p.r.innerHTML !== p.html) return; p.r._lsHtml = p.html; p.r.innerHTML = p.sh; p.r._lsShell = p.r.firstElementChild; },
+    read(el) { const r = o.root ? o.root(el) : el; if (r) el._lsPend = { r, first: r.firstElementChild, html: r.innerHTML, sh: shellOf(r, o.bigAt) }; },
+    write(el) { const p = el._lsPend; if (!p) return; el._lsPend = null; if (p.r.firstElementChild !== p.first || !p.r.isConnected) return; p.r._lsHtml = p.html; p.r.innerHTML = p.sh; p.r._lsShell = p.r.firstElementChild; },
     dehydrate(el) { K.read(el); K.write(el); },
     hydrate(el) { const r = o.root ? o.root(el) : el; if (!r || r._lsShell !== r.firstElementChild) return; r.innerHTML = r._lsHtml; r._lsHtml = null; r._lsShell = null; o.after?.(el); } };
   const items = o.items; K.items = () => { const L = items(); for (const el of L) el._lsKind = K; return L; };
