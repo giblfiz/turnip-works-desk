@@ -588,7 +588,7 @@ function fitStat(card) {
 // Nothing waits on zoom: every card is drawn within seconds of opening the table, wherever you are looking.
 const statQ = new Set(); let statT = 0;
 const statDo = c => { if (!c.isConnected) return; if (!c._drawn) renderStat(c); fitStat(c); decorateCounts(c); };
-function statIdle() { statT = 0; const t0 = performance.now();
+function statIdle() { statT = 0; if (busyMoving()) { statT = setTimeout(statIdle, 120); return; } const t0 = performance.now();
   for (const c of statQ) { if (performance.now() - t0 > 10) break; statQ.delete(c); statDo(c); }
   if (statQ.size) statT = setTimeout(statIdle, 20); }
 const statQueue = c => { statQ.add(c); if (!statT) statT = setTimeout(statIdle, 30); };
@@ -652,7 +652,7 @@ Promise.resolve().then(() => {
   const todo = cards.filter(c => { const z = saved[fk(c)]; if (z) { setClass(c, z); return false; } return true; });
   if (!todo.length) return;
   const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
-  document.fonts?.ready.then(() => { const step = () => { const c = todo.shift(); if (!c) { try { localStorage.setItem(key, JSON.stringify(saved)); } catch {} return; }
+  document.fonts?.ready.then(() => { const step = () => { if (busyMoving()) { setTimeout(step, 120); return; } const c = todo.shift(); if (!c) { try { localStorage.setItem(key, JSON.stringify(saved)); } catch {} return; }
     saved[fk(c)] = fitClass(c); idle(step, { timeout: 2000 }); }; idle(step, { timeout: 2000 }); });
 });
 const setClass = (card, z) => { const f = card.firstElementChild; if (!f) return; f.style.width = ((CLASSW - 68) / z) + 'px'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${z})`; };
