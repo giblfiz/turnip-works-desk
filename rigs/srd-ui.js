@@ -607,7 +607,10 @@ function measurer(card, slot = 0) {   // slot 0: a card measured at once; slot 1
     document.body.appendChild(measBox); }
   while (measBox.children.length < 2) measBox.appendChild(document.createElement('div'));
   let c = measBox.children[slot];
-  c.className = card.className.replace(/\b(m3|m2|shell)\b/g, ''); c.style.cssText = `position:absolute;left:${slot * 900}px;top:0;width:${card.style.width};height:${card.style.height};content-visibility:visible`;
+  // the measuring card keeps its classes and box from one card to the next (only its contents change): a card's own
+  // box (contain: strict, a clip) coming and going changed the page's property trees, a layerization of the table each time
+  const cls = card.className.replace(/\b(m3|m2|shell)\b/g, '').replace(/\s+/g, ' ').trim(), css = `position:absolute;left:${slot * 900}px;top:0;width:${card.style.width};height:${card.style.height};content-visibility:visible`;
+  if (c._cls !== cls) { c.className = cls; c._cls = cls; } if (c._css !== css) { c.style.cssText = css; c._css = css; }
   c.dataset.pid = card.dataset.pid; return c;
 }
 const rgbOf = s => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return v.length >= 3 && (v[3] ?? 1) > 0.05 ? v : null; };
@@ -646,7 +649,7 @@ function readStat(card, c) {
     const bg = rgbOf(cs.backgroundColor); if (bg) R.push(`linear-gradient(${rgbaCss(bg)},${rgbaCss(bg)}) ${x}px ${y}px / ${w}px ${h}px no-repeat`); });
   const lay = (o) => `linear-gradient(${o.c},${o.c}) ${o.x}px ${Math.round(o.y * 10) / 10}px / ${o.w}px ${Math.round(o.h * 10) / 10}px no-repeat`;
   const g = { z, hh, gh: Math.max(0, f.offsetHeight - hh - 8), bg: [...L.map(lay), ...B.map(lay), ...R].join(',') };
-  statGeo[card.dataset.pid] = g; if (!statTpl) { statTpl = g; tplSwap(); } c.innerHTML = ''; c.className = ''; delete c.dataset.pid; return g;
+  statGeo[card.dataset.pid] = g; if (!statTpl) { statTpl = g; tplSwap(); } c.innerHTML = ''; c.classList.remove('m3', 'm2'); delete c.dataset.pid; return g;
 }
 // the shell: the card's header for real, the rest painted by one element at the full card's places
 // before a card is measured its fit is estimated from how much it holds (as the full card's first draw always was)
@@ -688,7 +691,7 @@ function statWarm() {
       const mc = measurer(c, 1); mc.innerHTML = statCardHtml(m); warm = { card: c, mc, d, it: fitStatSteps(mc) }; }
     if (!warm.it.next().done) continue;
     const w = warm; warm = null;
-    if (statGeo[w.card.dataset.pid]) { w.mc.innerHTML = ''; w.mc.className = ''; delete w.mc.dataset.pid; continue; }   // measured meanwhile, at once
+    if (statGeo[w.card.dataset.pid]) { w.mc.innerHTML = ''; w.mc.classList.remove('m3', 'm2'); delete w.mc.dataset.pid; continue; }   // measured meanwhile, at once
     // a shell big enough to tell is redrawn from its real shapes now; a smaller one keeps the typical card's until it
     // comes near (statPass redraws it then): redrawing hundreds of 5-px cards at overview was a repaint of the whole
     // table each, ~100 ms apiece at 4x CPU
@@ -809,7 +812,7 @@ const foeName = f => { const m = monOf(f.mon), same = state.foes.filter(x => x.m
 const foesIn = s => state.foes.filter(f => f.s === s && monOf(f.mon));
 function refreshFoes(s, monId) {
   persistFoes(); const x = sessionEls.find(q => q.s.n === s); if (x) { renderSessionCard(x); }
-  if (monId) { const c = document.querySelector(`.statcard[data-pid="srd-mon-${monId}"]`); if (c) renderStat(c, true); }
+  if (monId) { const c = document.querySelector(`#world .statcard[data-pid="srd-mon-${monId}"]`); if (c) renderStat(c, true); }
   renderTable();
 }
 function addFoe(monId, at) {
