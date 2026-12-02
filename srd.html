@@ -246,6 +246,12 @@ img { max-width: none; }
 .pagef .ph { font-size: 200px; }
 .interpcard h3 { font-size: 40px; }
 .interpcard .t { font-size: 24px; line-height: 1.5; }
+.interpcard .t p { margin: 0 0 .9em; }
+.interp1 .fit { box-sizing: border-box; padding: 18px 8px; }
+.interp1 h3 { font-size: 64px; margin: 0 0 .55em; }
+.interp1 .rule { overflow-wrap: anywhere; font-size: 34px; line-height: 1.55; margin: 0 0 1.1em; }
+.interp1 .why { font-size: 30px; line-height: 1.55; margin: 0; font-style: italic; opacity: .85; }
+.interp1 .why b { font-style: normal; }
 
 /* launcher and empty seats */
 .launch { display: flex; }
@@ -1649,10 +1655,19 @@ function partNatural(n, m, c, ic, stack = false, ICW = ICW0, IRH = IRH0) {   // 
 const natArea = pt => { let best = 1e18; for (let c = 1; c <= pt.n; c++) { const ic = pt.entries.length ? Math.max(1, Math.ceil(pt.entries.length * pt.sh / ((Math.ceil(pt.n / c)) * (PH + PG)))) : 0; const d = partNatural(pt.n, pt.entries.length, c, ic, false, pt.sw, pt.sh); best = Math.min(best, d.w * d.h); } return best; };
 parts.forEach(pt => pt.area = natArea(pt));
 const INTERP = { title: 'Where this book is open', interp: true, area: 0 };
+// where the book is open, the Desk decides: a rig may give plain strings (one line each) or titled entries { t, rule, why }
+function interpOne(i) {
+  if (i === 'credit') return `<div class="fit"><h3>Credit and licence</h3><p class="rule">${esc(R.credit)}</p></div>`;
+  const x = R.interpretations[i];
+  return `<div class="fit"><h3>${esc(x.t)}</h3><p class="rule">${esc(x.rule)}</p>${x.why ? `<p class="why"><b>Why.</b> ${esc(x.why)}</p>` : ''}</div>`;
+}
+function interpList(a) {
+  return `<div class="t">${(a || []).map(x => typeof x === 'string' ? `<p>${esc(x)}</p>` : `<p><b>${esc(x.t)}.</b> ${esc(x.rule)}${x.why ? ` <i>Why: ${esc(x.why)}</i>` : ''}</p>`).join('')}</div>`;
+}
 // size: at most ~40% of the map's area (the map is MW × MH, laid out above), never larger than the natural size
 const BOOK_TOP = 300;   // the strip with the book's own title
 const natTotal = parts.reduce((t, pt) => t + pt.area, 0);
-INTERP.area = 1700 * 800;   // its natural size: readable when the pages are
+INTERP.area = (R.interpretations?.length && typeof R.interpretations[0] === 'object') ? (R.interpretations.length + (R.credit ? 1 : 0)) * 1150 * 900 * 1.35 : 1700 * 800;   // one card per decision when titled   // its natural size: readable when the pages are
 const bookArea = Math.min((natTotal + INTERP.area) * 1.08, 0.40 * MW * MH);
 // ordered golden treemap: split the chapter list (in reading order) in two and the box along its longer side, choosing
 // the split whose cells come out nearest the golden ratio; recurse. Reading order runs left→right, top→bottom.
@@ -1851,7 +1866,7 @@ function shelfLayout(root, K, PAGE, vigOf = () => 0) {
     const dims = node.kids.map(en => dimsOf(en, wt));
     const cw = Math.max(...dims.map(d => d.w)), ch = Math.max(...dims.map(d => d.h)), n = node.kids.length;
     const g = 0.06 * Math.min(cw, ch * 1.3), hs = node._hs || 0, opts = [];
-    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); if (c > 1 && Math.ceil(n / (c - 1)) === rows) continue;
+    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); if (c > 1 && Math.ceil(n / (c - 1)) === rows) continue; if (node.cols && c !== node.cols) continue;   // a node may fix its columns
       const gw = c * cw + (c - 1) * g, w = Math.max(gw, node.t ? Math.min(est(node.t, hs) + vw(node, hs), gw * 3) : 0), bd = node.t ? band(node, hs, w) : null, hh = bd ? bd.hh : 0, h = hh + rows * ch + (rows - 1) * g;
       opts.push({ w, h, put: (x, y, out) => { out.push({ k: 'group', node, x, y, w, h, depth, hs, hh, bd, leaf: true });
         node.kids.forEach((en, i) => { const d = dims[i]; out.push({ k: 'entry', en, x: x + (i % c) * (cw + g), y: y + hh + Math.floor(i / c) * (ch + g), w: d.w, h: d.h, wt: (en.w || 1) * wt }); }); } }); }
@@ -1893,7 +1908,9 @@ function shelfTree() {
   const tree = shelfNorm(SHELF_T, nameOf);
   // hand-written names (H, 30 Nov): the rig may rename any heading the fan-out made ("Gaining levels (2 of 2)")
   if (typeof SHELF_T.names === 'function') { const rn = (n, parent) => { if (n.e) return; if (parent && n.t) { const t = SHELF_T.names(n.t, parent.t, n, parent); if (t) n.t = t; } n.kids.forEach(k => rn(k, n)); }; rn(tree, null); }
-  tree.kids.push({ t: '', w: 1.27, kids: [{ e: 'interp', card: 'interp' }] });   // where the book is open: a card of its own
+  // where the book is open: one card per decision when the rig gives titled entries (H, 2 Dec: white space, and why), else one card
+  const IA = R.interpretations || [], titled = IA.length && typeof IA[0] === 'object';
+  tree.kids.push({ t: '', w: 1.27, kids: titled ? [{ t: 'Where this book is open, the Desk decides', cols: 5, kids: [...IA.map((_, i) => ({ e: 'interp-' + i, card: 'interp', i })), ...(R.credit ? [{ e: 'interp-credit', card: 'interp', i: 'credit' }] : [])] }] : [{ e: 'interp', card: 'interp' }] });
   const report = shelfAudit({ ...tree, kids: tree.kids.slice(0, -1) });
   // vignettes (our own art): a node may name its picture (art: 'section-…'); else a picture whose id or chapter matches its
   // heading. Each picture is shown once, on the first (highest) heading that claims it
@@ -1901,7 +1918,7 @@ function shelfTree() {
   walkT(tree, n => { const a = n !== tree && n.art && ownArt(n.art); if (a && !taken.has(a.src)) { vigs.set(n, a); taken.add(a.src); } });
   walkT(tree, n => { const a = n !== tree && !vigs.has(n) && n.t && vigArt(n.t); if (a && !taken.has(a.src)) { vigs.set(n, a); taken.add(a.src); } });
   if (report.length) console.info('shelf fan-out outside 4–12:', report);
-  const K = { slip: { w: ICW0, h: IRH0 - IGAP, tp: 19 }, stat: { w: CARDW, h: CARDH - IGAP, tp: 44 }, class: { w: CLASSW, h: CLASSH, tp: 80 }, interp: { w: 1700, h: 900, tp: 34 }, page: { w: PW, h: PH, tp: 70 } };
+  const K = { slip: { w: ICW0, h: IRH0 - IGAP, tp: 19 }, stat: { w: CARDW, h: CARDH - IGAP, tp: 44 }, class: { w: CLASSW, h: CLASSH, tp: 80 }, interp: titled ? { w: 1150, h: 900, tp: 34 } : { w: 1700, h: 900, tp: 34 }, page: { w: PW, h: PH, tp: 70 } };
   const L = shelfLayout(tree, K, PAGE_K, n => { const a = vigs.get(n); return a ? (a.w && a.h ? a.w / a.h : 16 / 9) : 0; });
   // the book region keeps its old footprint (at most 40% of the map, no wider than the room left of the launcher), so the
   // map, the party and the sessions do not move; the tree inside it is reached by zooming
@@ -1973,7 +1990,7 @@ function renderShelf(T) {
       label(e, String(n), PW - 170, 20, 200, { cls: 'pnumlbl', over: true, k: k * q.wt });
       pageFrames.push(reg('page-' + n, { el: e, title: `${BK.title} · page ${n}`, kind: 'page', box, n }));
     } else if (en.card === 'interp') {
-      e = add(cur, 'card interpcard', lx, ly, nw, nh, `<div class="fit"><h3>Where this book is open, the Desk decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`);
+      e = add(cur, 'card interpcard' + (en.i != null ? ' interp1' : ''), lx, ly, nw, nh, en.i != null ? interpOne(en.i) : `<div class="fit"><h3>Where this book is open, the Desk decides</h3>${interpList(R.interpretations)}</div>`);
       requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e));
     } else { const p = printIndex[en.e]; if (!p) continue; const card = en.card === 'stat' || en.card === 'class';
       e = add(cur, 'entry card' + (card ? ' bookcard' : '') + (en.card === 'class' ? ' classcard' : ''), lx, ly, nw, nh, slipHtml(en.tag ? { ...p, tag: en.tag } : p));
@@ -1985,7 +2002,7 @@ function renderShelf(T) {
 }
 cells.forEach(cell => {
   const cx = cell.x + CGAP / 2, cy = cell.y + CGAP / 2, cw = cell.w - CGAP, chh = cell.h - CGAP, pt = cell.i;
-  if (pt.interp) { const e = add(bk, 'card interpcard', cx, cy, cw / U0, chh / U0, `<div class="fit"><h3>Where this book is open, the Desk decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`); e.style.transformOrigin = '0 0'; e.style.transform = `scale(${U0})`; requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e)); return; }
+  if (pt.interp) { const e = add(bk, 'card interpcard', cx, cy, cw / U0, chh / U0, `<div class="fit"><h3>Where this book is open, the Desk decides</h3>${interpList(R.interpretations)}</div>`); e.style.transformOrigin = '0 0'; e.style.transform = `scale(${U0})`; requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e)); return; }
   // the block's own layout: the page-column count and index-column count that let it fill its cell at the largest scale
   let best = null; const m = pt.entries.length, ICW = pt.sw, IRH = pt.sh;
   // the index wraps into as many columns as it needs to stay no taller than the pages beside it (H, 16 Nov: a long

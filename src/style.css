@@ -219,6 +219,12 @@ img { max-width: none; }
 .pagef .ph { font-size: 200px; }
 .interpcard h3 { font-size: 40px; }
 .interpcard .t { font-size: 24px; line-height: 1.5; }
+.interpcard .t p { margin: 0 0 .9em; }
+.interp1 .fit { box-sizing: border-box; padding: 18px 8px; }
+.interp1 h3 { font-size: 64px; margin: 0 0 .55em; }
+.interp1 .rule { overflow-wrap: anywhere; font-size: 34px; line-height: 1.55; margin: 0 0 1.1em; }
+.interp1 .why { font-size: 30px; line-height: 1.55; margin: 0; font-style: italic; opacity: .85; }
+.interp1 .why b { font-style: normal; }
 
 /* launcher and empty seats */
 .launch { display: flex; }
