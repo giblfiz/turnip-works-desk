@@ -149,3 +149,7 @@ html.settled .bookcard { content-visibility: visible; }
 .clmain { flex: 1 1 auto; min-width: 0; }
 .classcard .classart { flex: none; width: 330px; height: auto; margin: -8px 0 0 0; }   /* our own art: transparent, on the card paper, no box (no negative right margin: the fit reads it as overflow) */
 .chapblk .statcard .mname { font-size: 54px; line-height: 1; }   /* the tree shelf: a card title one step under its group heading (R5) */
+/* stat cards as live shells (2026-12-02): far away a card is its header and one element painting the rest where the
+   full card has it (rigs/srd-ui.js); before its first measurement, a plain run of lines */
+.statcard .mgreek { flex: none; }
+.statcard .mgreek.est { height: 760px; background: repeating-linear-gradient(180deg, transparent 0 7px, #2b1d1430 7px 15px, transparent 15px 24px); }

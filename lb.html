@@ -3740,7 +3740,7 @@ function deskOutline(w, h, R, A, seed, inset = 0) {   // points around a rounded
 // the map or the history, are what is a piece of paper, and that's where you need the large edges … and behind that the
 // actual table, dark brown"). Every major paper gets its own chewed outline and burnt rim, scaled to its size so they read
 // zoomed all the way out, drawn once as two images sized to that paper (redrawn only if it changes size).
-var PAPER_SEL = '.sheet, .map, .bk, .chapblk, .card:not(.entry), .pockettab, .inbox', paperDone = new WeakMap(), paperQ = new Set(), paperT = 0;   // var: the tuner may call in during load
+var PAPER_SEL = '.sheet, .map, .bk, .chapblk:not(.shellmeasure), .card:not(.entry), .pockettab, .inbox', paperDone = new WeakMap(), paperQ = new Set(), paperT = 0;   // var: the tuner may call in during load
 function paperize(el) {
   if (STYLE() !== 'pulp' || !el.isConnected) return; const w = el.offsetWidth, h = el.offsetHeight; if (w < 60 || h < 60) return;
   const t = tuneGet(), dv = k => t[k] ?? DIALS.find(d => d[0] === k)[5];
