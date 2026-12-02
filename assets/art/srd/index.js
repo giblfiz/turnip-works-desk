@@ -92,12 +92,82 @@ window.OWN_ART = {
   "kind": "monster",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
  },
+ "srd-mon-basilisk": {
+  "src": "assets/art/srd/mon-basilisk.webp",
+  "w": 600,
+  "h": 331,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-bugbear-warrior": {
+  "src": "assets/art/srd/mon-bugbear-warrior.webp",
+  "w": 535,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-dire-wolf": {
+  "src": "assets/art/srd/mon-dire-wolf.webp",
+  "w": 600,
+  "h": 401,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-gelatinous-cube": {
+  "src": "assets/art/srd/mon-gelatinous-cube.webp",
+  "w": 600,
+  "h": 515,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-ghoul": {
+  "src": "assets/art/srd/mon-ghoul.webp",
+  "w": 600,
+  "h": 531,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-giant-spider": {
+  "src": "assets/art/srd/mon-giant-spider.webp",
+  "w": 600,
+  "h": 414,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-gnoll-warrior": {
+  "src": "assets/art/srd/mon-gnoll-warrior.webp",
+  "w": 507,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
  "srd-mon-goblin-warrior": {
   "src": "assets/art/srd/mon-goblin-warrior.webp",
   "w": 600,
   "h": 588,
   "kind": "monster",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-hill-giant": {
+  "src": "assets/art/srd/mon-hill-giant.webp",
+  "w": 490,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-hobgoblin-warrior": {
+  "src": "assets/art/srd/mon-hobgoblin-warrior.webp",
+  "w": 401,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-hydra": {
+  "src": "assets/art/srd/mon-hydra.webp",
+  "w": 600,
+  "h": 465,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
  },
  "srd-mon-kobold-warrior": {
   "src": "assets/art/srd/mon-kobold-warrior.webp",
@@ -106,6 +176,13 @@ window.OWN_ART = {
   "kind": "monster",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
  },
+ "srd-mon-kraken": {
+  "src": "assets/art/srd/mon-kraken.webp",
+  "w": 600,
+  "h": 403,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
  "srd-mon-lich": {
   "src": "assets/art/srd/mon-lich.webp",
   "w": 469,
@@ -113,12 +190,54 @@ window.OWN_ART = {
   "kind": "monster",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
  },
+ "srd-mon-manticore": {
+  "src": "assets/art/srd/mon-manticore.webp",
+  "w": 600,
+  "h": 412,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-medusa": {
+  "src": "assets/art/srd/mon-medusa.webp",
+  "w": 442,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-mimic": {
+  "src": "assets/art/srd/mon-mimic.webp",
+  "w": 600,
+  "h": 522,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-mummy": {
+  "src": "assets/art/srd/mon-mummy.webp",
+  "w": 374,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-ogre": {
+  "src": "assets/art/srd/mon-ogre.webp",
+  "w": 430,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
  "srd-mon-owlbear": {
   "src": "assets/art/srd/mon-owlbear.webp",
   "w": 600,
   "h": 565,
   "kind": "monster",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "srd-mon-rust-monster": {
+  "src": "assets/art/srd/mon-rust-monster.webp",
+  "w": 600,
+  "h": 285,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
  },
  "srd-mon-skeleton": {
   "src": "assets/art/srd/mon-skeleton.webp",
@@ -134,11 +253,102 @@ window.OWN_ART = {
   "kind": "monster",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
  },
+ "srd-mon-vampire": {
+  "src": "assets/art/srd/mon-vampire.webp",
+  "w": 420,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-werewolf": {
+  "src": "assets/art/srd/mon-werewolf.webp",
+  "w": 428,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-wight": {
+  "src": "assets/art/srd/mon-wight.webp",
+  "w": 449,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-wraith": {
+  "src": "assets/art/srd/mon-wraith.webp",
+  "w": 419,
+  "h": 600,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
+ "srd-mon-wyvern": {
+  "src": "assets/art/srd/mon-wyvern.webp",
+  "w": 600,
+  "h": 440,
+  "kind": "monster",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)"
+ },
  "srd-mon-zombie": {
   "src": "assets/art/srd/mon-zombie.webp",
   "w": 426,
   "h": 600,
   "kind": "monster",
   "credit": "Turnip Works Desk (own art, generated 2026-11-30)"
+ },
+ "section-bestiary": {
+  "src": "assets/art/srd/section-bestiary.webp",
+  "w": 1200,
+  "h": 667,
+  "kind": "section",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)",
+  "chapter": "Monsters"
+ },
+ "section-character-creation": {
+  "src": "assets/art/srd/section-character-creation.webp",
+  "w": 1200,
+  "h": 681,
+  "kind": "section",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)",
+  "chapter": "Character Creation"
+ },
+ "section-classes": {
+  "src": "assets/art/srd/section-classes.webp",
+  "w": 1200,
+  "h": 606,
+  "kind": "section",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)",
+  "chapter": "Classes"
+ },
+ "section-equipment": {
+  "src": "assets/art/srd/section-equipment.webp",
+  "w": 1200,
+  "h": 686,
+  "kind": "section",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)",
+  "chapter": "Equipment"
+ },
+ "section-magic-items": {
+  "src": "assets/art/srd/section-magic-items.webp",
+  "w": 1200,
+  "h": 669,
+  "kind": "section",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)",
+  "chapter": "Magic Items"
+ },
+ "section-playing-the-game": {
+  "src": "assets/art/srd/section-playing-the-game.webp",
+  "w": 1200,
+  "h": 733,
+  "kind": "section",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)",
+  "chapter": "Playing the Game"
+ },
+ "section-spells": {
+  "src": "assets/art/srd/section-spells.webp",
+  "w": 1200,
+  "h": 750,
+  "kind": "section",
+  "credit": "Turnip Works Desk (own art, generated 2026-12-02)",
+  "chapter": "Spells"
  }
 };
