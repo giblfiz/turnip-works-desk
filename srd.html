@@ -3038,7 +3038,7 @@ function bMeasureDone() {
 const LS = [];
 function liveShells(kind) { kind.busyPx = kind.busyPx || 260; LS.push(kind); return kind; }
 const lsNear = (x0, y0, w, h, vw, vh, m) => x0 < vw * (1 + m) && y0 < vh * (1 + m) && x0 + w > -vw * m && y0 + h > -vh * m;
-let lsFarT = 0, lsWaitT = 0;
+let lsFarT = 0, lsWaitT = 0; const lsPend = [];
 function lsPass() {
   const vw = W(), vh = H(), busy = busyMoving(), todo = []; let far = false, wait = false;
   for (const K of LS) for (const el of K.items()) { const b = K.box(el); if (!b) continue;
@@ -3057,10 +3057,19 @@ const settledAll = () => document.documentElement.classList.contains('settled');
 function lsFar() { lsFarT = 0; if (busyMoving() || !settledAll()) { lsFarT = setTimeout(lsFar, settledAll() ? 300 : 800); return; }
   (window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 12 }), 30)))(dl => {
     if (busyMoving()) { lsFarT = setTimeout(lsFar, 300); return; }
+    // a kind that can (freezeKind) reads its shells first, slice by slice, changing nothing, and they are all put in at
+    // the end in one go: every change in the world is a repaint of the table, so 1,600 slips one slice at a time were
+    // ~800 frames of it
     const vw = W(), vh = H(), t0 = performance.now(), budget = Math.min(20, Math.max(4, dl.timeRemaining())); let more = false;
-    for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
+    for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el._lsPend || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
       const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
-      if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, 1)) { if (performance.now() - t0 > budget) { more = true; break; } K.dehydrate(el); } }
+      if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, 1)) { if (performance.now() - t0 > budget) { more = true; break; }
+        if (K.read) { K.read(el); lsPend.push(el); } else K.dehydrate(el); } }
+    if (more && lsPend.length < 2000) { lsFarT = setTimeout(lsFar, 30); return; }
+    // put them in, those still far (a pending one that came near again is dropped)
+    for (const el of lsPend.splice(0)) { const K = el._lsKind, b = K.box(el);
+      if (b && !K.isShell(el) && !el.contains(document.activeElement) && (b.w * cam.s < K.outPx || !lsNear((b.x - cam.x) * cam.s, (b.y - cam.y) * cam.s, b.w * cam.s, b.h * cam.s, W(), H(), 1))) K.write(el);
+      el._lsPend = null; }
     if (more) lsFarT = setTimeout(lsFar, 30);
   }, { timeout: 1000 });
 }
@@ -3069,7 +3078,9 @@ function lsHydrate(e) { for (let x = e; x && x !== world; x = x.parentElement) i
 // a kind that keeps an item's contents as they are while it is far (see above)
 function freezeKind(o) {
   const K = { inPx: 90, outPx: 45, ...o, isShell: el => !!(o.root ? o.root(el) : el)?._lsHtml && (o.root ? o.root(el) : el)._lsShell === (o.root ? o.root(el) : el).firstElementChild,
-    dehydrate(el) { const r = o.root ? o.root(el) : el; if (!r) return; const html = r.innerHTML, sh = shellOf(r, o.bigAt); r._lsHtml = html; r.innerHTML = sh; r._lsShell = r.firstElementChild; },
+    read(el) { const r = o.root ? o.root(el) : el; if (r) el._lsPend = { r, html: r.innerHTML, sh: shellOf(r, o.bigAt) }; },
+    write(el) { const p = el._lsPend; if (!p) return; el._lsPend = null; if (p.r.innerHTML !== p.html) return; p.r._lsHtml = p.html; p.r.innerHTML = p.sh; p.r._lsShell = p.r.firstElementChild; },
+    dehydrate(el) { K.read(el); K.write(el); },
     hydrate(el) { const r = o.root ? o.root(el) : el; if (!r || r._lsShell !== r.firstElementChild) return; r.innerHTML = r._lsHtml; r._lsHtml = null; r._lsShell = null; o.after?.(el); } };
   const items = o.items; K.items = () => { const L = items(); for (const el of L) el._lsKind = K; return L; };
   return liveShells(K);
