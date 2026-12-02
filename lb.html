@@ -2264,7 +2264,7 @@ function fitCell(cell) {
   const W = cell.clientWidth, lists = [...f.querySelectorAll('.opts, .rows')], n = lists.reduce((t, l) => t + l.children.length, 0);
   const key = STYLE() + ':' + cell.dataset.id.split('-').pop() + ':' + n;   // fits depend on the look's fonts
   const wide = () => [...f.querySelectorAll('.opt, .row, .q, .stepper')].some(e => e.scrollWidth > e.clientWidth + 1);
-  const set = (N, z) => { lists.forEach(l => l.style.setProperty('--cols', N)); f.style.zoom = z; f.style.width = (W / z) + 'px'; f.style.minHeight = ''; };
+  const set = (N, z) => { lists.forEach(l => l.style.setProperty('--cols', N)); f.style.transformOrigin = '0 0'; f.style.transform = `scale(${z})`; f.style.width = (W / z) + 'px'; f.style.minHeight = ''; };
   const fits = () => f.getBoundingClientRect().height <= box.height * 0.985 && !wide();
   const zoomFor = (N, lo = 0.2, hi = 2.4, it = 8) => { for (let i = 0; i < it; i++) { const m = (lo + hi) / 2; set(N, m); if (fits()) lo = m; else hi = m; } return lo; };
   const finish = (N, z) => { set(N, z); f.style.minHeight = (box.height / box.width * W / z) + 'px'; f.dataset.z = z.toFixed(2); f.dataset.cols = N; cellFit.set(key, { N, z }); saveCellFit(); };
@@ -2290,6 +2290,14 @@ const isToken = src => /assets\/tokens\//.test(src || '');
 let cellIdleQ = new Set(), cellIdleT = 0;
 function cellIdle() { cellIdleT = 0; const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 12 }), 60));
   ric(dl => { if (busyMoving()) { cellIdleT = setTimeout(cellIdle, 120); return; } for (const c of cellIdleQ) { if (dl.timeRemaining() < 4) break; cellIdleQ.delete(c); if (c.isConnected) fitCell(c); } if (cellIdleQ.size) cellIdleT = setTimeout(cellIdle, 30); }, { timeout: 800 }); }
+// Every fit here sets a width and a transform (scale), not CSS zoom: a zoom change restyled the fitted block's whole
+// subtree and relaid out far beyond it (~280 forced layouts before the first paint of the fifth-edition table, ~1.5 s at
+// 1x); a width change relays out only the block. What is drawn is the same: the contents are laid out at W / z and scaled
+// by z. A sheet section's fit is also kept (per look, section, width and contents), so a later draw checks it with two
+// layouts instead of searching with eleven.
+const SECFIT_KEY = 'turnip-almanac-secfit:' + (C.id || 'ssr');
+const secFit = new Map((() => { try { return JSON.parse(localStorage.getItem(SECFIT_KEY) || '[]'); } catch { return []; } })());
+let secFitSave = 0; const saveSecFit = () => { clearTimeout(secFitSave); secFitSave = setTimeout(() => { try { localStorage.setItem(SECFIT_KEY, JSON.stringify([...secFit].slice(-400))); } catch {} }, 800); };
 function fitSections(box) {
   box.querySelectorAll('.bstep.cell').forEach(c => { const f = c.querySelector(':scope > .bfit'), n = [...(f?.querySelectorAll('.opts, .rows') || [])].reduce((t, l) => t + l.children.length, 0);
     if (cellFit.has(STYLE() + ':' + c.dataset.id.split('-').pop() + ':' + n) || state.build?.pc && c.closest(`[data-id="${state.build.pc}"]`)) fitCell(c); else { cellIdleQ.add(c); if (!cellIdleT) cellIdleT = setTimeout(cellIdle, 50); } });
@@ -2301,9 +2309,12 @@ function fitSections(box) {
     // a 'dense' section (a long spell list, say) may shrink much further: it is read by zooming in, like any detail (H, 16 Nov)
     let lo = sec.classList.contains('dense') ? 0.04 : 0.45, hi = 2.6;
     const wide = () => [...f.querySelectorAll('.acol, .sk, .ahead, .budget > div, .der > div, .list > div, .track, .asof, .roll, .grid4, .der, .budget')].some(e => e.scrollWidth > e.clientWidth + 1) || [...f.querySelectorAll('.sk .k, .ahead .an')].some(k => { const r = k.getBoundingClientRect(), p2 = k.closest('.sk, .ahead').getBoundingClientRect(); return r.right > p2.right + 0.5; });
-    for (let i = 0; i < 11; i++) { const mid = (lo + hi) / 2; f.style.zoom = mid; f.style.width = (W / mid) + 'px';
-      if (f.getBoundingClientRect().height <= sr.height * 0.98 && !wide()) lo = mid; else hi = mid; }
-    f.style.zoom = lo; f.style.width = (W / lo) + 'px'; f.dataset.z = lo.toFixed(2);
+    const set = z => { f.style.transform = `scale(${z})`; f.style.width = (W / z) + 'px'; };
+    const ok = z => { set(z); return f.getBoundingClientRect().height <= sr.height * 0.98 && !wide(); };
+    const key = [STYLE(), sec.className, W, Math.round(sec.clientHeight), f.textContent.length, f.getElementsByTagName('*').length].join('|'), c = secFit.get(key);
+    if (c && ok(c) && (c * 1.02 > hi || !ok(c * 1.02))) { set(c); f.dataset.z = c.toFixed(2); return; }
+    for (let i = 0; i < 11; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+    set(lo); f.dataset.z = lo.toFixed(2); secFit.delete(key); secFit.set(key, lo); saveSecFit();
   });
 }
 // advancement (H, 14 Nov: "how experience gets spent … comes up in every system"): the campaign's own log for a character,
@@ -2477,14 +2488,15 @@ function renderSessionCard(x, measuring) {
     if (g.who) { const add = el('button', 'btn addnote sm', '+'); add.dataset.addnote = s.n; add.dataset.who = g.who; add.title = `Add a note about ${sj.name}`; ge.appendChild(add); }
     gEl.appendChild(ge);
   });
-  if (measuring) { const f = card.querySelector('.fit'); f.style.zoom = 1; f.style.width = (SCW - 68) + 'px'; } else fitCard(card);
+  if (measuring) { const f = card.querySelector('.fit'); f.style.transform = 'none'; f.style.width = (SCW - 68) + 'px'; } else fitCard(card);
 }
 function fitCard(card) {
   const f = card.querySelector(':scope > .fit'); if (!f || !card.offsetHeight) return;
   const W = card.clientWidth - 68, Hh = card.clientHeight - 60; let lo = 0.5, hi = 2.2;
   const cr = card.getBoundingClientRect(), k = cr.height / card.offsetHeight || 1;
-  for (let i = 0; i < 10; i++) { const mid = (lo + hi) / 2; f.style.zoom = mid; f.style.width = (W / mid) + 'px'; if (f.getBoundingClientRect().height / k <= Hh) lo = mid; else hi = mid; }
-  f.style.zoom = lo; f.style.width = (W / lo) + 'px';
+  f.style.transformOrigin = '0 0';
+  for (let i = 0; i < 10; i++) { const mid = (lo + hi) / 2; f.style.transform = `scale(${mid})`; f.style.width = (W / mid) + 'px'; if (f.getBoundingClientRect().height / k <= Hh) lo = mid; else hi = mid; }
+  f.style.transform = `scale(${lo})`; f.style.width = (W / lo) + 'px';
 }
 let sessionEls = [], ghostS = null, sy = SY;
 function layoutSessions() {
