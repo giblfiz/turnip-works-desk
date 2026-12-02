@@ -3,10 +3,19 @@
   python3 tests/perf.py <url> <outdir> [--throttle 4,6] [--copy books/srd-5.2.1.pdf] [--only drag-overview,...]
 
 Chromium on the real GPU (ANGLE/EGL), CPU throttled through CDP (4x and 6x approximate a mid PC), 1920x1080.
-Scenarios: first load; a 3-second drag-pan at overview zoom, at mid zoom over the bestiary, at close zoom over a
-character sheet; a wheel zoom in and out. For each: frame intervals from requestAnimationFrame (p50/p95/max), long
-tasks (PerformanceObserver), and a Chromium trace summed by event name on the renderer main thread and raster threads.
-Writes <outdir>/perf-<throttle>.json and prints a table.
+Scenarios (names for --only):
+  load           cold first load (fresh context, median of --loads): FCP, load event, time to settled (the main thread
+                 quiet for 5 s with no long task, and html.settled), long tasks until then, DOM nodes once settled
+  early          a 3-second drag at the opening view starting 0.8 s after the load event, with no wait for settle
+                 (what a visitor who grabs the canvas at once feels; 2026-12-02 audit)
+  drag-overview, drag-bestiary, drag-sheet
+                 3-second drag-pans once settled: overview, mid zoom over the bestiary, close over a character sheet
+  wheel          a wheel zoom in and out over the bestiary, settled
+  note           a 3-second drag of a sticky note made at overview zoom (by its grip), settled
+  dom            DOM nodes by kind and compositor layers (CDP LayerTree) at overview and over the bestiary, settled
+For each gesture: frame intervals from requestAnimationFrame (p50/p95/max), long tasks (PerformanceObserver), and a
+Chromium trace summed by event name on the renderer main thread and raster threads.
+Writes <outdir>/perf.json and prints a table.  (2026-11-30; early/note/dom/settled added 2026-12-02, perf-2)
 """
 import json, math, statistics, sys, time, argparse
 from playwright.sync_api import sync_playwright
@@ -64,6 +73,30 @@ def settle(p, ms=2500):
     p.wait_for_timeout(ms)
     # wait until the main thread is quiet: two consecutive idle callbacks with >40 ms to spare
     p.evaluate("""() => new Promise(res => { let n = 0, t0 = performance.now(); const f = d => { if (d.timeRemaining() > 40) n++; else n = 0; if (n >= 3 || performance.now() - t0 > 15000) res(); else requestIdleCallback(f, { timeout: 500 }); }; requestIdleCallback(f, { timeout: 500 }); })""")
+
+def time_to_settled(p, cap=120000, quiet=5000):
+    """ms from navigation start until the main thread has had no long task for `quiet` ms and html.settled is set;
+    returns the end of the last long task before that quiet window (or when settled was set, if later)."""
+    return p.evaluate("""([cap, quiet]) => new Promise(res => { const t0 = performance.now();
+      const f = () => { const now = performance.now(), lt = window.__lt, last = lt.length ? lt[lt.length - 1][0] + lt[lt.length - 1][1] : 0;
+        const ok = document.documentElement.classList.contains('settled');
+        if (ok && window.__settledAt == null) window.__settledAt = now;
+        if ((ok && now - last > quiet) || now > cap) res(Math.round(Math.max(last, window.__settledAt || 0)));
+        else setTimeout(f, 250); }; f(); })""", [cap, quiet])
+
+DOMKINDS = """() => { const c = s => { let n = 0; document.querySelectorAll(s).forEach(e => n += 1 + e.getElementsByTagName('*').length); return n; };
+  return { total: document.getElementsByTagName('*').length, statcards: c('.statcard'), slips: c('.entry:not(.bookcard)'), pages: c('.pagef'),
+    regions: document.querySelectorAll('.region').length, rt: document.querySelectorAll('.rt').length, sheets: c('.sheet'), builders: c('.builder'),
+    classcards: c('.classcard') }; }"""
+
+def layer_count(ctx, p):
+    cdp = ctx.new_cdp_session(p); got = {}
+    cdp.on('LayerTree.layerTreeDidChange', lambda e: got.__setitem__('layers', e.get('layers')))
+    cdp.send('LayerTree.enable'); p.evaluate('almanac.setView([almanac.cam.x + 0.01, almanac.cam.y, innerWidth / almanac.cam.s])'); p.wait_for_timeout(1500)
+    ls = got.get('layers') or []
+    cdp.send('LayerTree.disable'); cdp.detach()
+    draws = [l for l in ls if l.get('drawsContent')]
+    return {'layers': len(ls), 'drawing': len(draws)}
 
 def run_gesture(b, p, outdir, name, gesture):
     lt0 = p.evaluate('window.__lt.length')
@@ -128,15 +161,24 @@ def main():
                     ctx = b.new_context(viewport={'width': 1920, 'height': 1080}); p = ctx.new_page(); p.add_init_script(INIT)
                     cdp = ctx.new_cdp_session(p); cdp.send('Emulation.setCPUThrottlingRate', {'rate': thr})
                     t0 = time.time(); p.goto(url, wait_until='load'); tl = time.time() - t0
-                    settle(p, 500); ts = time.time() - t0
+                    m0 = time_to_settled(p)
                     m = p.evaluate("""() => { const n = performance.getEntriesByType('navigation')[0], fcp = performance.getEntriesByName('first-contentful-paint')[0];
-                      return { fcp: fcp && Math.round(fcp.startTime), load: Math.round(n.loadEventEnd), lt: window.__lt.length, ltms: Math.round(window.__lt.reduce((s, x) => s + x[1], 0)), longest: Math.round(Math.max(0, ...window.__lt.map(x => x[1]))), nodes: document.getElementsByTagName('*').length }; }""")
-                    m['settled'] = round(ts * 1000); loads.append(m); ctx.close()
+                      const lt = window.__lt; return { fcp: fcp && Math.round(fcp.startTime), load: Math.round(n.loadEventEnd), lt: window.__lt.length, ltms: Math.round(window.__lt.reduce((s, x) => s + x[1], 0)), longest: Math.round(Math.max(0, ...window.__lt.map(x => x[1]))), nodes: document.getElementsByTagName('*').length }; }""")
+                    m['settled'] = m0; m['nodes'] = p.evaluate('document.getElementsByTagName("*").length'); loads.append(m); ctx.close()
                 R['load'] = {k: statistics.median([l[k] or 0 for l in loads]) for k in loads[0]}
                 print(f'{thr}x load', R['load'], flush=True)
+            if not only or 'early' in only:
+                ctx = b.new_context(viewport={'width': 1920, 'height': 1080}); p = ctx.new_page(); p.add_init_script(INIT)
+                cdp = ctx.new_cdp_session(p); cdp.send('Emulation.setCPUThrottlingRate', {'rate': thr})
+                p.goto(url, wait_until='load'); p.wait_for_timeout(800)
+                pt = free_point(p, (0.5, 0.5))
+                R['early'] = run_gesture(b, p, a.outdir, f'early-{thr}x', drag(p, pt))
+                print(f'{thr}x early', {k: R['early'][k] for k in ("frames", "p50", "p95", "max", "over20", "longtasks", "longtask_ms", "longest")}, flush=True)
+                print('   ', R['early']['trace'], flush=True)
+                ctx.close()
             ctx = b.new_context(viewport={'width': 1920, 'height': 1080}); p = ctx.new_page(); p.add_init_script(INIT)
             errs = []; p.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); p.on('pageerror', lambda e: errs.append(str(e)))
-            p.goto(url, wait_until='load'); settle(p, 3000)
+            p.goto(url, wait_until='load'); time_to_settled(p, quiet=3000); settle(p, 500)
             if a.copy:
                 p.set_input_files('[data-opencopy]', a.copy); p.wait_for_function('almanac.pdfState().ok', timeout=60000)
                 p.evaluate("almanac.flyTo(almanac.nodes['part-204'] ? 'part-204' : 'sec-bestiary')"); p.wait_for_timeout(4000); settle(p, 6000)
@@ -162,6 +204,33 @@ def main():
                 R['wheel'] = run_gesture(b, p, a.outdir, f'wheel-{thr}x', wheel(p, (960, 540)))
                 print(f'{thr}x wheel', {k: R['wheel'][k] for k in ("frames", "p50", "p95", "max", "over20", "longtasks", "longtask_ms", "longest")}, flush=True)
                 print('   ', R['wheel']['trace'], flush=True)
+            if not only or 'note' in only:
+                p.evaluate(views['overview']); settle(p, 1500)
+                # an empty spot of canvas (nothing with an id under it), double-clicked: a note at this zoom
+                spot = p.evaluate("""() => { for (let y = 0.3; y < 0.95; y += 0.05) for (let x = 0.25; x < 0.95; x += 0.03) { const t = document.elementFromPoint(innerWidth * x, innerHeight * y);
+                  if (t && (t.id === 'vp' || t.id === 'world')) return [innerWidth * x, innerHeight * y]; } return null; }""")
+                if not spot: print('note: no empty spot', flush=True)
+                if spot:
+                    p.mouse.dblclick(*spot); p.wait_for_timeout(600); p.keyboard.press('Escape'); p.evaluate('document.activeElement && document.activeElement.blur()'); settle(p, 1500)
+                    g = p.evaluate("""() => { const e = [...document.querySelectorAll('.loose .grip')].at(-1); if (!e) return null; const r = e.getBoundingClientRect();
+                      for (let f = 0.002; f < 1; f += 0.002) { const x = r.x + r.width * f, y = r.y + r.height / 2, t = document.elementFromPoint(x, y); if (t && t.closest('.grip') === e && !t.closest('button')) return [x, y]; } return null; }""")
+                    if not g: print('note: no grip point', flush=True)
+                    if g:
+                        pos = "(() => { const e = [...document.querySelectorAll('.loose')].at(-1).getBoundingClientRect(); return [Math.round(e.x), Math.round(e.y)]; })()"
+                        p0 = p.evaluate(pos)
+                        p.evaluate("(() => { const e = [...document.querySelectorAll('.loose')].at(-1); window.__nx = [1e9, -1e9]; const t0 = performance.now(); const f = () => { const x = e.getBoundingClientRect().x; __nx[0] = Math.min(__nx[0], x); __nx[1] = Math.max(__nx[1], x); if (performance.now() - t0 < 4000) requestAnimationFrame(f); }; requestAnimationFrame(f); })()")
+                        def gn():
+                            n = drag(p, g, radius=200)(); return n
+                        R['note'] = run_gesture(b, p, a.outdir, f'note-{thr}x', gn)
+                        R['note']['moved'] = p.evaluate('__nx.map(Math.round)')
+                        print(f'{thr}x note', {k: R['note'][k] for k in ("frames", "p50", "p95", "max", "over20", "longtasks", "longtask_ms", "longest", "moved")}, flush=True)
+                        print('   ', R['note']['trace'], flush=True)
+                    p.evaluate("() => { const e = [...document.querySelectorAll('.loose')].at(-1); e && e.querySelector('.ndel').click(); }")
+            if not only or 'dom' in only:
+                R['dom'] = p.evaluate(DOMKINDS)
+                p.evaluate(views['overview']); settle(p, 1500); R['dom']['layers_overview'] = layer_count(ctx, p)
+                p.evaluate(views['bestiary']); settle(p, 1500); R['dom']['layers_bestiary'] = layer_count(ctx, p)
+                print(f'{thr}x dom', R['dom'], flush=True)
             R['errors'] = errs[:10]
             ctx.close()
         b.close()
