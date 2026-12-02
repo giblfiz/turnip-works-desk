@@ -120,6 +120,9 @@
    so cards and chapter blocks are ordinary content from the start: switching them on at "settled" was itself a ~4 s
    layout-and-paint task at 4x CPU in the first minute, which stalled touch gestures */
 .bookcard { contain: strict; }
+/* the book's chapter blocks skip layout and paint while the table is built (so the first paint comes sooner), and are
+   switched to ordinary content one at a time in quiet moments afterwards (app.js, settleNow) */
+.chapblk { content-visibility: auto; }
 .statcard:not(.drawn) { padding: 30px; }
 .statcard:not(.drawn) h3 { font-size: 46px; }
 .statcard:not(.drawn) .t { font-size: 24px; }

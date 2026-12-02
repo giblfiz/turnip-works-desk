@@ -598,7 +598,7 @@ function fitStat(card) { for (const _ of fitStatSteps(card)); }
 // size is a few specks). When a card grows to ~90 px on screen it is drawn in full (hydrated) at the same fit, so
 // nothing moves or pops; when it is far again (under ~45 px, or well off screen) it goes back to its shell in a quiet
 // moment. Anything aimed at a card (flyTo, the quickbar's "monster goblin", "add 3 goblin") draws it in full first.
-const SHELL_IN = 90, SHELL_OUT = 45;             // on-screen card width, px
+const SHELL_IN = 90, SHELL_OUT = 45, SHELL_BUSY = 260;   // on-screen card width, px (SHELL_BUSY: drawn even under a gesture)
 const statGeo = {}; let statTpl = null;   // statTpl: the first card measured, a stand-in for cards not measured yet                               // pid → { z, hh, gh, bg }: where the shell paints (memory only)
 let measBox = null;
 function measurer(card, slot = 0) {   // slot 0: a card measured at once; slot 1: the one being measured in quiet moments
@@ -623,9 +623,12 @@ function measureStat(card) {
   const c = measurer(card); c.innerHTML = statCardHtml(m); fitStat(c); return readStat(card, c);
 }
 function readStat(card, c) {
-  const f = c.firstElementChild, fr = f.getBoundingClientRect(), z = fr.width / f.offsetWidth || 1, head = f.querySelector('.mhead');
-  const hh = head.offsetHeight, top = fr.top + (hh + 8) * z, L = [], B = [], R = [];   // lines, keys, rules and fills
-  const at = r => [(r.left - fr.left) / z, (r.top - top) / z, r.width / z, r.height / z].map(v => Math.round(v * 10) / 10);
+  // read unscaled (the fit's transform comes off in the same task it went on, so the measuring box never changes a
+  // transform between frames: a changed transform anywhere sends the next frame through a layerization of the table)
+  const f = c.firstElementChild, fz = statFit[c.dataset.pid], z = (Array.isArray(fz) ? fz[0] : fz) || 1; f.style.transform = 'none';
+  const fr = f.getBoundingClientRect(), head = f.querySelector('.mhead');
+  const hh = head.offsetHeight, top = fr.top + hh + 8, L = [], B = [], R = [];   // lines, keys, rules and fills
+  const at = r => [r.left - fr.left, r.top - top, r.width, r.height].map(v => Math.round(v * 10) / 10);
   const walk = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
   for (let t; (t = walk.nextNode());) { const el = t.parentElement; if (!t.data.trim() || head.contains(el)) continue;
     const cs = getComputedStyle(el), col = rgbOf(cs.color); if (!col) continue; const fs = parseFloat(cs.fontSize);
@@ -670,8 +673,8 @@ function renderStat(card, now) {
 function tplSwap() { setTimeout(() => { for (const c of stats) if (c._shell && !statGeo[c.dataset.pid]) shellStat(c); }, 0); }
 const hydrate = card => { if (card && card._shell) renderStat(card); };
 // warming: in quiet moments the cards nearest the view are measured, a few layouts at a time (slices of ~6 ms, so none
-// is a long task and a gesture is never kept waiting), and their shells redrawn from what was read, a batch at a time
-let warm = null, warmT = 0; const shellRedo = new Set();
+// is a long task and a gesture is never kept waiting)
+let warm = null, warmT = 0;
 const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 50));
 function nearestRaw() { const cx = cam.x + W() / cam.s / 2, cy = cam.y + H() / cam.s / 2; let best = null, bd = Infinity;
   for (const c of stats) { if (statGeo[c.dataset.pid] !== undefined) continue; const b = nodes['idx-' + c.dataset.pid]?.box; if (!b) continue;
@@ -686,27 +689,33 @@ function statWarm() {
     if (!warm.it.next().done) continue;
     const w = warm; warm = null;
     if (statGeo[w.card.dataset.pid]) { w.mc.innerHTML = ''; w.mc.className = ''; delete w.mc.dataset.pid; continue; }   // measured meanwhile, at once
-    readStat(w.card, w.mc); if (w.card._shell) { if (w.d < 1.5) shellStat(w.card); else shellRedo.add(w.card); }
+    // a shell big enough to tell is redrawn from its real shapes now; a smaller one keeps the typical card's until it
+    // comes near (statPass redraws it then): redrawing hundreds of 5-px cards at overview was a repaint of the whole
+    // table each, ~100 ms apiece at 4x CPU
+    readStat(w.card, w.mc); if (w.card._shell) { const b = nodes['idx-' + w.card.dataset.pid]?.box; if (b && b.w * cam.s >= 20 && w.d < 1.5) shellStat(w.card); }
   }
   const more = !!warm || stats.some(c => statGeo[c.dataset.pid] === undefined);
-  if (shellRedo.size && (shellRedo.size >= 24 || !more)) { for (const c of shellRedo) if (c._shell) shellStat(c); shellRedo.clear(); }
-  if (more || shellRedo.size) warmT = setTimeout(() => ric(statWarm, { timeout: 1000 }), 30);
+  if (more) warmT = setTimeout(() => ric(statWarm, { timeout: 1000 }), 30);
 }
 // every frame the view moved (the engine's pagesPass): hydrate cards that are near and big enough; in a quiet moment,
 // put far or small ones back to shells
-let shellT = 0;
+let shellT = 0, shellW = 0;
 function statPass() {
-  const vw = W(), vh = H(), mx = vw * 0.5, my = vh * 0.5, busy = busyMoving(), todo = []; let far = 0;
+  const vw = W(), vh = H(), mx = vw * 0.5, my = vh * 0.5, busy = busyMoving(), todo = []; let far = 0, wait = false;
   for (const c of stats) { const b = nodes['idx-' + c.dataset.pid]?.box; if (!b) continue;
     const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
     const near = x0 < vw + mx && y0 < vh + my && x0 + w > -mx && y0 + h > -my;
     // near and big enough: draw in full; near, smaller, and still drawn from an estimate: measure it and redraw the shell
-    if (c._shell) { if (near && (w >= SHELL_IN || (!c._g && w >= 6))) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), c, w >= SHELL_IN]); }
+    // (under a gesture only a card past reading size is drawn, and nothing is measured: any change in the world then costs
+    // a repaint of the table in that frame; the rest waits for the canvas to rest. Below ~20 px the quiet-moment warm-up
+    // measures: here that would be a full measure per frame for every card at overview)
+    if (c._shell) { if (near && (w >= (busy ? SHELL_BUSY : SHELL_IN) || (!busy && !c._g && w >= 20))) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), c, w >= SHELL_IN]); else if (busy && near && (w >= SHELL_IN || (!c._g && w >= 20))) wait = true; }
     else if (c._drawn && (w < SHELL_OUT || !(x0 < vw + vw && y0 < vh + vh && x0 + w > -vw && y0 + h > -vh))) far++; }
   if (todo.length) { todo.sort((a, b) => a[0] - b[0]); const t0 = performance.now(), budget = busy ? 6 : 14;
     for (const [, c, full] of todo) { if (performance.now() - t0 > budget) { dirty = true; break; }
       if (full) renderStat(c); else { if (!statGeo[c.dataset.pid]) measureStat(c); shellStat(c); } } }
   if (far && !shellT) shellT = setTimeout(shellFar, 400);
+  if (wait && !shellW) shellW = setTimeout(() => { shellW = 0; dirty = true; }, 260);   // come back when the canvas rests
 }
 function shellFar() { shellT = 0; if (busyMoving()) { shellT = setTimeout(shellFar, 300); return; }
   const vw = W(), vh = H(); let n = 0;

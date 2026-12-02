@@ -4,7 +4,7 @@
 
 Chromium on the real GPU (ANGLE/EGL), CPU throttled through CDP (4x and 6x approximate a mid PC), 1920x1080.
 Scenarios (names for --only):
-  load           cold first load (fresh context, median of --loads): FCP, load event, time to settled (the main thread
+  load           cold first load (fresh context, median of --loads): FCP, LCP (the table's first big paint), load event, time to settled (the main thread
                  quiet for 5 s with no long task, and html.settled), long tasks until then, DOM nodes once settled
   early          a 3-second drag at the opening view starting 0.8 s after the load event, with no wait for settle
                  (what a visitor who grabs the canvas at once feels; 2026-12-02 audit)
@@ -25,6 +25,7 @@ CATS = 'devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-defa
 
 INIT = """
 window.__lt = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}
+window.__lcp = 0; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
 window.__rec = null;
 window.__startRec = () => { const r = window.__rec = { t: [], on: true }; const f = now => { if (!r.on) return; r.t.push(now); requestAnimationFrame(f); }; requestAnimationFrame(f); };
 window.__stopRec = () => { const r = window.__rec; r.on = false; return r.t; };
@@ -166,7 +167,7 @@ def main():
                     t0 = time.time(); p.goto(url, wait_until='load', timeout=240000); tl = time.time() - t0
                     m0 = time_to_settled(p)
                     m = p.evaluate("""() => { const n = performance.getEntriesByType('navigation')[0], fcp = performance.getEntriesByName('first-contentful-paint')[0];
-                      const lt = window.__lt; return { fcp: fcp && Math.round(fcp.startTime), load: Math.round(n.loadEventEnd), lt: window.__lt.length, ltms: Math.round(window.__lt.reduce((s, x) => s + x[1], 0)), longest: Math.round(Math.max(0, ...window.__lt.map(x => x[1]))), nodes: document.getElementsByTagName('*').length }; }""")
+                      const lt = window.__lt; return { fcp: fcp && Math.round(fcp.startTime), lcp: Math.round(window.__lcp), load: Math.round(n.loadEventEnd), lt: window.__lt.length, ltms: Math.round(window.__lt.reduce((s, x) => s + x[1], 0)), longest: Math.round(Math.max(0, ...window.__lt.map(x => x[1]))), nodes: document.getElementsByTagName('*').length }; }""")
                     m['settled'] = m0; m['nodes'] = p.evaluate('document.getElementsByTagName("*").length'); loads.append(m); ctx.close()
                 R['load'] = {k: statistics.median([l[k] or 0 for l in loads]) for k in loads[0]}
                 print(f'{thr}x load', R['load'], flush=True)

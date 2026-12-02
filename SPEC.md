@@ -10,7 +10,10 @@ rejected designs. The implementation is replaceable; these contracts are not.
 **Orientation**
 - E1 **Zoom never changes *what* is shown.** Everything is always drawn at its true scale. Big headline labels sit
   over regions and fade only once they would cover the detail beneath them (over-content labels reach 0;
-  labels in open space keep 5%). Resolution may sharpen (pdf pages), content may not appear or vanish.
+  labels in open space keep 5%). Resolution may sharpen (pdf pages), content may not appear or vanish. Far away a heavy thing may be
+  a live shell (H, 2 Dec: stat cards, builders; page regions, which draw nothing until hovered, are attached near reading size):
+  its own box, its real header, the rest painted where the full thing has it; it is drawn in full before it is readable
+  (~90 px for a stat card), at the same fit, so nothing moves or pops. No pre-rendered pictures or tiles.
 - E2 **Tight cluster, about the golden ratio, at every scale**: the whole canvas, each sheet (2100 × 1300),
   each sub-block (the builder's step block). Neither an endless vertical string nor an endless horizontal one.
 - E3 **The map is the anchor.** It is huge; the party sits on its right edge and fits that edge exactly.
@@ -127,8 +130,10 @@ summons, notes, snotes (session notes), smeta, npcx/threadx, pockets, sessx/prep
 - `tests/scan_layout.py [url]` — E6/E7 (run on `index.html` and `brp.html`): no section overflow, no cut or abbreviated label, no roll button outside its
   column, in Chromium and Firefox.
 - `tests/builds.js` — the four 11-06 sample builds cost 99/100/100/100 under 2.1.
-- `tests/perf.py <url> <outdir> [--throttle 4,6]` — frame times (Chromium on the GPU, CPU throttled): first load, 3-second drags at
-  overview, mid zoom over the bestiary and close over a sheet, a wheel zoom. Target: drag p95 under ~20 ms at 4x.
+- `tests/perf.py <url> <outdir> [--throttle 4,6] [--only …]` — frame times (Chromium on the GPU, CPU throttled): cold load (FCP, load,
+  time to settled: no long task for 5 s), an early drag 0.8 s after load (no wait for settle), 3-second drags at overview, mid zoom over
+  the bestiary and close over a sheet, a wheel zoom, a sticky-note drag, DOM nodes by kind and compositor layers. Target: drag p95
+  under ~20 ms at 4x. On a busy host run it under `nice -n -10` (2026-12-02: a ~600% video render shared hearth).
 - `tests/phone.py [url]` — E13a on an emulated iPhone with raw touch events (pan from a button, tap, pinch + handoff,
   flick, double-tap, long-press note, page never zooms).
 - Perceptual: Gemini blind reads (agy-run, isolated folder). Useful for "does this read as X"; ~half its defect
