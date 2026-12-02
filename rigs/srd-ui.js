@@ -700,41 +700,17 @@ function statWarm() {
   const more = !!warm || stats.some(c => statGeo[c.dataset.pid] === undefined);
   if (more) warmT = setTimeout(() => ric(statWarm, { timeout: 1000 }), 30);
 }
-// every frame the view moved (the engine's pagesPass): hydrate cards that are near and big enough; in a quiet moment,
-// put far or small ones back to shells
-let shellT = 0, shellW = 0;
-function statPass() {
-  const vw = W(), vh = H(), mx = vw * 0.5, my = vh * 0.5, busy = busyMoving(), todo = []; let far = 0, wait = false;
-  for (const c of stats) { const b = nodes['idx-' + c.dataset.pid]?.box; if (!b) continue;
-    const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
-    const near = x0 < vw + mx && y0 < vh + my && x0 + w > -mx && y0 + h > -my;
-    // near and big enough: draw in full; near, smaller, and still drawn from an estimate: measure it and redraw the shell
-    // (under a gesture only a card past reading size is drawn, and nothing is measured: any change in the world then costs
-    // a repaint of the table in that frame; the rest waits for the canvas to rest. Below ~20 px the quiet-moment warm-up
-    // measures: here that would be a full measure per frame for every card at overview)
-    if (c._shell) { if (near && (w >= (busy ? SHELL_BUSY : SHELL_IN) || (!busy && !c._g && w >= 20))) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), c, w >= SHELL_IN]); else if (busy && near && (w >= SHELL_IN || (!c._g && w >= 20))) wait = true; }
-    else if (c._drawn && (w < SHELL_OUT || !(x0 < vw + vw && y0 < vh + vh && x0 + w > -vw && y0 + h > -vh))) far++; }
-  if (todo.length) { todo.sort((a, b) => a[0] - b[0]); const t0 = performance.now(), budget = busy ? 6 : 14;
-    for (const [, c, full] of todo) { if (performance.now() - t0 > budget) { dirty = true; break; }
-      if (full) renderStat(c); else { if (!statGeo[c.dataset.pid]) measureStat(c); shellStat(c); } } }
-  if (far && !shellT) shellT = setTimeout(shellFar, 400);
-  if (wait && !shellW) shellW = setTimeout(() => { shellW = 0; dirty = true; }, 260);   // come back when the canvas rests
-}
-function shellFar() { shellT = 0; if (busyMoving()) { shellT = setTimeout(shellFar, 300); return; }
-  const vw = W(), vh = H(); let n = 0;
-  for (const c of stats) { if (!c._drawn || c.contains(document.activeElement)) continue; const b = nodes['idx-' + c.dataset.pid]?.box; if (!b) continue;
-    const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
-    if (w < SHELL_OUT || !(x0 < vw + vw && y0 < vh + vh && x0 + w > -vw && y0 + h > -vh)) { shellStat(c); if (++n >= 40) { shellT = setTimeout(shellFar, 200); break; } } }
-}
-{ const p0 = pagesPass; pagesPass = function () { p0(); statPass(); }; }
+// stat cards are one kind of the engine's live shells (src/app.js, liveShells): drawn in full near ~90 px, shells again
+// under ~45 px; while still a shell, a card in view is measured from ~20 px (prep) so its shell shows its own shapes
+const STAT_KIND = { name: 'stat card', inPx: SHELL_IN, outPx: SHELL_OUT, busyPx: SHELL_BUSY, prepPx: 20, items: () => stats,
+  box: c => nodes['idx-' + c.dataset.pid]?.box, isShell: c => !!c._shell, hydrate: c => renderStat(c), dehydrate: c => shellStat(c),
+  ready: c => !!c._g, prep: c => { if (!statGeo[c.dataset.pid]) measureStat(c); shellStat(c); } };
 const statCards = () => [...document.querySelectorAll('.bookcard[data-pid^="srd-mon-"]')];
 let stats = [];
-// anything aimed at a card draws it in full first (a flight, a thread, the quickbar)
-{ const f0 = flyTo; flyTo = function (id) { const n = nodes[id]; if (n?.el?._shell) hydrate(n.el); return f0(id); }; }
 // the rig's code runs before the rest of the app is set up; the cards become shells once it is
 Promise.resolve().then(() => {
   STATFIT_KEY = 'turnip-almanac-statfit4:' + STYLE(); try { statFit = JSON.parse(localStorage.getItem(STATFIT_KEY) || '{}'); } catch {}
-  stats = statCards(); stats.forEach(c => { c.classList.add('statcard'); shellStat(c); });
+  stats = statCards(); stats.forEach(c => { c.classList.add('statcard'); c._lsKind = STAT_KIND; shellStat(c); }); liveShells(STAT_KIND);
   // measured shapes are good once the fonts are in (until then a card in view is measured again), and only for one look
   const forget = () => { for (const p in statGeo) delete statGeo[p]; warm = null; stats.forEach(c => { c._g = false; if (c._drawn) renderStat(c, true); }); dirty = true;
     clearTimeout(warmT); warmT = setTimeout(() => ric(statWarm, { timeout: 1000 }), 1000); };
@@ -781,7 +757,7 @@ Promise.resolve().then(() => {
   document.fonts?.ready.then(() => { const step = () => { if (busyMoving()) { setTimeout(step, 120); return; } const c = todo.shift(); if (!c) { try { localStorage.setItem(key, JSON.stringify(saved)); } catch {} return; }
     saved[fk(c)] = fitClass(c); idle(step, { timeout: 2000 }); }; idle(step, { timeout: 2000 }); });
 });
-const setClass = (card, z) => { const f = card.firstElementChild; if (!f) return; f.style.width = ((CLASSW - 68) / z) + 'px'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${z})`; };
+const setClass = (card, z) => { const f = card.firstElementChild; if (!f) return; card._fit = true; f.style.width = ((CLASSW - 68) / z) + 'px'; f.style.transformOrigin = '0 0'; f.style.transform = `scale(${z})`; };
 function fitClass(card) {
   const f = card.firstElementChild; if (!f || !card.offsetHeight) return 0.5; const W = CLASSW - 68, H = CLASSH - 60;
   const ok = z => { f.style.width = (W / z) + 'px'; return f.offsetHeight * z <= H && f.scrollWidth <= f.clientWidth + 1; };

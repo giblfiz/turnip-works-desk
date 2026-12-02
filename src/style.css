@@ -853,3 +853,8 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
    its contents make; before they are measured, a plain run of lines */
 .bstep.cell > .bfit.bshell { position: absolute; inset: 0; padding: 0; }
 .bstep.cell > .bfit.bshell.est { background: repeating-linear-gradient(180deg, transparent 0 46px, #2b1d1422 46px 62px, transparent 62px 84px) 0 0 / 100% 100% content-box; padding: 40px 34px; box-sizing: border-box; }
+/* live shells (app.js, liveShells): an item far away is its own box, one element painting its contents' shapes, and its
+   pictures at their places */
+.lshell { position: absolute !important; inset: 0 !important; margin: 0 !important; pointer-events: none; }
+.lsimg { position: absolute; pointer-events: none; }
+.lstext { position: absolute; margin: 0; pointer-events: none; transform-origin: 0 0; overflow: visible; display: block; }

@@ -880,6 +880,11 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
    its contents make; before they are measured, a plain run of lines */
 .bstep.cell > .bfit.bshell { position: absolute; inset: 0; padding: 0; }
 .bstep.cell > .bfit.bshell.est { background: repeating-linear-gradient(180deg, transparent 0 46px, #2b1d1422 46px 62px, transparent 62px 84px) 0 0 / 100% 100% content-box; padding: 40px 34px; box-sizing: border-box; }
+/* live shells (app.js, liveShells): an item far away is its own box, one element painting its contents' shapes, and its
+   pictures at their places */
+.lshell { position: absolute !important; inset: 0 !important; margin: 0 !important; pointer-events: none; }
+.lsimg { position: absolute; pointer-events: none; }
+.lstext { position: absolute; margin: 0; pointer-events: none; transform-origin: 0 0; overflow: visible; display: block; }
 /* ---- Theme: fantasy (H, 29 Nov: "looks per game genre … make it look like it belongs to a classic fantasy sourcebook").
    A table declares its genre (src/scripts-<sys>.html: <!-- genre: fantasy -->); the head script then sets
    <html data-style="fantasy" data-variant="leather|parchment|candle">. All three variants share the sourcebook print:
@@ -2305,15 +2310,17 @@ function builderMount(pc, on = true) {
   renderSheet(pc);
 }
 // the painted shapes inside an element, in its own (unscaled) units: what a shell draws instead of its contents
-function greekOf(root) {
+// whether an element is drawn at all (a hint at opacity 0, a hidden part)
+function unseen(e, root) { for (let x = e; x && x !== root; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.opacity === '0' || cs.visibility === 'hidden' || cs.display === 'none') return true; } return false; }
+function greekOf(root, skip = null) {
   const R = root.getBoundingClientRect(), k = R.width / (root.offsetWidth || 1) || 1, L = [], B = [], F = [], ox = root.clientLeft, oy = root.clientTop;
   const at = r => [(r.left - R.left) / k - ox, (r.top - R.top) / k - oy, r.width / k, r.height / k].map(v => Math.round(v * 10) / 10);
   const rgb = s => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return v.length >= 3 && (v[3] ?? 1) > 0.05 ? v : null; };
   const css = (v, a = 1) => `rgba(${v[0]},${v[1]},${v[2]},${+((v[3] ?? 1) * a).toFixed(2)})`;
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let t; (t = walk.nextNode());) { const e = t.parentElement; if (!t.data.trim()) continue; const cs = getComputedStyle(e), c = rgb(cs.color); if (!c) continue;
+  for (let t; (t = walk.nextNode());) { const e = t.parentElement; if (!t.data.trim() || skip?.some(x => x.contains(e)) || unseen(e, root)) continue; const cs = getComputedStyle(e), c = rgb(cs.color); if (!c) continue;
     const fs = parseFloat(cs.fontSize), rg = document.createRange(); rg.selectNodeContents(t);
-    for (const r of rg.getClientRects()) { if (r.width < 0.5) continue; const [x, y, w, h] = at(r), lh = fs * (fs >= 20 ? 0.62 : 0.5), last = L[L.length - 1], bar = { x, y: y + h * 0.5 - lh * 0.45, w, h: lh, c: css(c, e.closest('button, .opt') ? 0.4 : fs >= 20 ? 0.9 : 0.55) };
+    for (const r of rg.getClientRects()) { if (r.width < 0.5) continue; const [x, y, w, h] = at(r), lh = fs * (fs >= 20 ? 0.5 : 0.42), last = L[L.length - 1], bar = { x, y: y + h * 0.5 - lh * 0.45, w, h: lh, c: css(c, e.closest('button, .opt') ? 0.35 : fs >= 20 ? 0.6 : 0.42) };
       if (last && last.c === bar.c && Math.abs(last.y - bar.y) < 1 && bar.x - (last.x + last.w) < fs * 0.7 && bar.x >= last.x) last.w = bar.x + bar.w - last.x; else L.push(bar); } }
   root.querySelectorAll('*').forEach(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return; const cs = getComputedStyle(e), [x, y, w, h] = at(r);
     const stops = cs.backgroundImage.includes('gradient') && !/px$/.test(cs.backgroundSize) ? [...cs.backgroundImage.matchAll(/rgba?\(([^)]+)\)/g)].map(m => m[1].split(/[ ,/]+/).filter(Boolean).map(Number)).filter(v => (v[3] ?? 1) > 0.05) : [];
@@ -2351,23 +2358,83 @@ function bMeasureDone() {
   m.box.remove(); setTimeout(bMeasure, 300);
 }
 // every frame the view moved: a builder near and big enough is drawn in full; far or small ones go back in a quiet moment
+// ---- live shells, for anything at that scale (H, 2 Dec: "that's not just monster cards, that's things at that scale").
+// A kind is a set of canvas items, each with a far form (its shell) and a near form (its full self):
+//   { name, items: () => [el], box: el => world box, inPx, outPx, busyPx, isShell(el), hydrate(el), dehydrate(el),
+//     pinned?(el), prep?(el) (made ready while still a shell, from prepPx on screen, at rest) }
+// Every frame the view moved, items near the view and at least inPx wide on screen are hydrated, nearest the middle
+// first, within a time budget (under a gesture only those past busyPx: any change in the world costs a repaint of the
+// table in that frame); in a quiet moment, items under outPx or well off screen go back to shells, a batch at a time.
+// Anything that aims at an item (flyTo: flights, the quickbar, search, threads' quick-follow) hydrates it first.
+// The usual kind is freezeKind: the item is built in full as before; going far, its contents are kept as they are
+// and replaced by one element painting their shapes (greekOf) plus its pictures; coming near, they are put back.
+const LS = [];
+function liveShells(kind) { kind.busyPx = kind.busyPx || 260; LS.push(kind); return kind; }
+const lsNear = (x0, y0, w, h, vw, vh, m) => x0 < vw * (1 + m) && y0 < vh * (1 + m) && x0 + w > -vw * m && y0 + h > -vh * m;
+let lsFarT = 0, lsWaitT = 0;
+function lsPass() {
+  const vw = W(), vh = H(), busy = busyMoving(), todo = []; let far = false, wait = false;
+  for (const K of LS) for (const el of K.items()) { const b = K.box(el); if (!b) continue;
+    const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s, near = lsNear(x0, y0, w, h, vw, vh, 0.5);
+    if (K.isShell(el)) {
+      if (near && w >= K.inPx) { if (!busy || w >= K.busyPx) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), K, el, true]); else wait = true; }
+      else if (K.prep && near && w >= K.prepPx && !K.ready(el)) { if (!busy) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), K, el, false]); else wait = true; }
+    } else if (!far && (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, 1))) far = true; }
+  if (todo.length) { todo.sort((a, b) => a[0] - b[0]); const t0 = performance.now(), budget = busy ? 6 : 14;
+    for (const [, K, el, full] of todo) { if (performance.now() - t0 > budget) { dirty = true; break; } full ? K.hydrate(el) : K.prep(el); } }
+  if (far && !lsFarT) lsFarT = setTimeout(lsFar, 400);
+  if (wait && !lsWaitT) lsWaitT = setTimeout(() => { lsWaitT = 0; dirty = true; }, 260);   // come back when the canvas rests
+}
+const settledAll = () => document.documentElement.classList.contains('settled');
+function lsFar() { lsFarT = 0; if (busyMoving()) { lsFarT = setTimeout(lsFar, 300); return; }
+  const vw = W(), vh = H(), t0 = performance.now(); let more = false;
+  for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
+    const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
+    // (not inside a chapter block that is still skipping layout: its contents have no shapes to read yet)
+    if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, 1)) { if (!settledAll() && el.closest('.chapblk:not(.cvis)')) { more = true; continue; } if (performance.now() - t0 > 30) { more = true; break; } K.dehydrate(el); } }
+  if (more) lsFarT = setTimeout(lsFar, settledAll() ? 40 : 600);
+}
+// the live-shell item an element belongs to, drawn in full (before a flight, a command or a thread aims at it)
+function lsHydrate(e) { for (let x = e; x && x !== world; x = x.parentElement) if (x._lsKind) { if (x._lsKind.isShell(x)) x._lsKind.hydrate(x); } }
+// a kind that keeps an item's contents as they are while it is far (see above)
+function freezeKind(o) {
+  const K = { inPx: 90, outPx: 45, ...o, isShell: el => !!(o.root ? o.root(el) : el)?._lsHtml && (o.root ? o.root(el) : el)._lsShell === (o.root ? o.root(el) : el).firstElementChild,
+    dehydrate(el) { const r = o.root ? o.root(el) : el; if (!r) return; const html = r.innerHTML, sh = shellOf(r, o.bigAt); r._lsHtml = html; r.innerHTML = sh; r._lsShell = r.firstElementChild; },
+    hydrate(el) { const r = o.root ? o.root(el) : el; if (!r || r._lsShell !== r.firstElementChild) return; r.innerHTML = r._lsHtml; r._lsHtml = null; r._lsShell = null; o.after?.(el); } };
+  const items = o.items; K.items = () => { const L = items(); for (const el of L) el._lsKind = K; return L; };
+  return liveShells(K);
+}
+// an item's shell: its shapes painted by one element, its pictures kept (at the same places)
+function shellOf(root, bigAt = 0.035) {
+  const R = root.getBoundingClientRect(), k = R.width / (root.offsetWidth || 1) || 1, ox = root.clientLeft, oy = root.clientTop;
+  // big text (a name, a title: lines taller than ~3.5% of the item's width) can be read while the item is still small,
+  // so it stays real text, at its place and scale, styled as it was
+  const big = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let t; (t = walk.nextNode());) { if (!t.data.trim()) continue; const e = t.parentElement; if (big.some(x => x.contains(e))) continue;
+    const rg = document.createRange(); rg.selectNodeContents(t); const r0 = rg.getClientRects()[0]; if (!r0 || r0.height / k < bigAt * root.offsetWidth) continue;
+    if (e.querySelector('img') || e.closest('button, label, .opt') || unseen(e, root)) continue; big.push(e); }
+  const texts = big.map(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e), sc = (r.width / (e.offsetWidth || 1)) / k, c = e.cloneNode(true);
+    c.removeAttribute('class'); c.removeAttribute('data-go'); c.removeAttribute('data-rule-of'); c.removeAttribute('tabindex'); c.removeAttribute('role'); c.removeAttribute('contenteditable');
+    c.className = 'lstext'; ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'textTransform', 'fontVariantCaps', 'color', 'textAlign', 'whiteSpace', 'textShadow', 'paddingLeft', 'paddingTop', 'paddingRight', 'paddingBottom', 'boxSizing'].forEach(p => c.style[p] = cs[p]);
+    const imp = (p, v) => c.style.setProperty(p, v, 'important');
+    imp('position', 'absolute'); imp('left', ((r.left - R.left) / k - ox) + 'px'); imp('top', ((r.top - R.top) / k - oy) + 'px'); imp('width', e.offsetWidth + 'px'); imp('height', e.offsetHeight + 'px'); imp('margin', '0');
+    if (sc !== 1) imp('transform', `scale(${sc})`); imp('transform-origin', '0 0');
+    return c.outerHTML; }).join('');
+  // (a picture cropped by its frame, a close-up portrait say, keeps its crop: it sits in a box the size of that frame)
+  const imgs = [...root.querySelectorAll('img')].filter(i => i.getClientRects().length).map(i => { const r = i.getBoundingClientRect(), L = v => v / k;
+    let a = i.parentElement; while (a && a !== root && getComputedStyle(a).overflow === 'visible') a = a.parentElement;
+    const c = a && a !== root ? a.getBoundingClientRect() : R, cx = Math.max(c.left, R.left), cy = Math.max(c.top, R.top);
+    return `<div class="lsimg" style="position:absolute !important;left:${L(cx - R.left) - ox}px !important;top:${L(cy - R.top) - oy}px !important;width:${L(Math.min(c.right, R.right) - cx)}px !important;height:${L(Math.min(c.bottom, R.bottom) - cy)}px !important;overflow:hidden !important;margin:0 !important;padding:0 !important"><img src="${esc(i.getAttribute('src') || '')}" alt="" draggable="false" style="position:absolute !important;left:${L(r.left - cx)}px !important;top:${L(r.top - cy)}px !important;width:${L(r.width)}px !important;height:${L(r.height)}px !important;max-width:none !important;margin:0 !important"></div>`; }).join('');
+  return `<div class="lshell" aria-hidden="true" style="background:${greekOf(root, big)}"></div>${imgs}${texts}`;
+}
+// builders: their own kind (cells kept, contents painted; drawn in full on approach, on a press or while in use)
 const B_IN = 150, B_OUT = 80;
-let bFarT = 0, bWaitT = 0;
-function buildersPass() {
-  if (typeof BAREA === 'undefined') return; const vw = W(), vh = H(); let far = 0;
-  for (const pc of PCS) { const sb = nodes[pc.id]?.box; if (!sb) continue; const x0 = (sb.x + BREG.x - cam.x) * cam.s, y0 = (sb.y + BREG.y - cam.y) * cam.s, w = BREG.w * cam.s, h = BREG.h * cam.s;
-    const near = x0 < vw * 1.5 && y0 < vh * 1.5 && x0 + w > -vw * 0.5 && y0 + h > -vh * 0.5;
-    // under a gesture only a builder that is already big waits for nothing; the rest are drawn when the canvas rests
-    if (!bMounted.has(pc.id)) { if (near && w >= B_IN) { if (!busyMoving() || w >= 2.5 * B_IN) builderMount(pc); else if (!bWaitT) bWaitT = setTimeout(() => { bWaitT = 0; dirty = true; }, 260); } }
-    else if (w < B_OUT || !near) far++; }
-  if (far && !bFarT) bFarT = setTimeout(buildersFar, 700);
-}
-function buildersFar() { bFarT = 0; if (busyMoving()) { bFarT = setTimeout(buildersFar, 400); return; }
-  const vw = W(), vh = H();
-  for (const pc of PCS) { if (!bMounted.has(pc.id)) continue; const box = sheetEls[pc.id], sb = nodes[pc.id]?.box; if (!sb || box?.querySelector('.builder')?.contains(document.activeElement)) continue;
-    const x0 = (sb.x + BREG.x - cam.x) * cam.s, y0 = (sb.y + BREG.y - cam.y) * cam.s, w = BREG.w * cam.s, h = BREG.h * cam.s;
-    if (w < B_OUT || !(x0 < vw * 1.5 && y0 < vh * 1.5 && x0 + w > -vw * 0.5 && y0 + h > -vh * 0.5)) builderMount(pc, false); }
-}
+const BK_KIND = { name: 'builder', inPx: B_IN, outPx: B_OUT, busyPx: 2.5 * B_IN,
+  items: () => PCS.map(pc => { const e = sheetEls[pc.id]?.querySelector('.builder'); if (e) { e._pc = pc; e._lsKind = BK_KIND; } return e; }).filter(Boolean),
+  box: el => { const sb = nodes[el._pc.id]?.box; return sb && { x: sb.x + BREG.x, y: sb.y + BREG.y, w: BREG.w, h: BREG.h }; },
+  isShell: el => !bMounted.has(el._pc.id) && state.build?.pc !== el._pc.id, hydrate: el => builderMount(el._pc), dehydrate: el => builderMount(el._pc, false),
+  pinned: el => state.build?.pc === el._pc.id };
+if (typeof BAREA !== 'undefined') LS.push(BK_KIND);
 // a press on a builder shell draws it in full at once
 document.addEventListener('pointerdown', ev => { const b = ev.target.closest?.('.builder'); if (!b || !b.querySelector('.bshell')) return; const id = b.dataset.id?.replace(/^builder-/, ''); if (pcById[id]) builderMount(pcById[id]); }, true);
 let _bcells = null;
@@ -2730,7 +2797,7 @@ layoutSessions(); layoutPeople();
 PCS.forEach(pc => { nodes[pc.id].title = choicesOf(pc).name || `New ${WORDS.char}`; });
 function refreshBacks() {
   Object.entries(mentionsBy).forEach(([id, set]) => { const ss = [...new Set([...set].map(nid => { for (const s of allSessions()) if ((state.snotes[s.n] || []).some(n => n.id === nid)) return s.n; return null; }).filter(Boolean))].sort((a, b) => a - b);
-    [nodes['idx-' + id], nodes[id]].forEach(t => { const b = t?.el?.querySelector('.backs'); if (b) b.innerHTML = ss.length ? 'In sessions ' + ss.map(n => `<span class="chip" data-go="s${n}">S${n}</span>`).join(' ') : ''; }); });
+    [nodes['idx-' + id], nodes[id]].forEach(t => { if (t?.el && typeof lsHydrate === 'function' && LS.length) lsHydrate(t.el); const b = t?.el?.querySelector('.backs'); if (b) b.innerHTML = ss.length ? 'In sessions ' + ss.map(n => `<span class="chip" data-go="s${n}">S${n}</span>`).join(' ') : ''; }); });
 }
 refreshBacks();
 // loose notes
@@ -3240,6 +3307,7 @@ function boxOf(id) {
 function viewFor(b, pad = 1.18) { const eh = Math.max(240, H() - 70); const w = Math.max(b.w * pad, b.h * pad * W() / eh, W() / MAX_S); return [b.x + b.w / 2, b.y + b.h / 2 - 35 * w / W(), w]; }
 function flyTo(id) {
   if (id.startsWith('b-') || id.startsWith('builder-')) { flyToBuilder(id); return; }
+  const ne = nodes[id]?.el; if (ne) lsHydrate(ne);
   let b = boxOf(id);
   if (!b) return;
   if (nodes[id]?.kind === 'character') b = { ...b, w: b.w + 210 };   // the sheet and its pocket tab
@@ -3354,7 +3422,7 @@ function frame(now) {
     const zooming = cam.s !== lblS && now - lblT < LBL_EVERY;
     if (zooming) lblWait = true;
     else { labelPass(); if (typeof knobsPass === 'function') knobsPass(); lblS = cam.s; lblT = now; lblWait = false; }
-    edgeArrows(); drawThreads(); pagesPass(); regionsPass(); buildersPass(); }
+    edgeArrows(); drawThreads(); pagesPass(); regionsPass(); lsPass(); }
   else if (lblWait) dirty = true;   // come back for the fades once the interval has passed
   requestAnimationFrame(frame);
 }
@@ -3948,6 +4016,14 @@ document.addEventListener('click', ev => {
   historyNote(`Visibility of ${nodes[id]?.title || id}: ${VIS_MODES.find(x => x[0] === state.vis[id].mode)[1]}`); persist();
   document.querySelectorAll(`.visknob[data-vid="${id}"]`).forEach(k => { k.innerHTML = knobHtml(id); k._o = null; k.parentElement.classList.toggle('vis-private', state.vis[id].mode !== 'all'); }); dirty = true;
 }, true);
+// live shells (see liveShells): the rulebook's slips and class cards, and the character sheets outside their builders
+{ const book = [...world.querySelectorAll('.entry:not(.bookcard)')];
+  // (a slip's title reads from ~40 px; a class card's name from ~50)
+  freezeKind({ name: 'slip', items: () => book, box: e => nodes[e.dataset.id]?.box, inPx: 40, outPx: 22, bigAt: 0.06 });
+  const cls = [...world.querySelectorAll('.classcard')];
+  freezeKind({ name: 'class card', items: () => cls.filter(c => c._fit), box: e => nodes[e.dataset.id]?.box, inPx: 50, outPx: 28, bigAt: 0.05 });
+  freezeKind({ name: 'sheet', items: () => PCS.map(pc => sheetEls[pc.id]).filter(Boolean), box: e => nodes[e.dataset.id]?.box, inPx: 300, outPx: 170, bigAt: 0.012,
+    root: e => e.querySelector(':scope > .main'), pinned: e => state.build?.pc === e.dataset.id || threadSrc?.pcId === e.dataset.id, after: e => fitSections(e) }); }
 window.almanac = { cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null };   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
