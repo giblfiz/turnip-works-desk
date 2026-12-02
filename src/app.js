@@ -554,7 +554,7 @@ if (advParts.length) {
 C.print.forEach(p => [[p.page, p.rect], ...(p.cont || [])].forEach(([pg, rect], i) => {
   const k = PW / BK.pw, [x, y, w, h] = rect, pf = nodes['page-' + pg]; if (!pf) return;
   const u = pf.box.w / PW;
-  const re = add(pf.el, 'region' + (i ? ' cont' : ''), x * k - 6, y * k - 6, w * k + 12, h * k + 12, `<span class="rt">${esc(p.title)}${i ? ' (continued)' : ''}</span>`);
+  const re = add(pf.el, 'region' + (i ? ' cont' : ''), x * k - 6, y * k - 6, w * k + 12, h * k + 12, ''); re.dataset.rt = p.title + (i ? ' (continued)' : '');
   reg(i ? `${p.id}~${i + 1}` : p.id, { el: re, title: p.title, kind: i ? 'rule part' : 'rule', sub: `p.${pg}`, text: p.text, box: { x: pf.box.x + (x * k - 6) * u, y: pf.box.y + (y * k - 6) * u, w: (w * k + 12) * u, h: (h * k + 12) * u } });
 }));
 
@@ -1446,7 +1446,14 @@ function flyToBuilder(id) {
   setBuild(pcId, id.split('-').pop());
   flash(id); flyToView(viewFor({ x, y, w, h }, 1.08));
 }
-function flash(id) { const e = nodes[id]?.el; if (!e) return; e.classList.add('hl'); setTimeout(() => e.classList.remove('hl'), 1800); }
+function flash(id) { const e = nodes[id]?.el; if (!e) return; if (e.dataset.rt) regionTab(e); e.classList.add('hl'); setTimeout(() => e.classList.remove('hl'), 1800); }
+// A region's name tab (shown on hover and while it is highlighted) is made the first time it is needed: one span per
+// region on every page was 2,154 always-present elements on the fifth-edition table, each with its own fade.
+function regionTab(re) {
+  if (re._rt) return; re._rt = 1; const t = document.createElement('span'); t.className = 'rt rt0'; t.textContent = re.dataset.rt; re.appendChild(t);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.remove('rt0')));   // born hidden, so it fades in as before
+}
+world.addEventListener('pointerover', ev => { const re = ev.target.closest?.('.region'); if (re?.dataset.rt) regionTab(re); });
 function overview() { flyToView(viewFor(BOUNDS, 1.02)); }
 function syncHist() { const b = document.getElementById('qback'); if (b) b.hidden = !hist.back.length; }
 function goBack() { if (!hist.back.length) return; hist.fwd.push(view()); flyToView(hist.back.pop(), false); syncHist(); }
