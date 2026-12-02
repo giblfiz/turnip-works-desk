@@ -46,7 +46,8 @@ if any(t.startswith('lb:') for t in tables):
       <p>Five pregenerated characters on the run in the wild blue yonder; its map and art come from your copy.</p>
       <div class="book">Rules: Lady Blackbird by John Harper (free from itch.io).</div>
       <span class="go">Open the table →</span>
-    </a>''').replace('<!--@MORE-NOTES@-->', '<p><b>Lady Blackbird</b> by John Harper, © One Seven Design, under <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/us/">CC BY-NC-SA 3.0 US</a>; get it free at <a href="https://johnharper.itch.io/lady-blackbird">johnharper.itch.io/lady-blackbird</a>. Not affiliated.</p>')
+    </a>
+    <!--@MORE-TABLES@-->''', 1).replace('<!--@MORE-NOTES@-->', '<p><b>Lady Blackbird</b> by John Harper, © One Seven Design, under <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/us/">CC BY-NC-SA 3.0 US</a>; get it free at <a href="https://johnharper.itch.io/lady-blackbird">johnharper.itch.io/lady-blackbird</a>. Not affiliated.</p>\n    <!--@MORE-NOTES@-->', 1)
 if any(t.startswith('srd:') for t in tables):
     landing = landing.replace('<!--@MORE-TABLES@-->', '''<a class="table" href="/fifth-edition/">
       <h2>Fifth-edition SRD</h2>
@@ -63,6 +64,7 @@ if any(t.startswith('ep2:') for t in tables):
       <span class="go">Open the table →</span>
     </a>
     <!--@MORE-TABLES@-->''', 1).replace('<!--@MORE-NOTES@-->', '<p><b>Eclipse Phase</b> Second Edition © Posthuman Studios, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>; free from the co-author at <a href="https://robboyle.info/">robboyle.info</a>. The table holds page locations, names, mechanics and our own one-line rule summaries; setting text, fiction and art come only from your own copy. Not affiliated with Posthuman Studios.</p>\n    <!--@MORE-NOTES@-->', 1)
+landing = landing.replace('<!--@MORE-TABLES@-->', '').replace('<!--@MORE-NOTES@-->', '')
 open(os.path.join(D, 'index.html'), 'w').write(landing)
 print('tables:', ', '.join(t.split(':')[1] for t in tables))
 PY
