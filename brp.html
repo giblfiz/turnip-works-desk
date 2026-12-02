@@ -2326,13 +2326,16 @@ function lsPass() {
   if (wait && !lsWaitT) lsWaitT = setTimeout(() => { lsWaitT = 0; dirty = true; }, 260);   // come back when the canvas rests
 }
 const settledAll = () => document.documentElement.classList.contains('settled');
-function lsFar() { lsFarT = 0; if (busyMoving()) { lsFarT = setTimeout(lsFar, 300); return; }
-  const vw = W(), vh = H(), t0 = performance.now(); let more = false;
-  for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
-    const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
-    // (not inside a chapter block that is still skipping layout: its contents have no shapes to read yet)
-    if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, 1)) { if (!settledAll() && el.closest('.chapblk:not(.cvis)')) { more = true; continue; } if (performance.now() - t0 > 30) { more = true; break; } K.dehydrate(el); } }
-  if (more) lsFarT = setTimeout(lsFar, settledAll() ? 40 : 600);
+// (only once the table has settled, so the first seconds after load stay free; in idle slices of at most ~20 ms)
+function lsFar() { lsFarT = 0; if (busyMoving() || !settledAll()) { lsFarT = setTimeout(lsFar, settledAll() ? 300 : 800); return; }
+  (window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 12 }), 30)))(dl => {
+    if (busyMoving()) { lsFarT = setTimeout(lsFar, 300); return; }
+    const vw = W(), vh = H(), t0 = performance.now(), budget = Math.min(20, Math.max(4, dl.timeRemaining())); let more = false;
+    for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
+      const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
+      if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, 1)) { if (performance.now() - t0 > budget) { more = true; break; } K.dehydrate(el); } }
+    if (more) lsFarT = setTimeout(lsFar, 30);
+  }, { timeout: 1000 });
 }
 // the live-shell item an element belongs to, drawn in full (before a flight, a command or a thread aims at it)
 function lsHydrate(e) { for (let x = e; x && x !== world; x = x.parentElement) if (x._lsKind) { if (x._lsKind.isShell(x)) x._lsKind.hydrate(x); } }
