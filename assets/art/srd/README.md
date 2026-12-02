@@ -16,8 +16,10 @@ ink with cross-hatching under a restrained warm watercolour wash, the subject fl
 
 ## Licence we assert
 
-**Our own work.** Every image was generated for this project from our own written briefs (Google Gemini's image tool,
-"Nano Banana", through the Antigravity CLI, on the subscription), then selected and post-processed by us. No image was
+**Our own work.** Every image was generated for this project from our own written briefs, then selected and
+post-processed by us: the classes and the first monsters with Google Gemini's image tool ("Nano Banana", through the
+Antigravity CLI), the rest (the chapter vignettes and most monsters, 2026-12-02) with OpenAI's image generation through
+the Codex CLI's built-in `image_gen`, both on subscriptions. `LOG.md` names the route per image. No image was
 traced, edited or derived from any published book's art, and the briefs forbid imitating any specific book, artist or
 publisher's signature look. The SRD itself has no art, so nothing here comes from it; the creature names and ideas
 the images depict are in the SRD (CC BY 4.0, see `NOTICE-SRD.md`) or are generic folklore.
