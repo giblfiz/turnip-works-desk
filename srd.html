@@ -3070,11 +3070,14 @@ function lsFar() { lsFarT = 0; if (busyMoving() || !settledAll()) { lsFarT = set
         if (K.read) { K.read(el); lsPend.push(el); } else K.dehydrate(el); } }
     if (more && lsPend.length < 2000) { lsFarT = setTimeout(lsFar, 30); return; }
     // put them in, those still far (a pending one that came near again is dropped)
-    // (the viewport is read once, before: reading it between writes would lay the table out again for every item)
-    for (const el of lsPend.splice(0)) { const K = el._lsKind, b = K.box(el);
-      if (b && !K.isShell(el) && !el.contains(document.activeElement) && (b.w * cam.s < K.outPx || !lsNear((b.x - cam.x) * cam.s, (b.y - cam.y) * cam.s, b.w * cam.s, b.h * cam.s, vw, vh, 1))) K.write(el);
-      el._lsPend = null; }
-    if (more) lsFarT = setTimeout(lsFar, 30);
+    // (the viewport is read once, before: reading it between writes would lay the table out again for every item; the
+    // writes go in chunks of ~120 ms, so a big sweep is a few repaints, not one long stall)
+    const flush = () => { if (busyMoving()) { lsFarT = setTimeout(flush, 300); return; } const t1 = performance.now();
+      while (lsPend.length && performance.now() - t1 < 120) { const el = lsPend.shift(), K = el._lsKind, b = K.box(el);
+        if (b && !K.isShell(el) && !el.contains(document.activeElement) && (b.w * cam.s < K.outPx || !lsNear((b.x - cam.x) * cam.s, (b.y - cam.y) * cam.s, b.w * cam.s, b.h * cam.s, vw, vh, 1))) K.write(el);
+        el._lsPend = null; }
+      lsFarT = setTimeout(lsPend.length ? flush : lsFar, lsPend.length ? 60 : 30); if (!lsPend.length && !more) { clearTimeout(lsFarT); lsFarT = 0; } };
+    flush();
   }, { timeout: 1000 });
 }
 // the live-shell item an element belongs to, drawn in full (before a flight, a command or a thread aims at it)
