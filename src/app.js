@@ -709,20 +709,23 @@ const STYLE = () => document.documentElement.dataset.style || 'classic';
 const CELLFIT_KEY = 'turnip-almanac-cellfit:' + (C.id || 'ssr') + ':' + STYLE() + ':' + (typeof BAREA === 'undefined' ? '' : Object.values(BAREA).join(','));
 const cellFit = new Map((() => { try { return JSON.parse(localStorage.getItem(CELLFIT_KEY) || '[]'); } catch { return []; } })());
 let cellFitSave = 0; const saveCellFit = () => { clearTimeout(cellFitSave); cellFitSave = setTimeout(() => { try { localStorage.setItem(CELLFIT_KEY, JSON.stringify([...cellFit])); } catch {} }, 800); };
-function fitCell(cell) {
+// (a generator: each step is one layout of the cell, so quiet-moment fitting runs in slices that are never long tasks;
+// fitCell runs it to the end at once)
+function fitCell(cell) { if (cellCur?.c === cell) cellCur = null; cellIdleQ.delete(cell); for (const _ of fitCellSteps(cell)); }
+function* fitCellSteps(cell) {
   const f = cell.querySelector(':scope > .bfit'); if (!f) return; const box = cell.getBoundingClientRect(); if (!box.height) return;
   const W = cell.clientWidth, lists = [...f.querySelectorAll('.opts, .rows')], n = lists.reduce((t, l) => t + l.children.length, 0);
   const key = STYLE() + ':' + cell.dataset.id.split('-').pop() + ':' + n;   // fits depend on the look's fonts
   const wide = () => [...f.querySelectorAll('.opt, .row, .q, .stepper')].some(e => e.scrollWidth > e.clientWidth + 1);
   const set = (N, z) => { lists.forEach(l => l.style.setProperty('--cols', N)); f.style.transformOrigin = '0 0'; f.style.transform = `scale(${z})`; f.style.width = (W / z) + 'px'; f.style.minHeight = ''; };
   const fits = () => f.getBoundingClientRect().height <= box.height * 0.985 && !wide();
-  const zoomFor = (N, lo = 0.2, hi = 2.4, it = 8) => { for (let i = 0; i < it; i++) { const m = (lo + hi) / 2; set(N, m); if (fits()) lo = m; else hi = m; } return lo; };
+  function* zoomFor(N, lo = 0.2, hi = 2.4, it = 8) { for (let i = 0; i < it; i++) { const m = (lo + hi) / 2; set(N, m); if (fits()) lo = m; else hi = m; yield; } return lo; }
   const finish = (N, z) => { set(N, z); f.style.minHeight = (box.height / box.width * W / z) + 'px'; f.dataset.z = z.toFixed(2); f.dataset.cols = N; cellFit.set(key, { N, z }); saveCellFit(); };
   const c = cellFit.get(key);
   if (c) { set(c.N, c.z); if (fits() && f.getBoundingClientRect().height >= box.height * 0.93 || c.z >= 2.39 && fits()) return finish(c.N, c.z);
-    return finish(c.N, zoomFor(c.N, c.z * 0.7, Math.min(2.4, c.z * 1.3), 6)); }
+    return finish(c.N, yield* zoomFor(c.N, c.z * 0.7, Math.min(2.4, c.z * 1.3), 6)); }
   let best = 0, N = 1, drops = 0; const maxN = lists.length ? Math.min(6, Math.max(...lists.map(l => l.children.length))) : 1;
-  for (let k = 1; k <= maxN; k++) { const z = zoomFor(k); if (z > best * 1.03) { best = z; N = k; drops = 0; } else if (++drops >= 2) break; }
+  for (let k = 1; k <= maxN; k++) { const z = yield* zoomFor(k); if (z > best * 1.03) { best = z; N = k; drops = 0; } else if (++drops >= 2) break; }
   finish(N, best);
 }
 // portraits: an uploaded image, else the Turnip Works runner token that best fits the build
@@ -737,9 +740,13 @@ const isToken = src => /assets\/tokens\//.test(src || '');
 // fill every section: scale its contents (CSS zoom) until they exactly fill the box, so no sheet carries dead space
 // builder cells: a cell whose fit is cached (this visit or an earlier one) fits now; the rest are fitted in idle moments
 // after the page is up (a first visit to a big rules system measured 6 s of cell fitting at load)
-let cellIdleQ = new Set(), cellIdleT = 0;
+let cellIdleQ = new Set(), cellIdleT = 0, cellCur = null;
 function cellIdle() { cellIdleT = 0; const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 12 }), 60));
-  ric(dl => { if (busyMoving()) { cellIdleT = setTimeout(cellIdle, 120); return; } for (const c of cellIdleQ) { if (dl.timeRemaining() < 4) break; cellIdleQ.delete(c); if (c.isConnected) fitCell(c); } if (cellIdleQ.size) cellIdleT = setTimeout(cellIdle, 30); else if (bMeas) bMeasureDone(); }, { timeout: 800 }); }
+  ric(dl => { if (busyMoving()) { cellIdleT = setTimeout(cellIdle, 120); return; } const t0 = performance.now();
+    while (performance.now() - t0 < 8 && (cellCur || cellIdleQ.size)) {
+      if (!cellCur) { const c = cellIdleQ.values().next().value; if (!c.isConnected) { cellIdleQ.delete(c); continue; } cellCur = { c, it: fitCellSteps(c) }; }
+      if (cellCur.it.next().done) { cellIdleQ.delete(cellCur.c); cellCur = null; } }
+    if (cellIdleQ.size) cellIdleT = setTimeout(cellIdle, 30); else if (bMeas) bMeasureDone(); }, { timeout: 800 }); }
 // Every fit here sets a width and a transform (scale), not CSS zoom: a zoom change restyled the fitted block's whole
 // subtree and relaid out far beyond it (~280 forced layouts before the first paint of the fifth-edition table, ~1.5 s at
 // 1x); a width change relays out only the block. What is drawn is the same: the contents are laid out at W / z and scaled
