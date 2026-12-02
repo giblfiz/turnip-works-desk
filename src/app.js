@@ -30,7 +30,8 @@ const nodes = {};
 const lodNodes = new Set();                       // kept for the engine; nothing registers LOD any more
 function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function place(e, x, y, w, h) { e.style.left = x + 'px'; e.style.top = y + 'px'; if (w != null) e.style.width = w + 'px'; if (h != null) e.style.height = h + 'px'; }
-function reg(id, o) { o.id = id; nodes[id] = o; if (o.el) o.el.dataset.id = id; return o; }
+let nodesVer = 0;   // bumped whenever a node is registered (contentCovers keeps its own list of boxes by it)
+function reg(id, o) { o.id = id; nodes[id] = o; nodesVer++; if (o.el) o.el.dataset.id = id; return o; }
 function add(parent, cls, x, y, w, h, html) { const e = el('div', 'n ' + cls, html); place(e, x, y, w, h); parent.appendChild(e); return e; }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // headline label: big readable text laid over a region; fades as it grows past readable
@@ -1378,10 +1379,14 @@ function apply() {
   vp.classList.toggle('close', cam.s * Math.min(3, devicePixelRatio || 1) > 1.3);   // in device pixels: a phone's 3× screen gets there sooner
   moving = true; clearTimeout(movingT); movingT = setTimeout(() => { moving = false; }, 220);
   setWorldTransform(`translate(${-cam.x * cam.s}px, ${-cam.y * cam.s}px) scale(${cam.s})`);
-  let step = 40; while (step * cam.s < 18) step *= 5; while (step * cam.s > 90) step /= 5;
-  const g = step * cam.s; vp.style.backgroundSize = `${g}px ${g}px`; vp.style.backgroundPosition = `${-cam.x * cam.s % g}px ${-cam.y * cam.s % g}px`;
+  // the canvas grid follows the camera, in looks that draw one (the fantasy looks draw none: no style to touch)
+  if (vpGrid()) { let step = 40; while (step * cam.s < 18) step *= 5; while (step * cam.s > 90) step /= 5;
+    const g = step * cam.s; vp.style.backgroundSize = `${g}px ${g}px`; vp.style.backgroundPosition = `${-cam.x * cam.s % g}px ${-cam.y * cam.s % g}px`; }
   dirty = true;
 }
+let vpGridK = null, vpGridOn = true;
+function vpGrid() { const R = document.documentElement, k = R.dataset.style + ':' + (R.dataset.variant || '');
+  if (k !== vpGridK) { vpGridK = k; vpGridOn = getComputedStyle(vp).backgroundImage !== 'none'; } return vpGridOn; }
 function zoomAt(sx, sy, f) {
   const ns = Math.min(MAX_S, Math.max(MIN_S, cam.s * f));
   const wx = cam.x + sx / cam.s, wy = cam.y + sy / cam.s;
@@ -1475,17 +1480,21 @@ const anchors = [
   { id: 'a-history', label: 'History', icon: 'assets/tool-build.png', target: 'history' },
 ];
 arrowsEl.innerHTML = anchors.map(a => `<div class="arrow" data-anchor="${a.id}" tabindex="0" role="button" style="opacity:0;pointer-events:none"><img src="${a.icon}" alt=""><span>${a.label}</span><span class="dir">➜</span></div>`).join('');
-function contentCoverage() {
-  // how much of the screen is covered by real things (not bands/zones)
-  let area = 0; const vw = W(), vh = H();
-  for (const id in nodes) { const n = nodes[id]; if (!n.box || n.kind === 'zone' || n.kind === 'now') continue;
-    const x0 = Math.max(0, (n.box.x - cam.x) * cam.s), y0 = Math.max(0, (n.box.y - cam.y) * cam.s);
-    const x1 = Math.min(vw, (n.box.x + n.box.w - cam.x) * cam.s), y1 = Math.min(vh, (n.box.y + n.box.h - cam.y) * cam.s);
-    if (x1 > x0 && y1 > y0) area += (x1 - x0) * (y1 - y0); }
-  return area / (vw * vh);
+// whether at least `frac` of the screen is covered by real things (not bands/zones). The sum is the same as before
+// (every node with a box, nested ones counted too), but it stops as soon as the answer is known, over a list kept with
+// the biggest boxes first: it was a pass over every node (~4,900 on the fifth-edition table) at every frame.
+let covList = [], covVer = -1;
+function contentCovers(frac) {
+  if (covVer !== nodesVer) { covVer = nodesVer; covList = Object.values(nodes).filter(n => n.box && n.kind !== 'zone' && n.kind !== 'now').sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h); }
+  const vw = W(), vh = H(), need = frac * vw * vh; let area = 0;
+  for (const n of covList) { const b = n.box; if (!b || nodes[n.id] !== n) continue;
+    const x0 = Math.max(0, (b.x - cam.x) * cam.s), y0 = Math.max(0, (b.y - cam.y) * cam.s);
+    const x1 = Math.min(vw, (b.x + b.w - cam.x) * cam.s), y1 = Math.min(vh, (b.y + b.h - cam.y) * cam.s);
+    if (x1 > x0 && y1 > y0 && (area += (x1 - x0) * (y1 - y0)) >= need) return true; }
+  return false;
 }
 function edgeArrows() {
-  const lost = contentCoverage() < 0.1, vw = W(), vh = H(), cx = vw / 2, cy = vh / 2, inset = 54;
+  const lost = !contentCovers(0.1), vw = W(), vh = H(), cx = vw / 2, cy = vh / 2, inset = 54;
   const pts = [];
   anchors.forEach(a => {
     const e = arrowsEl.querySelector(`[data-anchor="${a.id}"]`), b = a.box || nodes[a.target].box;
@@ -2082,14 +2091,18 @@ function attachKnob(el) {
   k.style.setProperty('--vk', S / 300); k.innerHTML = knobHtml(id); el.appendChild(k); knobs.add(k);
   el.classList.toggle('vis-private', visOf(id).mode !== 'all');
 }
-function knobsAll() { document.querySelectorAll(VIS_SEL).forEach(attachKnob); dirty = true; }
+function knobsAll() { document.querySelectorAll(VIS_SEL).forEach(e => { attachKnob(e); if (!e._kw) { e._kw = 1; knobMO.observe(e, { childList: true }); } }); dirty = true; }
 // the icon's fade, by its size on screen: whole until ~110 px, gone by ~220 px; past that the menu is what you see
 function knobsPass() {
   for (const k of knobs) { if (!k.isConnected) { knobs.delete(k); continue; }
     const on = k.offsetWidth * (k.closest('.chapblk') ? 1 : 1) * cam.s, ic = k.firstElementChild, o = on <= 110 ? 1 : on >= 220 ? 0 : 1 - (on - 110) / 110;
     if (k._o !== o) { ic.style.opacity = o.toFixed(2); ic.style.pointerEvents = o > 0.3 ? 'auto' : 'none'; ic.style.visibility = o < 0.01 ? 'hidden' : ''; k._o = o; } }
 }
-new MutationObserver(() => { clearTimeout(knobsAll._t); knobsAll._t = setTimeout(knobsAll, 200); }).observe(world, { childList: true, subtree: true });
+// A card's knob goes when the card is redrawn (its contents replaced) and comes back 200 ms later. Watched: the world's own
+// children (a new card) and each card's own children (a redraw), not the whole world's subtree, which fired on every
+// change anywhere inside the book (each stat card drawn: a 23 ms pass at 4x CPU).
+const knobMO = new MutationObserver(() => { clearTimeout(knobsAll._t); knobsAll._t = setTimeout(knobsAll, 200); });
+knobMO.observe(world, { childList: true });
 setTimeout(knobsAll, 300);
 document.addEventListener('click', ev => {
   const f = ev.target.closest?.('[data-visfly]'); if (f) { ev.stopPropagation(); const k = f.parentElement, r = k.getBoundingClientRect(); const b = { x: cam.x + r.left / cam.s, y: cam.y + r.top / cam.s, w: r.width / cam.s, h: r.height / cam.s }; flyToView(viewFor({ x: b.x - b.w * 0.15, y: b.y - b.w * 0.15, w: b.w * 1.3, h: b.h * 1.3 }, 1)); return; }
