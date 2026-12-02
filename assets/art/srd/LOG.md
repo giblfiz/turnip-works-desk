@@ -805,3 +805,10 @@ Accepted: 49. Rejected and regenerated (or dropped) after our own check at card 
   > Constraints: all four edges and corners must be clean blank white paper; no frame, border, panel edge, or filled background rectangle. Original design. ABSOLUTELY NO TEXT: no lettering, captions, labels, signature, watermark, runes, glyphs resembling letters, or writing on the pages. Keep the book pages truly blank. Correct object anatomy and perspective.
 - Attempts: 1. Our check: accepted at card size on candlelit parchment.
 - Processed: colour-to-alpha on the paper, edge fade, trimmed, 1200x750 WebP.
+
+## 2026-12-02 — the 7 section vignettes re-encoded for load (branch perf-2)
+The vignettes were 1200 px wide, 210–380 KB each (half of every file was its lossless alpha). They are drawn at most
+~550 CSS px wide at their section's zoom, so they are now 1000 px wide (enough for a 1.8x screen there), WebP quality
+80 with alpha quality 70 (`cwebp -q 80 -alpha_q 70 -m 6 -alpha_filter best -resize 1000 0`, from the decoded originals):
+2.10 MB → 1.32 MB for the seven. Transparency kept. index.js keeps the 1200-px w/h (only their ratio is used; the
+ratio moved by <0.1%), so the shelf's layout is unchanged. Mean composited difference at display size ~2/255.
