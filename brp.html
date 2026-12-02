@@ -1908,12 +1908,45 @@ if (advParts.length) {
 }
 // each entry's region on its page; an entry that runs on into the next column or page (a long stat block) draws
 // those parts too, as regions of the same name (ids <id>~2, ~3), so the reader sees the whole of it
+// Regions are live shells too (2026-12-02): a region draws nothing until hovered or highlighted, so its element is put
+// on its page only when the page nears reading size (~120 px on screen) or when anything asks for it (a flight, a
+// thread, a search result: reading the node's `el` attaches its page's regions). Pages far away or small give theirs
+// back in a quiet moment. 2,154 elements on the fifth-edition table were on every page from the start.
+const pageRegions = new Map();   // page node → [{ id, node, x, y, w, h, cls, rt }], and page._rg: attached
+function attachRegions(pf) {
+  pf._rgT = performance.now(); if (pf._rg) return; pf._rg = true;
+  for (const r of pageRegions.get(pf) || []) { const re = add(pf.el, r.cls, r.x, r.y, r.w, r.h, ''); re.dataset.rt = r.rt; re.dataset.id = r.id; r.node._el = re; }
+}
+function detachRegions(pf) {
+  if (!pf._rg) return; const L = pageRegions.get(pf) || [];
+  if (L.some(r => r.node._el && (r.node._el.classList.contains('hl') || r.node._el.matches(':hover')))) return;
+  pf._rg = false; for (const r of L) { r.node._el?.remove(); r.node._el = null; }
+}
 C.print.forEach(p => [[p.page, p.rect], ...(p.cont || [])].forEach(([pg, rect], i) => {
   const k = PW / BK.pw, [x, y, w, h] = rect, pf = nodes['page-' + pg]; if (!pf) return;
-  const u = pf.box.w / PW;
-  const re = add(pf.el, 'region' + (i ? ' cont' : ''), x * k - 6, y * k - 6, w * k + 12, h * k + 12, ''); re.dataset.rt = p.title + (i ? ' (continued)' : '');
-  reg(i ? `${p.id}~${i + 1}` : p.id, { el: re, title: p.title, kind: i ? 'rule part' : 'rule', sub: `p.${pg}`, text: p.text, box: { x: pf.box.x + (x * k - 6) * u, y: pf.box.y + (y * k - 6) * u, w: (w * k + 12) * u, h: (h * k + 12) * u } });
+  const u = pf.box.w / PW, id = i ? `${p.id}~${i + 1}` : p.id;
+  const node = { id, title: p.title, kind: i ? 'rule part' : 'rule', sub: `p.${pg}`, text: p.text, lazy: true, _el: null, box: { x: pf.box.x + (x * k - 6) * u, y: pf.box.y + (y * k - 6) * u, w: (w * k + 12) * u, h: (h * k + 12) * u } };
+  Object.defineProperty(node, 'el', { get() { attachRegions(pf); return this._el; }, set(v) { this._el = v; }, enumerable: false, configurable: true });
+  if (!pageRegions.has(pf)) pageRegions.set(pf, []);
+  pageRegions.get(pf).push({ id, node, x: x * k - 6, y: y * k - 6, w: w * k + 12, h: h * k + 12, cls: 'region' + (i ? ' cont' : ''), rt: p.title + (i ? ' (continued)' : '') });
+  nodes[id] = node; nodesVer++;
 }));
+// in the frame loop: pages near reading size get their regions; in a quiet moment, far or small ones give them back
+const REG_IN = 120, REG_OUT = 60;
+let regT = 0;
+function regionsPass() {
+  const vw = W(), vh = H(); let far = 0;
+  for (const pf of pageRegions.keys()) { const b = pf.box, x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
+    const near = x0 < vw * 1.5 && y0 < vh * 1.5 && x0 + w > -vw * 0.5 && y0 + h > -vh * 0.5;
+    if (!pf._rg) { if (near && w >= REG_IN) attachRegions(pf); }
+    else if (w < REG_OUT || !near) far++; }
+  if (far && !regT) regT = setTimeout(regionsFar, 600);
+}
+function regionsFar() { regT = 0; if (busyMoving()) { regT = setTimeout(regionsFar, 400); return; }
+  const vw = W(), vh = H(), now = performance.now();
+  for (const pf of pageRegions.keys()) { if (!pf._rg || now - pf._rgT < 8000) continue; const b = pf.box, x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
+    if (w < REG_OUT || !(x0 < vw * 1.5 && y0 < vh * 1.5 && x0 + w > -vw * 0.5 && y0 + h > -vh * 0.5)) detachRegions(pf); }
+}
 
 // ------------------------------------------------------------------ party: sheets as rows down the map's left edge
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -2678,7 +2711,7 @@ function commandsFor(q) {
 const KIND_SEC = { chapter: 'Rules', group: 'Rules', character: 'People', person: 'People', thread: 'Threads', place: 'Places', rule: 'Rules', session: 'Sessions', step: 'Builder', note: 'Notes', idea: 'Notes', karma: 'Notes', 'loose note': 'Notes', map: 'Places', book: 'Rules', table: 'At the table', action: 'At the table', help: 'At the table' };
 function searchFor(q) {
   q = q.trim().toLowerCase(); const out = [];
-  const all = Object.values(nodes).filter(n => n.title && KIND_SEC[n.kind] && n.el);
+  const all = Object.values(nodes).filter(n => n.title && KIND_SEC[n.kind] && (n.lazy || n.el));
   const score = n => { const t = (n.title + ' ' + (n.sub || '') + ' ' + (n.text || '')).toLowerCase(); if (!q) return ['character', 'map', 'book', 'session', 'thread', 'person', 'table'].includes(n.kind) ? 1 : 0;
     const i = n.title.toLowerCase().indexOf(q); if (i === 0) return 3; if (i > 0) return 2; return q.split(/\s+/).every(w => t.includes(w)) ? 1 : 0; };
   all.map(n => [score(n), n]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 10).forEach(([, n]) => out.push({ k: KIND_SEC[n.kind], t: n.title, sub: n.sub, icon: n.icon, run: () => flyTo(n.id) }));
@@ -3163,7 +3196,7 @@ function frame(now) {
     const zooming = cam.s !== lblS && now - lblT < LBL_EVERY;
     if (zooming) lblWait = true;
     else { labelPass(); if (typeof knobsPass === 'function') knobsPass(); lblS = cam.s; lblT = now; lblWait = false; }
-    edgeArrows(); drawThreads(); pagesPass(); }
+    edgeArrows(); drawThreads(); pagesPass(); regionsPass(); }
   else if (lblWait) dirty = true;   // come back for the fades once the interval has passed
   requestAnimationFrame(frame);
 }
