@@ -603,7 +603,7 @@ const statGeo = {}; let statTpl = null;   // statTpl: the first card measured, a
 let measBox = null;
 function measurer(card, slot = 0) {   // slot 0: a card measured at once; slot 1: the one being measured in quiet moments
   if (!measBox) { measBox = document.createElement('div'); measBox.className = 'chapblk shellmeasure'; measBox.setAttribute('aria-hidden', 'true');
-    measBox.style.cssText = 'position:fixed;left:-30000px;top:0;width:1800px;height:1100px;pointer-events:none;contain:strict;content-visibility:visible;overflow:hidden;transform:none;box-shadow:none;background:none';   // off screen, so never painted
+    measBox.style.cssText = 'position:fixed;left:-30000px;top:0;width:1800px;height:1100px;pointer-events:none;contain:strict;visibility:hidden;content-visibility:visible;overflow:hidden;transform:none;box-shadow:none;background:none';   // off screen and hidden: laid out, never painted (a painted change anywhere costs a pass over the whole table)
     document.body.appendChild(measBox); }
   while (measBox.children.length < 2) measBox.appendChild(document.createElement('div'));
   let c = measBox.children[slot];
@@ -628,7 +628,7 @@ function readStat(card, c) {
   const at = r => [(r.left - fr.left) / z, (r.top - top) / z, r.width / z, r.height / z].map(v => Math.round(v * 10) / 10);
   const walk = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
   for (let t; (t = walk.nextNode());) { const el = t.parentElement; if (!t.data.trim() || head.contains(el)) continue;
-    const cs = getComputedStyle(el), col = rgbOf(cs.color); if (!col || cs.visibility === 'hidden') continue; const fs = parseFloat(cs.fontSize);
+    const cs = getComputedStyle(el), col = rgbOf(cs.color); if (!col) continue; const fs = parseFloat(cs.fontSize);
     const rg = document.createRange(); rg.selectNodeContents(t);
     for (const r of rg.getClientRects()) { if (r.width < 0.5) continue; const [x, y, w, h] = at(r), lh = fs * (fs >= 20 ? 0.62 : 0.5), last = L[L.length - 1];
       const bar = { x, y: y + h * 0.5 - lh * 0.45, w, h: lh, c: rgbaCss(col, inkA(el, fs)) };

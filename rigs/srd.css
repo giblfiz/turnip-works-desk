@@ -115,11 +115,11 @@
 .statcard .srdabx .die.wide { height: 28px; padding: 0 7px; font-size: 14px; }
 .statcard .srdmod { font-size: 16px; }
 .statcard .mfit { transform-origin: 0 0; }
-/* a stat card off screen is not laid out or painted (it holds ~150 elements; there are 331) */
-.bookcard { content-visibility: auto; contain-intrinsic-size: 800px 1000px; contain: strict; }
-/* once the table has settled (html.settled, src/app.js), cards are ordinary content too: on a tree shelf a pan brings dozens
-   of small stat cards back on screen at once, and on auto each was laid out and painted in that frame (2026-11-30) */
-html.settled .bookcard { content-visibility: visible; }
+/* a card is its own layout world (contain: strict). It used to skip layout and paint off screen (content-visibility: auto)
+   until the table settled; since 12-02 a far card is a small shell (srd-ui.js) and fits relay out only the fitted block,
+   so cards and chapter blocks are ordinary content from the start: switching them on at "settled" was itself a ~4 s
+   layout-and-paint task at 4x CPU in the first minute, which stalled touch gestures */
+.bookcard { contain: strict; }
 .statcard:not(.drawn) { padding: 30px; }
 .statcard:not(.drawn) h3 { font-size: 46px; }
 .statcard:not(.drawn) .t { font-size: 24px; }
@@ -128,9 +128,6 @@ html.settled .bookcard { content-visibility: visible; }
 .statcard .mder .k { font-size: 11px; letter-spacing: .03em; }
 .statcard .mab .srdabx > .k { font-size: 10px; letter-spacing: .02em; }
 .statcard .srdsv { font-size: 12px; gap: 3px; }
-/* the book's chapter blocks (fixed boxes) are laid out only when on screen: the sheets fit themselves at load with many
-   measurements, and each one otherwise laid out this whole 364-page book again (~0.7 s at first load) */
-.chapblk { content-visibility: auto; }
 /* class cards on the tree shelf */
 .classcard { padding: 0; }
 .classcard .clfit { position: absolute; left: 34px; top: 30px; }
