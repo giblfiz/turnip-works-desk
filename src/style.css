@@ -858,3 +858,6 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
 .lshell { position: absolute !important; inset: 0 !important; margin: 0 !important; pointer-events: none; }
 .lsimg { position: absolute; pointer-events: none; }
 .lstext { position: absolute; margin: 0; pointer-events: none; transform-origin: 0 0; overflow: visible; display: block; }
+.lslip, .lslip-pg { position: absolute; pointer-events: none; }
+.lslip { background: repeating-linear-gradient(180deg, transparent 0 5px, color-mix(in srgb, var(--ink-2, #4a3a2a) 34%, transparent) 5px 12px, transparent 12px 19.6px); }
+.lslip-pg { background: linear-gradient(color-mix(in srgb, var(--ochre, #a8770f) 45%, transparent), color-mix(in srgb, var(--ochre, #a8770f) 45%, transparent)) 0 50% / 34% 70% no-repeat; }

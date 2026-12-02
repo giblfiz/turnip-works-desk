@@ -885,6 +885,9 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
 .lshell { position: absolute !important; inset: 0 !important; margin: 0 !important; pointer-events: none; }
 .lsimg { position: absolute; pointer-events: none; }
 .lstext { position: absolute; margin: 0; pointer-events: none; transform-origin: 0 0; overflow: visible; display: block; }
+.lslip, .lslip-pg { position: absolute; pointer-events: none; }
+.lslip { background: repeating-linear-gradient(180deg, transparent 0 5px, color-mix(in srgb, var(--ink-2, #4a3a2a) 34%, transparent) 5px 12px, transparent 12px 19.6px); }
+.lslip-pg { background: linear-gradient(color-mix(in srgb, var(--ochre, #a8770f) 45%, transparent), color-mix(in srgb, var(--ochre, #a8770f) 45%, transparent)) 0 50% / 34% 70% no-repeat; }
 /* ---- Theme: fantasy (H, 29 Nov: "looks per game genre … make it look like it belongs to a classic fantasy sourcebook").
    A table declares its genre (src/scripts-<sys>.html: <!-- genre: fantasy -->); the head script then sets
    <html data-style="fantasy" data-variant="leather|parchment|candle">. All three variants share the sourcebook print:
@@ -2352,7 +2355,7 @@ function lsHydrate(e) { for (let x = e; x && x !== world; x = x.parentElement) i
 // a kind that keeps an item's contents as they are while it is far (see above)
 function freezeKind(o) {
   const K = { inPx: 90, outPx: 45, ...o, isShell: el => !!(o.root ? o.root(el) : el)?._lsHtml && (o.root ? o.root(el) : el)._lsShell === (o.root ? o.root(el) : el).firstElementChild,
-    read(el) { const r = o.root ? o.root(el) : el; if (r) el._lsPend = { r, first: r.firstElementChild, html: r.innerHTML, sh: shellOf(r, o.bigAt) }; },
+    read(el) { const r = o.root ? o.root(el) : el; if (r) el._lsPend = { r, first: r.firstElementChild, html: r.innerHTML, sh: o.shell ? o.shell(r) : shellOf(r, o.bigAt) }; },
     write(el) { const p = el._lsPend; if (!p) return; el._lsPend = null; if (p.r.firstElementChild !== p.first || !p.r.isConnected) return; p.r._lsHtml = p.html; p.r.innerHTML = p.sh; p.r._lsShell = p.r.firstElementChild; },
     dehydrate(el) { K.read(el); K.write(el); },
     hydrate(el) { const r = o.root ? o.root(el) : el; if (!r || r._lsShell !== r.firstElementChild) return; r.innerHTML = r._lsHtml; r._lsHtml = null; r._lsShell = null; o.after?.(el); } };
@@ -3973,10 +3976,14 @@ document.addEventListener('click', ev => {
 }, true);
 // live shells (see liveShells): the rulebook's slips and class cards, and the character sheets outside their builders
 { const book = [...world.querySelectorAll('.entry:not(.bookcard)')];
-  // (a slip's title reads from ~40 px; a class card's name from ~50)
-  freezeKind({ name: 'slip', items: () => book, box: e => nodes[e.dataset.id]?.box, inPx: 40, outPx: 22, bigAt: 0.06 });
+  // (a slip's title reads from ~40 px; a class card's level table shows its columns from ~30)
+  // A slip's shell keeps its title and picture as they are and draws its text and page tab as a run of lines and a tab,
+  // in the same boxes (a slip is simple and there are ~1,600: a measured painting of each took ~7 ms at 4x CPU to put in)
+  freezeKind({ name: 'slip', items: () => book, box: e => nodes[e.dataset.id]?.box, inPx: 40, outPx: 22,
+    shell: e => [...e.children].map(c => c.tagName === 'IMG' || c.tagName === 'H3' ? c.outerHTML
+      : c.offsetHeight && (c.classList.contains('t') || c.classList.contains('pg')) ? `<div class="${c.classList.contains('t') ? 'lslip' : 'lslip-pg'}" style="left:${c.offsetLeft}px;top:${c.offsetTop}px;width:${c.offsetWidth}px;height:${c.offsetHeight}px"></div>` : '').join('') });
   const cls = [...world.querySelectorAll('.classcard')];
-  freezeKind({ name: 'class card', items: () => cls.filter(c => c._fit), box: e => nodes[e.dataset.id]?.box, inPx: 50, outPx: 28, bigAt: 0.05 });
+  freezeKind({ name: 'class card', items: () => cls.filter(c => c._fit), box: e => nodes[e.dataset.id]?.box, inPx: 30, outPx: 16, bigAt: 0.05 });
   freezeKind({ name: 'sheet', items: () => PCS.map(pc => sheetEls[pc.id]).filter(Boolean), box: e => nodes[e.dataset.id]?.box, inPx: 300, outPx: 170, bigAt: 0.012,
     root: e => e.querySelector(':scope > .main'), pinned: e => state.build?.pc === e.dataset.id || threadSrc?.pcId === e.dataset.id, after: e => fitSections(e) }); }
 window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null };   // for tests
