@@ -2717,7 +2717,7 @@ function fitStat(card) { for (const _ of fitStatSteps(card)); }
 // nothing moves or pops; when it is far again (under ~45 px, or well off screen) it goes back to its shell in a quiet
 // moment. Anything aimed at a card (flyTo, the quickbar's "monster goblin", "add 3 goblin") draws it in full first.
 const SHELL_IN = 90, SHELL_OUT = 45;             // on-screen card width, px
-const statGeo = {};                               // pid → { z, hh, gh, bg }: where the shell paints (memory only)
+const statGeo = {}; let statTpl = null;   // statTpl: the first card measured, a stand-in for cards not measured yet                               // pid → { z, hh, gh, bg }: where the shell paints (memory only)
 let measBox = null;
 function measurer(card, slot = 0) {   // slot 0: a card measured at once; slot 1: the one being measured in quiet moments
   if (!measBox) { measBox = document.createElement('div'); measBox.className = 'chapblk shellmeasure'; measBox.setAttribute('aria-hidden', 'true');
@@ -2761,14 +2761,15 @@ function readStat(card, c) {
     const bg = rgbOf(cs.backgroundColor); if (bg) R.push(`linear-gradient(${rgbaCss(bg)},${rgbaCss(bg)}) ${x}px ${y}px / ${w}px ${h}px no-repeat`); });
   const lay = (o) => `linear-gradient(${o.c},${o.c}) ${o.x}px ${Math.round(o.y * 10) / 10}px / ${o.w}px ${Math.round(o.h * 10) / 10}px no-repeat`;
   const g = { z, hh, gh: Math.max(0, f.offsetHeight - hh - 8), bg: [...L.map(lay), ...B.map(lay), ...R].join(',') };
-  statGeo[card.dataset.pid] = g; c.innerHTML = ''; c.className = ''; delete c.dataset.pid; return g;
+  statGeo[card.dataset.pid] = g; if (!statTpl) { statTpl = g; tplSwap(); } c.innerHTML = ''; c.className = ''; delete c.dataset.pid; return g;
 }
 // the shell: the card's header for real, the rest painted by one element at the full card's places
 // before a card is measured its fit is estimated from how much it holds (as the full card's first draw always was)
 const estZ = m => Math.min(1.2, 1.15 * Math.sqrt(800 / Math.max(800, statCardHtml(m).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').length)));
 function shellHtml(card, m) {
   const g = statGeo[card.dataset.pid], c = statFit[card.dataset.pid], z = g ? g.z : Array.isArray(c) ? c[0] : c || estZ(m);
-  const body = g ? `<div class="mgreek" style="height:${g.gh}px;background:${g.bg}"></div>` : `<div class="mgreek est"></div>`;
+  // not measured yet: the shapes of a typical card (the first one measured, a plain run of lines before that)
+  const t = g || statTpl, body = t ? `<div class="mgreek${g ? '' : ' est'}" style="height:${t.gh}px;background:${t.bg}"></div>` : `<div class="mgreek est"></div>`;
   return `<div class="fit mfit mshell" style="width:${(CARDW - 40) / z}px;transform:scale(${z})">${statHeadHtml(m)}${body}</div>`;
 }
 function shellStat(card) {
@@ -2783,6 +2784,8 @@ function renderStat(card, now) {
   card.innerHTML = statCardHtml(m); card._drawn = true; card._shell = false; card.classList.add('drawn');
   setStat(card.firstElementChild, CARDW - 40, Array.isArray(c) ? c[0] : c || 1); decorateCounts(card);
 }
+// once a typical card is known, the shells drawn as plain lines take its shapes (one batch)
+function tplSwap() { setTimeout(() => { for (const c of stats) if (c._shell && !statGeo[c.dataset.pid]) shellStat(c); }, 0); }
 const hydrate = card => { if (card && card._shell) renderStat(card); };
 // warming: in quiet moments the cards nearest the view are measured, a few layouts at a time (slices of ~6 ms, so none
 // is a long task and a gesture is never kept waiting), and their shells redrawn from what was read, a batch at a time
@@ -2816,7 +2819,7 @@ function statPass() {
     const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
     const near = x0 < vw + mx && y0 < vh + my && x0 + w > -mx && y0 + h > -my;
     // near and big enough: draw in full; near, smaller, and still drawn from an estimate: measure it and redraw the shell
-    if (c._shell) { if (near && (w >= SHELL_IN || (!c._g && w >= 12))) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), c, w >= SHELL_IN]); }
+    if (c._shell) { if (near && (w >= SHELL_IN || (!c._g && w >= 6))) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), c, w >= SHELL_IN]); }
     else if (c._drawn && (w < SHELL_OUT || !(x0 < vw + vw && y0 < vh + vh && x0 + w > -vw && y0 + h > -vh))) far++; }
   if (todo.length) { todo.sort((a, b) => a[0] - b[0]); const t0 = performance.now(), budget = busy ? 6 : 14;
     for (const [, c, full] of todo) { if (performance.now() - t0 > budget) { dirty = true; break; }
