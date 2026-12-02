@@ -3272,7 +3272,11 @@ window.addEventListener('pointermove', ev => {
   if (ptrs.has(ev.pointerId)) ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
   if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
     cam.x -= (cx - pinch.cx) / cam.s; cam.y -= (cy - pinch.cy) / cam.s; zoomAt(cx, cy, d / pinch.d); pinch = { d, cx, cy }; suppressClickUntil = performance.now() + 400; return; }
-  if (dragNote) { const n = dragNote; n.nt.x = n.ox + (ev.clientX - n.sx) / cam.s; n.nt.y = n.oy + (ev.clientY - n.sy) / cam.s; place(n.e, n.nt.x, n.nt.y); nodes[n.nt.id].box = { ...nodes[n.nt.id].box, x: n.nt.x, y: n.nt.y }; return; }
+  // a note or picture being dragged rides on a transform (its own compositor layer while it moves); its left/top are
+  // written once, on release. Moving left/top at every frame relaid and repainted the whole table (~6 fps at 4x CPU).
+  if (dragNote) { const n = dragNote; n.nt.x = n.ox + (ev.clientX - n.sx) / cam.s; n.nt.y = n.oy + (ev.clientY - n.sy) / cam.s;
+    if (!n.lift) { n.lift = true; n.e.style.willChange = 'transform'; }
+    n.e.style.transform = `translate3d(${n.nt.x - n.ox}px, ${n.nt.y - n.oy}px, 0)`; nodes[n.nt.id].box = { ...nodes[n.nt.id].box, x: n.nt.x, y: n.nt.y }; return; }
   if (!pan) return;
   const dx = ev.clientX - pan.sx, dy = ev.clientY - pan.sy;
   if (!pan.moved && Math.hypot(dx, dy) < (pan.touch ? 9 : 4)) return;
@@ -3287,7 +3291,7 @@ window.addEventListener('pointermove', ev => {
 const up = ev => {
   const wasPinch = !!pinch; ptrs.delete(ev.pointerId); clearTimeout(press?.t); press = null;
   if (ptrs.size < 2) pinch = null;
-  if (dragNote) { dragNote = null; persist(); }
+  if (dragNote) { const n = dragNote; dragNote = null; if (n.lift) { place(n.e, n.nt.x, n.nt.y); n.e.style.transform = ''; n.e.style.willChange = ''; } persist(); }
   if (wasPinch && ptrs.size === 1) { const [id, p] = [...ptrs.entries()][0]; startPan({ clientX: p.x, clientY: p.y, pointerType: 'touch', target: document.body }); pan.moved = true; return; }
   if (pan?.moved) {
     suppressClickUntil = performance.now() + 350;
