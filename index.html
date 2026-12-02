@@ -1344,7 +1344,6 @@ html.settled .chapblk { content-visibility: visible; }
 <div id="toast" hidden></div>
 <div id="qbar" role="search"><button id="qback" hidden title="Back (⌘[)" aria-label="Back">‹</button><svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><textarea id="qin" rows="1" spellcheck="false" placeholder="Jump or do: tusk guns, roll 6 tn 4, new runner, round order…" aria-label="Quickbar"></textarea><kbd>/</kbd></div>
 <div id="qres" hidden></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="books/fingerprints.js"></script>
 <script src="rigs/ssr2.js"></script>
 <script src="campaign.js"></script>
@@ -3442,8 +3441,16 @@ async function openCopy(file) {
   await bookStore.put(PRINT ? PRINT.sha256 : h, new Blob([buf], { type: 'application/pdf' }));
   await loadPdf(buf); historyNote(`Opened your copy of ${C.book.title}`); return true;
 }
+// pdf.js (320 KB from the CDN) loads only when a copy of the book is opened or kept in this browser: it used to be a
+// blocking script on every table, read before anything was drawn, though most visitors never open a copy.
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+let pdfjsP = null;
+function pdfjsReady() {
+  if (window.pdfjsLib) return Promise.resolve(true);
+  return pdfjsP || (pdfjsP = new Promise(res => { const s = document.createElement('script'); s.src = PDFJS; s.onload = () => res(!!window.pdfjsLib); s.onerror = () => { pdfjsP = null; res(false); }; document.head.appendChild(s); }));
+}
 async function loadPdf(buf) {
-  if (!window.pdfjsLib) { pdfFailed = true; return; }
+  if (!(await pdfjsReady())) { pdfFailed = true; return; }
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise; copyState = 'open';
   pageFrames.forEach(o => { o._thumb = null; o._res = 0; o.el.querySelector('.ph').textContent = o.n; });
@@ -3479,7 +3486,7 @@ function placeArt(a) {
 }
 (async () => {
   try {
-    if (!window.pdfjsLib) throw new Error('pdf.js did not load');
+    if (!PRINT && !(await pdfjsReady())) throw new Error('pdf.js did not load');
     if (!PRINT) { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       pdfDoc = await pdfjsLib.getDocument(C.book.file).promise; dirty = true; cutArt(); return; }   // no stencil: the developer's own file
     const blob = await bookStore.get(PRINT.sha256);
@@ -3639,7 +3646,7 @@ function setLook(k) { const before = STYLE();
   k = window.DESK_LOOK ? window.DESK_LOOK.apply(k) : (document.documentElement.dataset.style = k);
   try { localStorage.setItem(window.DESK_LOOK?.key || 'turnip-almanac-style', k); } catch {}
   const u = new URL(location.href); if (u.searchParams.has('look')) { u.searchParams.set('look', k); history.replaceState(history.state, '', u); }
-  tuneApply(); labelsTheme(); dirty = true; if (typeof paperAll === 'function') setTimeout(paperAll, 50);
+  tuneApply(); labelsTheme(); dirty = true; if (typeof paperStart === 'function') paperStart(); if (typeof paperAll === 'function') setTimeout(paperAll, 50);
   if (STYLE() !== before) document.fonts?.ready.then(() => { PCS.forEach(renderSheet); sessionEls.forEach(x => fitCard(x.card)); renderTable(); dirty = true; }); }   // variants of one style share fonts and fits
 (() => {
   const b = document.createElement('button'); b.type = 'button'; b.id = 'qopts'; b.title = 'Options'; b.setAttribute('aria-label', 'Options');
@@ -3678,8 +3685,9 @@ function makeChew(seed, amp) {
   }
   g.closePath(); g.fill(); return c.toDataURL();
 }
-[[7, 9], [131, 11], [977, 8]].forEach(([sd, amp]) => CHEW.push(makeChew(sd, amp)));
-CHEW.forEach((u, i) => document.documentElement.style.setProperty(`--chew${i + 1}`, `url(${u})`));
+// (only the pulp look draws chewed edges: other looks never make the tiles; tuneApply makes them on a switch to pulp)
+if (STYLE() === 'pulp') { [[7, 9], [131, 11], [977, 8]].forEach(([sd, amp]) => CHEW.push(makeChew(sd, amp)));
+  CHEW.forEach((u, i) => document.documentElement.style.setProperty(`--chew${i + 1}`, `url(${u})`)); }
 
 // ---- the look tuner (H, 16 Nov: "we are going to need a hand tuner"): sliders over the live canvas for the dials of the
 // worn-paper look. Saved per browser; "Copy settings" puts them on the clipboard to send back.
@@ -3711,7 +3719,7 @@ function tuneApply(t = tuneGet()) {
   r.setProperty('--btn-ledge', `hsl(${v('btnh')} ${Math.min(100, v('btns') + 10)}% ${Math.max(4, v('btnl') - 34)}%)`); r.setProperty('--btn-corner', v('btnr') + 'px');
   if (['pchew', 'pburnw', 'pburn', 'pcorner'].some(k => tuneApply['_' + k] !== v(k))) { ['pchew', 'pburnw', 'pburn', 'pcorner'].forEach(k => tuneApply['_' + k] = v(k)); if (typeof paperAll === 'function') paperAll(); }
   const chewKey = v('chew') + ':' + v('corner');
-  if (tuneApply._chew !== chewKey) { tuneApply._chew = chewKey; const k = 80 / Math.max(6, v('corner'));   // world px → tile px
+  if (STYLE() === 'pulp' && tuneApply._chew !== chewKey) { tuneApply._chew = chewKey; const k = 80 / Math.max(6, v('corner'));   // world px → tile px
     [[7, 1], [131, 1.25], [977, .85]].forEach(([sd, f], i) => r.setProperty(`--chew${i + 1}`, `url(${makeChew(sd, Math.min(36, v('chew') * f * k))})`)); }
 }
 function openTuner() {
@@ -3780,7 +3788,10 @@ function paperAll() { if (!PAPER_SEL) return; document.querySelectorAll(PAPER_SE
 function paperFlush() { const t0 = performance.now(); for (const e of paperQ) { paperQ.delete(e); paperize(e); if (performance.now() - t0 > 30) { paperT = setTimeout(paperFlush, 30); return; } } }
 var paperRO = new ResizeObserver(es => { es.forEach(x => paperQ.add(x.target)); clearTimeout(paperT); paperT = setTimeout(paperFlush, 120); });
 function paperWatch() { document.querySelectorAll(PAPER_SEL).forEach(e => { if (!e._pw) { e._pw = 1; paperRO.observe(e); } }); paperAll(); }
-paperWatch(); new MutationObserver(() => { clearTimeout(paperWatch._t); paperWatch._t = setTimeout(paperWatch, 300); }).observe(world, { childList: true });
+// (only the pulp look draws these papers: other looks start watching on a switch to pulp, see setLook)
+const paperMO = new MutationObserver(() => { clearTimeout(paperWatch._t); paperWatch._t = setTimeout(paperWatch, 300); });
+function paperStart() { if (paperStart.on || STYLE() !== 'pulp') return; paperStart.on = true; paperWatch(); paperMO.observe(world, { childList: true }); }
+paperStart();
 // ---- controls one zoom level deeper (H, 20 Nov): a card's visibility menu lives on the card, drawn small under an icon.
 // The icon fades as you zoom in on it, the way headline labels do, and then the menu is what you are looking at (nothing
 // appears or vanishes: E1). Clicking the icon flies you in. Pointer software by design: no keyboard or screen-reader path.
