@@ -20,6 +20,8 @@ with sync_playwright() as pw:
         p = b.new_page(viewport={'width': 1400, 'height': 900}); errs = []
         p.on('pageerror', lambda e: errs.append(str(e)))
         p.goto(sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8471/'); p.wait_for_timeout(3000)
+        # sheets far away are live shells (src/app.js, liveShells): draw each in full, as coming near would, then scan
+        p.evaluate("document.querySelectorAll('#world .sheet').forEach(s => almanac.lsHydrate && almanac.lsHydrate(s))"); p.wait_for_timeout(300)
         out = p.evaluate(SCAN) + ['pageerror: ' + e for e in errs]
         print(eng, 'OK' if not out else out); bad += len(out); b.close()
 sys.exit(1 if bad else 0)

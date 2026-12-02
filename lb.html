@@ -2412,7 +2412,7 @@ function shellOf(root, bigAt = 0.035) {
   const big = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let t; (t = walk.nextNode());) { if (!t.data.trim()) continue; const e = t.parentElement; if (big.some(x => x.contains(e))) continue;
     const rg = document.createRange(); rg.selectNodeContents(t); const r0 = rg.getClientRects()[0]; if (!r0 || r0.height / k < bigAt * root.offsetWidth) continue;
-    if (e.querySelector('img') || e.closest('button, label, .opt') || unseen(e, root)) continue; big.push(e); }
+    if (e.querySelector('img, button, input, select') || e.closest('button, label, .opt') || unseen(e, root)) continue; big.push(e); }
   const texts = big.map(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e), sc = (r.width / (e.offsetWidth || 1)) / k, c = e.cloneNode(true);
     c.removeAttribute('class'); c.removeAttribute('data-go'); c.removeAttribute('data-rule-of'); c.removeAttribute('tabindex'); c.removeAttribute('role'); c.removeAttribute('contenteditable');
     c.className = 'lstext'; ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'textTransform', 'fontVariantCaps', 'color', 'textAlign', 'whiteSpace', 'textShadow', 'paddingLeft', 'paddingTop', 'paddingRight', 'paddingBottom', 'boxSizing'].forEach(p => c.style[p] = cs[p]);
@@ -4024,7 +4024,7 @@ document.addEventListener('click', ev => {
   freezeKind({ name: 'class card', items: () => cls.filter(c => c._fit), box: e => nodes[e.dataset.id]?.box, inPx: 50, outPx: 28, bigAt: 0.05 });
   freezeKind({ name: 'sheet', items: () => PCS.map(pc => sheetEls[pc.id]).filter(Boolean), box: e => nodes[e.dataset.id]?.box, inPx: 300, outPx: 170, bigAt: 0.012,
     root: e => e.querySelector(':scope > .main'), pinned: e => state.build?.pc === e.dataset.id || threadSrc?.pcId === e.dataset.id, after: e => fitSections(e) }); }
-window.almanac = { cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null };   // for tests
+window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null };   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
 // the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary
