@@ -160,7 +160,7 @@ def main():
                 for i in range(a.loads):
                     ctx = b.new_context(viewport={'width': 1920, 'height': 1080}); p = ctx.new_page(); p.add_init_script(INIT)
                     cdp = ctx.new_cdp_session(p); cdp.send('Emulation.setCPUThrottlingRate', {'rate': thr})
-                    t0 = time.time(); p.goto(url, wait_until='load'); tl = time.time() - t0
+                    t0 = time.time(); p.goto(url, wait_until='load', timeout=240000); tl = time.time() - t0
                     m0 = time_to_settled(p)
                     m = p.evaluate("""() => { const n = performance.getEntriesByType('navigation')[0], fcp = performance.getEntriesByName('first-contentful-paint')[0];
                       const lt = window.__lt; return { fcp: fcp && Math.round(fcp.startTime), load: Math.round(n.loadEventEnd), lt: window.__lt.length, ltms: Math.round(window.__lt.reduce((s, x) => s + x[1], 0)), longest: Math.round(Math.max(0, ...window.__lt.map(x => x[1]))), nodes: document.getElementsByTagName('*').length }; }""")
@@ -170,7 +170,7 @@ def main():
             if not only or 'early' in only:
                 ctx = b.new_context(viewport={'width': 1920, 'height': 1080}); p = ctx.new_page(); p.add_init_script(INIT)
                 cdp = ctx.new_cdp_session(p); cdp.send('Emulation.setCPUThrottlingRate', {'rate': thr})
-                p.goto(url, wait_until='load'); p.wait_for_timeout(800)
+                p.goto(url, wait_until='load', timeout=240000); p.wait_for_timeout(800)
                 pt = free_point(p, (0.5, 0.5))
                 R['early'] = run_gesture(b, p, a.outdir, f'early-{thr}x', drag(p, pt))
                 print(f'{thr}x early', {k: R['early'][k] for k in ("frames", "p50", "p95", "max", "over20", "longtasks", "longtask_ms", "longest")}, flush=True)
@@ -178,7 +178,7 @@ def main():
                 ctx.close()
             ctx = b.new_context(viewport={'width': 1920, 'height': 1080}); p = ctx.new_page(); p.add_init_script(INIT)
             errs = []; p.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); p.on('pageerror', lambda e: errs.append(str(e)))
-            p.goto(url, wait_until='load'); time_to_settled(p, quiet=3000); settle(p, 500)
+            p.goto(url, wait_until='load', timeout=240000); time_to_settled(p, quiet=3000); settle(p, 500)
             if a.copy:
                 p.set_input_files('[data-opencopy]', a.copy); p.wait_for_function('almanac.pdfState().ok', timeout=60000)
                 p.evaluate("almanac.flyTo(almanac.nodes['part-204'] ? 'part-204' : 'sec-bestiary')"); p.wait_for_timeout(4000); settle(p, 6000)
