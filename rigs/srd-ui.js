@@ -611,6 +611,11 @@ function measurer(card, slot = 0) {   // slot 0: a card measured at once; slot 1
   c.dataset.pid = card.dataset.pid; return c;
 }
 const rgbOf = s => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return v.length >= 3 && (v[3] ?? 1) > 0.05 ? v : null; };
+// how dark a line of text reads from afar: small text is thin and pale, big numbers dense, a key's label faint on its face
+const inkA = (el, fs) => el.closest('button') ? 0.4 : fs >= 20 ? 0.9 : 0.55;
+// a key's face from afar: its gradient's stops averaged, a shade darker for its ledge
+const keyRgb = cs => { const all = [...(cs.backgroundImage || '').matchAll(/rgba?\(([^)]+)\)/g)].map(m => m[1].split(/[ ,/]+/).filter(Boolean).map(Number)).filter(v => (v[3] ?? 1) > 0.05);
+  const v = all.length ? [0, 1, 2].map(i => all.reduce((t, c) => t + c[i], 0) / all.length * 0.88) : rgbOf(cs.backgroundColor); return v ? v.map(Math.round) : null; };
 const rgbaCss = (v, a = 1) => `rgba(${v[0]},${v[1]},${v[2]},${+((v[3] ?? 1) * a).toFixed(2)})`;
 // measure one card: its fit (fitStat, as before) and the shapes its shell paints, in the fit's own units
 function measureStat(card) {
@@ -625,10 +630,10 @@ function readStat(card, c) {
   for (let t; (t = walk.nextNode());) { const el = t.parentElement; if (!t.data.trim() || head.contains(el)) continue;
     const cs = getComputedStyle(el), col = rgbOf(cs.color); if (!col || cs.visibility === 'hidden') continue; const fs = parseFloat(cs.fontSize);
     const rg = document.createRange(); rg.selectNodeContents(t);
-    for (const r of rg.getClientRects()) { if (r.width < 0.5) continue; const [x, y, w, h] = at(r), lh = fs * 0.5, last = L[L.length - 1];
-      const bar = { x, y: y + h * 0.5 - lh * 0.45, w, h: lh, c: rgbaCss(col, 0.62) };
+    for (const r of rg.getClientRects()) { if (r.width < 0.5) continue; const [x, y, w, h] = at(r), lh = fs * (fs >= 20 ? 0.62 : 0.5), last = L[L.length - 1];
+      const bar = { x, y: y + h * 0.5 - lh * 0.45, w, h: lh, c: rgbaCss(col, inkA(el, fs)) };
       if (last && last.c === bar.c && Math.abs(last.y - bar.y) < 1 && bar.x - (last.x + last.w) < fs * 0.7 && bar.x >= last.x) last.w = bar.x + bar.w - last.x; else L.push(bar); } }
-  f.querySelectorAll('button, .chip').forEach(b => { if (head.contains(b)) return; const cs = getComputedStyle(b), col = rgbOf(cs.backgroundColor) || rgbOf(cs.backgroundImage);
+  f.querySelectorAll('button, .chip').forEach(b => { if (head.contains(b)) return; const cs = getComputedStyle(b), col = keyRgb(cs);
     if (col) { const [x, y, w, h] = at(b.getBoundingClientRect()); B.push({ x, y, w, h, c: rgbaCss(col) }); } });
   f.querySelectorAll('*').forEach(e => { if (head.contains(e) || e.matches('button, .chip, button *, .chip *')) return; const cs = getComputedStyle(e), r = e.getBoundingClientRect(); if (!r.width) return;
     const [x, y, w, h] = at(r), bb = parseFloat(cs.borderBottomWidth), bc = rgbOf(cs.borderBottomColor);
