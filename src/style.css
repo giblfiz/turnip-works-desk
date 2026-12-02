@@ -849,3 +849,7 @@ html.settled .chapblk { content-visibility: visible; }
 .ghead.gpages { font-weight: 500; color: var(--ink-3); }
 .pageband { background: #0000000d; border-radius: 6px; }
 .shelfloose { pointer-events: none; } .shelfloose > * { pointer-events: auto; }
+/* a builder far away is a shell (app.js, "builders as live shells"): each cell's own box, painted inside with the shapes
+   its contents make; before they are measured, a plain run of lines */
+.bstep.cell > .bfit.bshell { position: absolute; inset: 0; padding: 0; }
+.bstep.cell > .bfit.bshell.est { background: repeating-linear-gradient(180deg, transparent 0 46px, #2b1d1422 46px 62px, transparent 62px 84px) 0 0 / 100% 100% content-box; padding: 40px 34px; box-sizing: border-box; }

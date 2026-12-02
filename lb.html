@@ -2276,13 +2276,95 @@ const resolveSrc = (pc, id) => id.startsWith('B:') ? `b-${pc.id}-${id.slice(2)}`
 function stepper(pc, path, v, min, max, lab) {
   return `<div class="stepper"><button data-act="inc" data-pc="${pc.id}" data-path="${path}" data-d="-1" data-min="${min}" data-max="${max}" ${v <= min ? 'disabled' : ''} aria-label="Lower ${lab}">−</button><output>${v}</output><button data-act="inc" data-pc="${pc.id}" data-path="${path}" data-d="1" data-min="${min}" data-max="${max}" ${v >= max ? 'disabled' : ''} aria-label="Raise ${lab}">+</button></div>`;
 }
-function builderInner(pc, S) {
+function builderInner(pc, S, full = builderLive(pc)) {
   if (typeof BAREA === 'undefined')
     return BCOLS.map((col, i) => `<div class="bcol" style="left:${30 + i * (BIW + BGAP)}px;width:${BIW}px">${col.map(k => stepHtml(pc, S, k)).join('')}</div>`).join('');
   // golden cells (E2 at the builder's scale): the steps, in Tab order, split into cells near the golden ratio, each cell
   // sized by how much its step holds. The cells never move; a step's contents are scaled and reflowed to fill its own cell.
-  return builderCells().map(c => stepHtml(pc, S, c.i.k).replace(/^<div class="bstep"([^>]*)>/, `<div class="bstep cell"$1 style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px"><div class="bfit">`) + '</div>').join('');
+  // A builder far away is a shell: its cells for real (their paper, edges and ids), each painted inside by one element
+  // where its contents are (see "builders as live shells" below).
+  const g = bGeo[pc.id], geo = g && g.sig === bSig(pc) ? g.cells : null;
+  return builderCells().map(c => { const h = stepHtml(pc, S, c.i.k), at = `style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px"`;
+    if (full) return h.replace(/^<div class="bstep"([^>]*)>/, `<div class="bstep cell"$1 ${at}><div class="bfit">`) + '</div>';
+    const bg = geo?.[c.i.k]; if (!geo && bGeoAsk) bGeoAsk(); return h.match(/^<div class="bstep"[^>]*>/)[0].replace(/^<div class="bstep"([^>]*)>/, `<div class="bstep cell"$1 ${at}><div class="bfit bshell${bg ? '' : ' est'}"${bg ? ` style="background:${bg}"` : ''}></div></div>`); }).join('');
 }
+// ---- builders as live shells (2026-12-02, docs/PERFORMANCE.md §2). A builder (~570 elements, and ~40 cells to fit) is
+// drawn in full only when it nears readable size (~150 px on screen), when it is clicked, or while it is the builder in
+// use (Tab, a flight to a step). Far away its cells are shells: each cell's own box, painted inside with the shapes its
+// contents make (text as strokes of their colour, keys as blocks of their face), measured from a full draw out of sight
+// in quiet moments after load, again whenever the choices or the look change. Nothing on the sheet moves when it fills.
+const bMounted = new Set(), bGeo = {};
+const bSig = pc => STYLE() + ':' + (document.documentElement.dataset.variant || '') + ':' + JSON.stringify(choicesOf(pc));
+function builderLive(pc) { return typeof BAREA === 'undefined' || bMounted.has(pc.id) || state.build?.pc === pc.id; }
+function builderMount(pc, on = true) {
+  if (!pc || (on ? bMounted.has(pc.id) : !bMounted.has(pc.id))) return;
+  if (on) bMounted.add(pc.id); else { if (state.build?.pc === pc.id) return; bGeoTake(pc); bMounted.delete(pc.id); }
+  renderSheet(pc);
+}
+// the painted shapes inside an element, in its own (unscaled) units: what a shell draws instead of its contents
+function greekOf(root) {
+  const R = root.getBoundingClientRect(), k = R.width / (root.offsetWidth || 1) || 1, L = [], B = [], F = [], ox = root.clientLeft, oy = root.clientTop;
+  const at = r => [(r.left - R.left) / k - ox, (r.top - R.top) / k - oy, r.width / k, r.height / k].map(v => Math.round(v * 10) / 10);
+  const rgb = s => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return v.length >= 3 && (v[3] ?? 1) > 0.05 ? v : null; };
+  const css = (v, a = 1) => `rgba(${v[0]},${v[1]},${v[2]},${+((v[3] ?? 1) * a).toFixed(2)})`;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let t; (t = walk.nextNode());) { const e = t.parentElement; if (!t.data.trim()) continue; const cs = getComputedStyle(e), c = rgb(cs.color); if (!c || cs.visibility === 'hidden') continue;
+    const fs = parseFloat(cs.fontSize), rg = document.createRange(); rg.selectNodeContents(t);
+    for (const r of rg.getClientRects()) { if (r.width < 0.5) continue; const [x, y, w, h] = at(r), lh = fs * 0.5, last = L[L.length - 1], bar = { x, y: y + h * 0.5 - lh * 0.45, w, h: lh, c: css(c, 0.62) };
+      if (last && last.c === bar.c && Math.abs(last.y - bar.y) < 1 && bar.x - (last.x + last.w) < fs * 0.7 && bar.x >= last.x) last.w = bar.x + bar.w - last.x; else L.push(bar); } }
+  root.querySelectorAll('*').forEach(e => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return; const cs = getComputedStyle(e), [x, y, w, h] = at(r);
+    const bg = rgb(cs.backgroundColor) || (cs.backgroundImage.includes('gradient') && !/px$/.test(cs.backgroundSize) ? rgb(cs.backgroundImage) : null);
+    if (bg) (e.matches('button, .opt, .chip') ? B : F).push({ x, y, w, h, c: css(bg) });
+    const bb = parseFloat(cs.borderBottomWidth), bc = rgb(cs.borderBottomColor); if (bb > 0 && bc && cs.borderBottomStyle !== 'none') F.push({ x, y: y + h - bb, w, h: bb, c: css(bc) }); });
+  const lay = o => `linear-gradient(${o.c},${o.c}) ${o.x}px ${Math.round(o.y * 10) / 10}px / ${o.w}px ${Math.round(o.h * 10) / 10}px no-repeat`;
+  return [...L.map(lay), ...B.map(lay), ...F.map(lay)].join(',');
+}
+// a mounted builder's shapes, kept for its shell (it is about to go)
+function bGeoTake(pc) { const box = sheetEls[pc.id]; if (!box) return; const cells = {};
+  box.querySelectorAll('.binner > .bstep.cell').forEach(c => { const f = c.querySelector(':scope > .bfit'); if (f && !f.classList.contains('bshell')) cells[c.dataset.id.split('-').pop()] = greekOf(c); });
+  bGeo[pc.id] = { sig: bSig(pc), cells }; }
+// measuring a builder out of sight: drawn in full in a box off screen, its cells fitted in quiet moments (cellIdle), then
+// read; its shell on the sheet is redrawn from what was read
+let bMeas = null, bAskT = 0;
+const bGeoAsk = () => { if (!bAskT) bAskT = setTimeout(() => { bAskT = 0; bMeasure(); }, 1200); };   // a shell drawn from no shapes asks for them
+(document.fonts?.ready || Promise.resolve()).then(() => setTimeout(bMeasure, 1500));
+function bMeasure() {
+  if (bMeas || typeof BAREA === 'undefined') return;
+  const pc = PCS.find(p => !builderLive(p) && bGeo[p.id]?.sig !== bSig(p)); if (!pc) return;
+  const S = sheetOf(pc), box = document.createElement('div'); box.className = 'bmeasure'; box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = `position:fixed;left:-30000px;top:0;width:${BREG.w}px;height:${BREG.h}px;contain:strict;pointer-events:none`;
+  box.innerHTML = `<div class="builder" style="left:0;top:0;width:${BREG.w}px;height:${BREG.h}px"><div class="binner" style="width:${BINNER.w}px;height:${BINNER.h}px;transform:scale(${BK_K})">${builderInner(pc, S, true)}</div></div>`;
+  document.body.appendChild(box); const cells = [...box.querySelectorAll('.bstep.cell')];
+  cells.forEach(c => { cellIdleQ.add(c); }); if (!cellIdleT) cellIdleT = setTimeout(cellIdle, 50);
+  bMeas = { pc, box, cells, sig: bSig(pc) };
+}
+function bMeasureDone() {
+  const m = bMeas; if (!m || m.cells.some(c => cellIdleQ.has(c))) return; bMeas = null;
+  if (m.sig === bSig(m.pc) && !builderLive(m.pc)) { const geo = {}; m.cells.forEach(c => { geo[c.dataset.id.split('-').pop()] = greekOf(c); }); bGeo[m.pc.id] = { sig: m.sig, cells: geo };
+    // only the builder's insides are redrawn; the step nodes follow their new cells
+    const bi = sheetEls[m.pc.id]?.querySelector('.binner'); if (bi) { bi.innerHTML = builderInner(m.pc, sheetOf(m.pc), false); bi.querySelectorAll('.bstep[data-id]').forEach(e => { if (nodes[e.dataset.id]) nodes[e.dataset.id].el = e; }); } }
+  m.box.remove(); setTimeout(bMeasure, 300);
+}
+// every frame the view moved: a builder near and big enough is drawn in full; far or small ones go back in a quiet moment
+const B_IN = 150, B_OUT = 80;
+let bFarT = 0, bWaitT = 0;
+function buildersPass() {
+  if (typeof BAREA === 'undefined') return; const vw = W(), vh = H(); let far = 0;
+  for (const pc of PCS) { const sb = nodes[pc.id]?.box; if (!sb) continue; const x0 = (sb.x + BREG.x - cam.x) * cam.s, y0 = (sb.y + BREG.y - cam.y) * cam.s, w = BREG.w * cam.s, h = BREG.h * cam.s;
+    const near = x0 < vw * 1.5 && y0 < vh * 1.5 && x0 + w > -vw * 0.5 && y0 + h > -vh * 0.5;
+    // under a gesture only a builder that is already big waits for nothing; the rest are drawn when the canvas rests
+    if (!bMounted.has(pc.id)) { if (near && w >= B_IN) { if (!busyMoving() || w >= 2.5 * B_IN) builderMount(pc); else if (!bWaitT) bWaitT = setTimeout(() => { bWaitT = 0; dirty = true; }, 260); } }
+    else if (w < B_OUT || !near) far++; }
+  if (far && !bFarT) bFarT = setTimeout(buildersFar, 700);
+}
+function buildersFar() { bFarT = 0; if (busyMoving()) { bFarT = setTimeout(buildersFar, 400); return; }
+  const vw = W(), vh = H();
+  for (const pc of PCS) { if (!bMounted.has(pc.id)) continue; const box = sheetEls[pc.id], sb = nodes[pc.id]?.box; if (!sb || box?.querySelector('.builder')?.contains(document.activeElement)) continue;
+    const x0 = (sb.x + BREG.x - cam.x) * cam.s, y0 = (sb.y + BREG.y - cam.y) * cam.s, w = BREG.w * cam.s, h = BREG.h * cam.s;
+    if (w < B_OUT || !(x0 < vw * 1.5 && y0 < vh * 1.5 && x0 + w > -vw * 0.5 && y0 + h > -vh * 0.5)) builderMount(pc, false); }
+}
+// a press on a builder shell draws it in full at once
+document.addEventListener('pointerdown', ev => { const b = ev.target.closest?.('.builder'); if (!b || !b.querySelector('.bshell')) return; const id = b.dataset.id?.replace(/^builder-/, ''); if (pcById[id]) builderMount(pcById[id]); }, true);
 let _bcells = null;
 function builderCells() {
   if (_bcells) return _bcells; const G = 34;
@@ -2326,7 +2408,7 @@ const isToken = src => /assets\/tokens\//.test(src || '');
 // after the page is up (a first visit to a big rules system measured 6 s of cell fitting at load)
 let cellIdleQ = new Set(), cellIdleT = 0;
 function cellIdle() { cellIdleT = 0; const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 12 }), 60));
-  ric(dl => { if (busyMoving()) { cellIdleT = setTimeout(cellIdle, 120); return; } for (const c of cellIdleQ) { if (dl.timeRemaining() < 4) break; cellIdleQ.delete(c); if (c.isConnected) fitCell(c); } if (cellIdleQ.size) cellIdleT = setTimeout(cellIdle, 30); }, { timeout: 800 }); }
+  ric(dl => { if (busyMoving()) { cellIdleT = setTimeout(cellIdle, 120); return; } for (const c of cellIdleQ) { if (dl.timeRemaining() < 4) break; cellIdleQ.delete(c); if (c.isConnected) fitCell(c); } if (cellIdleQ.size) cellIdleT = setTimeout(cellIdle, 30); else if (bMeas) bMeasureDone(); }, { timeout: 800 }); }
 // Every fit here sets a width and a transform (scale), not CSS zoom: a zoom change restyled the fitted block's whole
 // subtree and relaid out far beyond it (~280 forced layouts before the first paint of the fifth-edition table, ~1.5 s at
 // 1x); a width change relays out only the block. What is drawn is the same: the contents are laid out at W / z and scaled
@@ -2336,7 +2418,7 @@ const SECFIT_KEY = 'turnip-almanac-secfit:' + (C.id || 'ssr');
 const secFit = new Map((() => { try { return JSON.parse(localStorage.getItem(SECFIT_KEY) || '[]'); } catch { return []; } })());
 let secFitSave = 0; const saveSecFit = () => { clearTimeout(secFitSave); secFitSave = setTimeout(() => { try { localStorage.setItem(SECFIT_KEY, JSON.stringify([...secFit].slice(-400))); } catch {} }, 800); };
 function fitSections(box) {
-  box.querySelectorAll('.bstep.cell').forEach(c => { const f = c.querySelector(':scope > .bfit'), n = [...(f?.querySelectorAll('.opts, .rows') || [])].reduce((t, l) => t + l.children.length, 0);
+  box.querySelectorAll('.bstep.cell').forEach(c => { if (c.querySelector(':scope > .bshell')) return; const f = c.querySelector(':scope > .bfit'), n = [...(f?.querySelectorAll('.opts, .rows') || [])].reduce((t, l) => t + l.children.length, 0);
     if (cellFit.has(STYLE() + ':' + c.dataset.id.split('-').pop() + ':' + n) || state.build?.pc && c.closest(`[data-id="${state.build.pc}"]`)) fitCell(c); else { cellIdleQ.add(c); if (!cellIdleT) cellIdleT = setTimeout(cellIdle, 50); } });
   box.querySelectorAll('.main > section:not(.sP):not(.sS)').forEach(sec => {
     let f = sec.querySelector(':scope > .fit');
@@ -2827,6 +2909,7 @@ function setBuild(pcId, key) {
   if (!pcById[pcId] || !ORDER.includes(key)) return;
   const was = state.build?.pc;
   state.build = { pc: pcId, key };
+  if (!bMounted.has(pcId)) builderMount(pcById[pcId]);
   if (was && was !== pcId && sheetEls[was]) sheetEls[was].querySelector('.builder')?.classList.remove('active');
   sheetEls[pcId].querySelector('.builder')?.classList.add('active');
   dirty = true;
@@ -3256,7 +3339,7 @@ function frame(now) {
     const zooming = cam.s !== lblS && now - lblT < LBL_EVERY;
     if (zooming) lblWait = true;
     else { labelPass(); if (typeof knobsPass === 'function') knobsPass(); lblS = cam.s; lblT = now; lblWait = false; }
-    edgeArrows(); drawThreads(); pagesPass(); regionsPass(); }
+    edgeArrows(); drawThreads(); pagesPass(); regionsPass(); buildersPass(); }
   else if (lblWait) dirty = true;   // come back for the fades once the interval has passed
   requestAnimationFrame(frame);
 }
