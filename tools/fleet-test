@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Fan the Desk's functional browser tests across the fleet (hearth, summerhome, thor) and collect one summary.
+
+  tools/fleet-test <url>... [--suites scan,walk,phone] [--tables PATHS] [--hosts hearth,summerhome,thor] [--slots h=N]
+                   [--no-webkit] [--strict] [--perf] [--perf-url URL] [--perf-args "..."] [--out DIR]
+  tools/fleet-test --serve [...]    serve this checkout on hearth's LAN IP and test all five tables
+
+<url> is one table (https://desk.turnipworks.net/shadowrun/, https://desk.turnipworks.net/preview/fantasy/), a site
+front page (its table links are followed), or a local server the fleet can reach (bind to hearth's LAN IP, not
+127.0.0.1). --tables takes paths relative to <url> (e.g. index.html,brp.html) when the front page can't name them.
+
+Shards: scan_layout per table x {chromium, firefox} (+ webkit on summerhome: Safari's engine, reported apart; a
+WebKit-only failure fails the run only with --strict), walk4 (the Shadowrun table only), phone.py per table
+(Chromium; CDP touch). Each machine gets the working tree's tests/ by rsync into ~/fleet-test/<run>/, runs its
+shards in parallel (slots: hearth 4, summerhome 5, thor 6), and the logs and screenshots come back to --out
+(default /tmp/fleet-test/<run>/). Browsers on the remotes live in ~/fleet-test/ms-playwright, so cleanup can kill
+exactly ours. tests/perf.py is never sharded: --perf runs it on hearth alone, after the functional shards, so
+numbers stay comparable run to run. Exit status: 0 when every counted shard passed.
+"""
+import argparse, ipaddress, json, os, re, shlex, socket, subprocess, sys, threading, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOSTS = {   # python, env, parallel slots, remote?
+    'hearth':     {'py': '/home/fauna/fauna-tools/browser-venv/bin/python', 'env': '', 'slots': 4, 'remote': False},
+    'summerhome': {'py': 'python3', 'env': 'PLAYWRIGHT_BROWSERS_PATH=$HOME/fleet-test/ms-playwright', 'slots': 5, 'remote': True, 'mac': True},
+    'thor':       {'py': '$HOME/fleet-test/venv/bin/python', 'env': 'PLAYWRIGHT_BROWSERS_PATH=$HOME/fleet-test/ms-playwright', 'slots': 6, 'remote': True},
+}
+WEBKIT_HOST = 'summerhome'
+# per rules system: phone.py's pc, builder step and choices path (pc '-' = the party's first)
+PHONE = {'ssr2': ('pc-tusk', 'meta', 'meta'), 'brp': ('pc-sol', 'prof', 'prof'), 'lb': ('-', 'cond', 'cond'),
+         'srd': ('pc-mira', 'cls', 'cls'), 'ep2': ('pc-vesna', 'faction', 'faction')}
+LOCAL_TABLES = ['index.html', 'brp.html', 'lb.html', 'srd.html', 'ep2.html']
+TIMEOUT = 900
+SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10']
+
+def fetch(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'fleet-test'}), timeout=30) as r:
+        return r.read().decode('utf-8', 'replace')
+
+def system_of(html):
+    """which rules system a table page loads (campaign.js = Simplified Shadowrun), or None for a non-table page"""
+    m = re.search(r'campaign(?:-(\w+))?\.js', html)
+    return (m.group(1) or 'ssr2') if m else None
+
+def find_tables(url, paths):
+    """[(name, url, system)] for the tables under test"""
+    if paths: urls = [urllib.parse.urljoin(url, p) for p in paths]
+    else:
+        html = fetch(url)
+        if system_of(html): urls = [url]
+        else:   # a front page: follow its table cards
+            urls = [urllib.parse.urljoin(url, h) for h in dict.fromkeys(re.findall(r'<a class="table" href="([^"]+)"', html))]
+            if not urls: sys.exit(f'fleet-test: {url} is neither a table nor a front page with table links; pass --tables')
+    out = []
+    for u in urls:
+        s = system_of(fetch(u))
+        if not s: print(f'  skip {u}: not a table page'); continue
+        name = urllib.parse.urlparse(u).path.rstrip('/').split('/')[-1] or 'index'
+        out.append((name.replace('.html', ''), u, s))
+    return out
+
+def make_shards(tables, suites, webkit):
+    sh = []
+    for name, u, s in tables:
+        if 'walk' in suites and s == 'ssr2': sh.append({'suite': 'walk4', 'table': name, 'browser': 'chromium+firefox', 'cost': 90,
+                                                         'cmd': ['tests/walk4.py', '{out}', u]})
+        if 'phone' in suites and s in PHONE: sh.append({'suite': 'phone', 'table': name, 'browser': 'chromium', 'cost': 40,
+                                                         'cmd': ['tests/phone.py', u, *PHONE[s]]})
+        if 'scan' in suites:
+            for b in ['chromium', 'firefox'] + (['webkit'] if webkit else []):
+                sh.append({'suite': 'scan_layout', 'table': name, 'browser': b, 'cost': 15, 'cmd': ['tests/scan_layout.py', u, f'--browser={b}']})
+    for i, x in enumerate(sh): x['id'] = f'{i:02d}-{x["suite"]}-{x["table"]}-{x["browser"]}'.replace('+', '-')
+    return sh
+
+def sh_run(host, script, timeout=TIMEOUT):
+    """run a bash script on a host (locally for hearth); returns (rc, output)"""
+    cmd = ['bash', '-c', script] if not HOSTS[host]['remote'] else SSH + [host, 'bash -c ' + shlex.quote(script)]
+    try:
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout)
+        return p.returncode, p.stdout
+    except subprocess.TimeoutExpired as e:
+        so = e.stdout.decode('utf-8', 'replace') if isinstance(e.stdout, bytes) else (e.stdout or '')
+        return 124, so + f'\n[fleet-test: timed out after {timeout}s]'
+
+def rundir(host, run):
+    return f'/tmp/fleet-test-run/{run}' if not HOSTS[host]['remote'] else f'$HOME/fleet-test/runs/{run}'
+
+def stage(host, run, tests_dir):
+    d = rundir(host, run)
+    rc, out = sh_run(host, f'mkdir -p {d}/tests {d}/out', 60)
+    if rc: return f'mkdir failed: {out.strip()}'
+    if HOSTS[host]['remote']:
+        rd = d.replace('$HOME/', '')   # rsync paths are relative to the remote home
+        p = subprocess.run(['rsync', '-a', '-e', ' '.join(SSH), '--include=*.py', '--include=*.js', '--exclude=*',
+                            tests_dir + '/', f'{host}:{rd}/tests/'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    else:
+        p = subprocess.run(['rsync', '-a', '--include=*.py', '--include=*.js', '--exclude=*', tests_dir + '/', f'{d}/tests/'],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if p.returncode: return f'rsync failed: {p.stdout.strip()}'
+    rc, out = sh_run(host, f'cd {d} && {HOSTS[host]["env"]} {HOSTS[host]["py"]} -c "import playwright.sync_api"', 60)
+    return None if rc == 0 else f'no Playwright: {out.strip()[-300:]}'
+
+TUNNELS = {}   # host -> {origin on hearth's network: the loopback origin a reverse tunnel gives it on that host}
+
+def open_tunnels(urls, live):
+    """A browser on the Mac may not reach the LAN (macOS Local Network privacy: Chromium had the grant, Firefox and WebKit
+    got 'connection refused' / 'offline'), and nobody but hearth reaches hearth's 127.0.0.1. So for a local origin, a
+    remote that needs it gets an ssh reverse tunnel and opens the same port on its own loopback (the capworker pattern)."""
+    procs = []
+    for origin in dict.fromkeys(f'{u.scheme}://{u.netloc}' for u in map(urllib.parse.urlparse, urls)):
+        u = urllib.parse.urlparse(origin); hn, port = u.hostname, u.port or (443 if u.scheme == 'https' else 80)
+        try: ip = ipaddress.ip_address(socket.gethostbyname(hn))
+        except (OSError, ValueError): continue
+        if not (ip.is_private or ip.is_loopback): continue
+        for h in live:
+            if not HOSTS[h]['remote'] or not (ip.is_loopback or HOSTS[h].get('mac')): continue
+            p = subprocess.Popen(SSH + ['-N', '-o', 'ExitOnForwardFailure=yes', '-R', f'{port}:{ip}:{port}', h],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+            time.sleep(1.5)
+            if p.poll() is None:
+                procs.append(p); TUNNELS.setdefault(h, {})[origin] = f'{u.scheme}://127.0.0.1:{port}'
+                print(f'  {h}: {origin} via a reverse tunnel at 127.0.0.1:{port}')
+            else: print(f'  {h}: reverse tunnel for {origin} failed ({p.stderr.read().strip()[-200:]}); it will try the LAN')
+    return procs
+
+def run_shard(host, run, shard, outdir, attempt=0):
+    d = rundir(host, run); so = f'{d}/out/{shard["id"]}'
+    cmd = list(shard['cmd'])
+    for origin, lo in TUNNELS.get(host, {}).items(): cmd = [c.replace(origin, lo, 1) if c.startswith(origin) else c for c in cmd]
+    args = ' '.join(shlex.quote(a) if a != '{out}' else so for a in cmd)
+    t0 = time.time()
+    rc, out = sh_run(host, f'mkdir -p {so} && cd {d} && {HOSTS[host]["env"]} {HOSTS[host]["py"]} {args}')
+    dt = time.time() - t0
+    local = os.path.join(outdir, shard['id']); os.makedirs(local, exist_ok=True)
+    open(os.path.join(local, 'log.txt' if not attempt else f'log-retry{attempt}.txt'), 'w').write(f'[{host}]\n' + out)
+    if shard['suite'] == 'walk4':   # bring the screenshots home
+        src = f'{host}:{so.replace("$HOME/", "")}/' if HOSTS[host]['remote'] else so + '/'
+        subprocess.run(['rsync', '-a'] + (['-e', ' '.join(SSH)] if HOSTS[host]['remote'] else []) + [src, local + '/'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return {**shard, 'host': host, 'rc': rc, 'ok': rc == 0, 'secs': round(dt, 1), 'log': out}
+
+def cleanup(host, run):
+    """remove this run's directory and kill any browser or test process of ours still alive"""
+    d = rundir(host, run)
+    # [f]: the pattern must not match this cleanup shell's own command line
+    kill = (f"pkill -f '[f]leet-test/ms-playwright' ; pkill -f '[f]leet-test/runs/{run}/' ; "
+            if HOSTS[host]['remote'] else f"pkill -f '[f]leet-test-run/{run}/' ; ")
+    sh_run(host, kill + f'sleep 1; rm -rf {d}; true', 60)
+
+def lan_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try: s.connect(('192.168.86.1', 9)); return s.getsockname()[0]
+    finally: s.close()
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('\n', 2)[2])
+    ap.add_argument('urls', nargs='*', metavar='url', help='one or more tables or front pages')
+    ap.add_argument('--serve', action='store_true', help="serve this checkout on hearth's LAN IP (all five tables)")
+    ap.add_argument('--suites', default='scan,walk,phone')
+    ap.add_argument('--tables', help='comma list of table paths relative to url')
+    ap.add_argument('--hosts', default='hearth,summerhome,thor')
+    ap.add_argument('--slots', default='', help='override parallel slots, e.g. hearth=1 (with --hosts hearth: a serial run)')
+    ap.add_argument('--no-webkit', action='store_true')
+    ap.add_argument('--strict', action='store_true', help='a WebKit failure fails the run')
+    ap.add_argument('--retries', type=int, default=1, help='re-run a failed shard (on another machine when possible) this many times; a pass on retry is MIXED (failed on one machine, passed on another)')
+    ap.add_argument('--perf', action='store_true', help='then run tests/perf.py on hearth alone')
+    ap.add_argument('--perf-url'); ap.add_argument('--perf-args', default='')
+    ap.add_argument('--out'); ap.add_argument('--tests-dir', default=os.path.join(REPO, 'tests'))
+    a = ap.parse_args()
+    run = time.strftime('%Y%m%d-%H%M%S') + f'-{os.getpid()}'
+    outdir = a.out or f'/tmp/fleet-test/{run}'; os.makedirs(outdir, exist_ok=True)
+    server = None; tunnels = []
+    if a.serve:
+        ip = lan_ip(); s = socket.socket(); s.bind((ip, 0)); port = s.getsockname()[1]; s.close()
+        server = subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', ip, '--directory', REPO],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(1); a.urls = [f'http://{ip}:{port}/']; a.tables = a.tables or ','.join(LOCAL_TABLES)
+    if not a.urls: ap.error('a url, or --serve')
+    a.url = ' '.join(a.urls)
+    t_start = time.time()
+    try:
+        hosts = [h.strip() for h in a.hosts.split(',') if h.strip()]
+        for kv in filter(None, a.slots.split(',')): h, n = kv.split('='); HOSTS[h]['slots'] = int(n)
+        tables = [t for u in a.urls for t in find_tables(u, a.tables.split(',') if a.tables else None)]
+        print(f'fleet-test {run}: {a.url}\n  tables: ' + ', '.join(f'{n} ({s})' for n, u, s in tables))
+        webkit = not a.no_webkit and WEBKIT_HOST in hosts
+        shards = make_shards(tables, set(a.suites.split(',')), webkit)
+        # stage every host in parallel; a host that can't join drops out (its shards go to the others)
+        with ThreadPoolExecutor(len(hosts)) as ex: errs = dict(zip(hosts, ex.map(lambda h: stage(h, run, a.tests_dir), hosts)))
+        live = [h for h in hosts if not errs[h]]
+        for h in hosts:
+            if errs[h]: print(f'  {h} could not join: {errs[h]}')
+        if not live: sys.exit('fleet-test: no host could join')
+        if WEBKIT_HOST not in live: shards = [s for s in shards if s['browser'] != 'webkit']
+        tunnels = open_tunnels([u for n, u, s in tables], live)
+        print(f'  {len(shards)} shards on ' + ', '.join(f'{h}x{HOSTS[h]["slots"]}' for h in live))
+        # one queue, longest first; a slot takes the next shard it can run (webkit only on summerhome)
+        queue = sorted(shards, key=lambda s: -s['cost']); lock = threading.Lock(); results = []; busy = [0]
+        def can_take(host, s):
+            if s['browser'] == 'webkit' and host != WEBKIT_HOST: return False
+            if host not in s.get('avoid', ()): return True
+            # a retry goes to another machine when one can take it
+            return all(h in s['avoid'] for h in live if s['browser'] != 'webkit' or h == WEBKIT_HOST)
+        def slot(host):
+            while True:
+                with lock:
+                    i = next((k for k, s in enumerate(queue) if can_take(host, s)), None)
+                    if i is None and not busy[0] and not queue: return
+                    if i is not None: s = queue.pop(i); busy[0] += 1
+                if i is None: time.sleep(0.5); continue   # a failed shard may come back for a retry
+                r = run_shard(host, run, s, outdir, len(s.get('tries', [])))
+                with lock:
+                    busy[0] -= 1
+                    if not r['ok'] and len(s.get('tries', [])) < a.retries:   # retry, elsewhere if possible
+                        s.setdefault('tries', []).append({'host': host, 'rc': r['rc'], 'log': r['log']})
+                        s['avoid'] = s.get('avoid', ()) + (host,); queue.insert(0, s)
+                        print(f'  FAIL {r["id"]:<40} {host:<10} {r["secs"]:>6.1f}s  (retrying)', flush=True); continue
+                    r['tries'] = s.get('tries', []); results.append(r)
+                    tag = 'PASS' if r['ok'] and not r['tries'] else 'MIXED' if r['ok'] else 'FAIL'
+                    print(f'  {tag:<5} {r["id"]:<40} {host:<10} {r["secs"]:>6.1f}s', flush=True)
+        # interleave the machines so the first (longest) shards spread out; hearth last, to leave it the lightest
+        order = sorted(live, key=lambda h: h == 'hearth')
+        slots = [h for k in range(max(HOSTS[h]['slots'] for h in live)) for h in order if k < HOSTS[h]['slots']]
+        with ThreadPoolExecutor(len(slots)) as ex: list(ex.map(slot, slots))
+        with ThreadPoolExecutor(len(live)) as ex: list(ex.map(lambda h: cleanup(h, run), live))
+        t_func = time.time() - t_start
+        perf = None
+        if a.perf:
+            perf_py = os.path.join(a.tests_dir, 'perf.py')
+            if not os.path.exists(perf_py): perf = {'ok': False, 'log': f'no {perf_py} on this branch (it lives on perf-2)'}
+            else:
+                pu = a.perf_url or tables[0][1]; po = os.path.join(outdir, 'perf'); os.makedirs(po, exist_ok=True)
+                print(f'  perf on hearth: {pu}', flush=True); t0 = time.time()
+                p = subprocess.run([HOSTS['hearth']['py'], perf_py, pu, po] + shlex.split(a.perf_args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                perf = {'ok': p.returncode == 0, 'log': p.stdout, 'secs': round(time.time() - t0, 1)}
+                open(os.path.join(po, 'log.txt'), 'w').write(p.stdout)
+    finally:
+        for t in tunnels: t.terminate()
+        if server: server.terminate()
+    # summary
+    results.sort(key=lambda r: r['id'])
+    main_r = [r for r in results if r['browser'] != 'webkit']; wk = [r for r in results if r['browser'] == 'webkit']
+    lines = [f'fleet-test {run}  {a.url}', f'functional wall clock {t_func:.0f}s; {len(results)} shards; hosts {", ".join(live)}', '']
+    def row(r):
+        tag = 'PASS' if r['ok'] and not r['tries'] else 'MIXED' if r['ok'] else 'FAIL'
+        also = ('  (failed first on ' + ', '.join(t['host'] for t in r['tries']) + ')') if r['tries'] else ''
+        return f'{tag:<5} {r["suite"]:<11} {r["table"]:<16} {r["browser"]:<17} {r["host"]:<10} {r["secs"]:>6.1f}s{also}'
+    for r in main_r: lines.append(row(r))
+    if wk:
+        lines += ['', 'WebKit (summerhome; Safari engine' + (', counted: --strict)' if a.strict else ', reported apart)')]
+        for r in wk: lines.append(row(r))
+    for r in results:
+        seen = set()
+        for t in r['tries'] + ([] if r['ok'] else [{'host': r['host'], 'rc': r['rc'], 'log': r['log']}]):
+            tail = '\n'.join(t['log'].rstrip().split('\n')[-15:])
+            head = f'--- {r["id"]} on {t["host"]} (exit {t["rc"]}{", passed on retry" if r["ok"] else ""})'
+            lines += ['', head + (': same output as above' if tail in seen else ', last lines:')] + ([] if tail in seen else tail.split('\n')); seen.add(tail)
+    if perf is not None:
+        lines += ['', f'--- perf (hearth only): {"ok" if perf["ok"] else "FAILED"}'] + perf['log'].rstrip().split('\n')[-40:]
+    if any(r['tries'] and r['ok'] for r in results):
+        lines += ['', 'MIXED = failed on one machine, passed on a retry on another: a machine or network difference, or a race. Not counted; read its first log.']
+    bad = [r for r in main_r if not r['ok']] + ([r for r in wk if not r['ok']] if a.strict else []) + ([perf] if perf and not perf['ok'] else [])
+    lines += ['', f'RESULT: {"PASS" if not bad else "FAIL"} ({sum(r["ok"] for r in main_r)}/{len(main_r)} main'
+              + (f', {sum(r["ok"] for r in wk)}/{len(wk)} webkit' if wk else '') + f')   logs: {outdir}']
+    txt = '\n'.join(lines); print('\n' + txt); open(os.path.join(outdir, 'summary.txt'), 'w').write(txt + '\n')
+    json.dump({'run': run, 'url': a.url, 'wall_s': round(t_func, 1), 'hosts': live, 'errors': errs,
+               'shards': [{**{k: v for k, v in r.items() if k not in ('log', 'tries')}, 'failed_on': [t['host'] for t in r['tries']]} for r in results]}, open(os.path.join(outdir, 'summary.json'), 'w'), indent=1)
+    sys.exit(1 if bad else 0)
+
+if __name__ == '__main__':
+    main()
