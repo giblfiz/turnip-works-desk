@@ -14,7 +14,7 @@ const vp = $('#vp'), world = $('#world');
 // end of this file, openSpeed) changes them live. A ?speed={json} in the address overrides the saved ones (tests).
 const SPEED_KEY = 'turnip-almanac-speed';
 const SPEED_DEF = { hud: true, fullAt: 90, busyAt: 260, near: 0.5, backAfter: 400, chunk: 120,
-  plain: true, plainAt: 30, pic: true, picAt: 700, picMore: false, sharp: false, cam: 'anim' };
+  plain: true, plainAt: 30, pic: true, picAt: 700, picMore: false, picHold: true, picHide: 'op', sharp: false, cam: 'anim' };
 const SPEED = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(SPEED_KEY) || '{}'); } catch {}
   try { const q = new URLSearchParams(location.search).get('speed'); if (q) o = { ...o, ...JSON.parse(q) }; } catch {}
   return { ...SPEED_DEF, ...o }; })();
@@ -740,7 +740,7 @@ function lsFar() { lsFarT = 0; if (busyMoving() || !settledAll()) { lsFarT = set
     // the end in one go: every change in the world is a repaint of the table, so 1,600 slips one slice at a time were
     // ~800 frames of it
     const vw = W(), vh = H(), t0 = performance.now(), budget = Math.min(20, Math.max(4, dl.timeRemaining())); let more = false;
-    for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el._lsPend || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
+    for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el._lsPend || el._picR?._picOn || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
       const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
       if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, SPEED.near + 0.5)) { if (performance.now() - t0 > budget) { more = true; break; }
         if (K.read) { K.read(el); lsPend.push(el); } else K.dehydrate(el); } }
@@ -2608,9 +2608,13 @@ function picDraw(R) {
   R._picRes = s; R._picDrawn = true;
 }
 function picRebuild(R) {   // read the layout again (if the region is a picture now, its insides are shown for the read)
-  if (!R.isConnected) return; const on = R._picOn; if (on) R.classList.remove('aspic');
-  R._picM = picModel(R); R._picDirty = false; R._picDrawn = false; if (on) { picDraw(R); R.classList.add('aspic'); } dirty = true; }
-function picOff(R, forget) { R._picOn = false; R.classList.remove('aspic'); if (forget) { R._picMO?.disconnect(); R.classList.remove('picroot'); R._picCv?.remove(); R._picCv = null; R._picM = null; } }
+  if (!R.isConnected) return; const on = R._picOn; if (on) picShow(R, false);
+  R._picM = picModel(R); R._picDirty = false; R._picDrawn = false; if (on) { picDraw(R); picShow(R, true); } dirty = true; }
+// the classes go on the region's children themselves: a class on the region with a rule for its children made the
+// browser restyle the whole region (15,000 elements in the book) at every swap
+function picShow(R, on) { R._picOn = on; R.classList.toggle('aspic', on); const m = SPEED.picHide;
+  for (const c of R.children) { if (c === R._picCv) continue; c.classList.toggle('pichide', on && m === 'cv'); c.classList.toggle('pichide-vis', on && m === 'vis'); c.classList.toggle('pichide-op', on && m === 'op'); } }
+function picOff(R, forget) { picShow(R, false); if (forget) { R._picMO?.disconnect(); R.classList.remove('picroot'); R._picCv?.remove(); R._picCv = null; R._picM = null; } }
 let picWarmT = 0;
 function speedPass() {
   if (SPEED.plain) { if (!plainCss || plainCss._look !== document.documentElement.dataset.style + ':' + document.documentElement.dataset.variant) { if (!plainBuild._busy) { plainBuild._busy = true; setTimeout(() => { plainBuild(); plainBuild._busy = false; }, 0); } }
@@ -2618,10 +2622,13 @@ function speedPass() {
   else if (world.classList.contains('plainfar')) world.classList.remove('plainfar');
   if (!SPEED.pic) { for (const R of picEls) if (R._picOn) picOff(R); return; }
   if (!picRootsOk || picEls.some(R => !R.isConnected)) picRoots();
-  for (const R of picEls) { const want = R.offsetWidth * cam.s < SPEED.picAt;
+  for (const R of picEls) { const want = R.offsetWidth * cam.s < SPEED.picAt; if (R._picOp !== (SPEED.picHide === 'op')) { R._picOp = SPEED.picHide === 'op'; for (const c of R.children) if (c !== R._picCv) c.classList.toggle('picop', R._picOp); }
     if (want && !R._picM) { if (!settledAll()) continue; if (busyMoving()) { if (!picWarmT) picWarmT = setTimeout(() => { picWarmT = 0; dirty = true; }, 300); continue; } R._picM = picModel(R); R._picDirty = false; }
     if (want && !R._picDrawn) picDraw(R);
-    if (want !== !!R._picOn) { R._picOn = want; R.classList.toggle('aspic', want); } }
+    // (the picture holds while a gesture is under way and gives way to the live insides when it rests: drawing the
+    // insides again is one long repaint of the region, felt as a stall mid-zoom)
+    if (!want && R._picOn && SPEED.picHold && busyMoving()) { if (!picWarmT) picWarmT = setTimeout(() => { picWarmT = 0; dirty = true; }, 150); continue; }
+    if (want !== !!R._picOn) picShow(R, want); }
 }
 // models are read ahead, in a quiet moment once the table has settled, so the first zoom out does not wait for them
 (function picWarm() { if (!SPEED.pic || !settledAll() || busyMoving()) { setTimeout(picWarm, 1000); return; } picRoots();
@@ -2649,6 +2656,8 @@ function openSpeed() {
       <div class="sh">Regions as one picture far away</div>${chk('pic', 'The book as one picture far away', 'the book block hides its insides and shows one canvas drawn from the live layout')}
       ${chk('picMore', '…and each sheet, session, person card and the map', 'the same for the party, sessions, people and the map')}
       ${dial('picAt', 'A picture when narrower than', 100, 6000, 50, 'px on screen', 'The book block (or a sheet, a card) narrower than this on screen is one picture.')}
+      ${chk('picHold', 'Keep the picture until a zoom stops', 'zooming in past the size, the live insides come back when the camera rests (the picture is a little soft until then); untick to swap mid-gesture')}
+      <div class="seglbl">Behind the picture, the insides are</div><div class="seg">${[['op', 'see-through (fast swap)'], ['cv', 'skipped'], ['vis', 'hidden']].map(([k, n]) => `<button data-hide="${k}" class="${S.picHide === k ? 'sel' : ''}" title="${k === 'op' ? 'each section is its own layer at opacity 0: painted once, swapping back costs no repaint' : k === 'cv' ? 'content-visibility: hidden: no layout or paint while far; swapping back repaints the region' : 'visibility: hidden: laid out but not painted; swapping back repaints the region'}">${n}</button>`).join('')}</div>
       <div class="sh">Camera</div>${chk('sharp', 'Sharp at rest (close in)', 'the notes-1202 blur fix: drawn crisp after resting close in; costs a repaint of the table when the next gesture starts')}
       <div class="seg"><button data-cam="anim" class="${S.cam === 'anim' ? 'sel' : ''}">Held animation</button><button data-cam="plain" class="${S.cam === 'plain' ? 'sel' : ''}">Plain transform</button></div></div>
     <div class="tf"><button data-sx="copy">Copy my settings</button><button data-sx="reset">Reset to defaults</button></div>`;
@@ -2656,7 +2665,8 @@ function openSpeed() {
   ['pointerdown', 'wheel'].forEach(t => p.addEventListener(t, ev => ev.stopPropagation()));
   p.addEventListener('input', ev => { const i = ev.target.closest('[data-sd]'); if (!i) return; SPEED[i.dataset.sd] = +i.value; i.parentElement.querySelector('output').textContent = i.value; speedSave(); speedApply(); });
   p.addEventListener('change', ev => { const i = ev.target.closest('[data-sk]'); if (!i) return; SPEED[i.dataset.sk] = i.checked; speedSave(); speedApply(); });
-  p.addEventListener('click', ev => { const c = ev.target.closest('[data-cam]'); if (c) { SPEED.cam = c.dataset.cam; speedSave(); speedApply(); p.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('sel', b === c)); return; }
+  p.addEventListener('click', ev => { const hd = ev.target.closest('[data-hide]'); if (hd) { SPEED.picHide = hd.dataset.hide; speedSave(); for (const R of picEls) if (R._picOn) picShow(R, true); speedApply(); p.querySelectorAll('[data-hide]').forEach(b => b.classList.toggle('sel', b === hd)); return; }
+    const c = ev.target.closest('[data-cam]'); if (c) { SPEED.cam = c.dataset.cam; speedSave(); speedApply(); p.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('sel', b === c)); return; }
     const b = ev.target.closest('[data-sx]'); if (!b) return;
     if (b.dataset.sx === 'close') p.remove();
     if (b.dataset.sx === 'reset') { Object.assign(SPEED, SPEED_DEF); try { localStorage.removeItem(SPEED_KEY); } catch {} speedApply(); openSpeed(); }

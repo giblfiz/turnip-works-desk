@@ -879,11 +879,14 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
 #speedp label { display: grid; gap: 2px; } #speedp label.tick { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 #speedp output { font-variant-numeric: tabular-nums; font-weight: 700; }
 #speedp input[type=range] { width: 100%; accent-color: var(--ochre); }
-#speedp .seg { display: flex; gap: 6px; } #speedp .seg button, #speedp .tf button { border: 1.5px solid var(--ochre); background: var(--btn-face, var(--paper)); box-shadow: 0 2px 0 var(--ledge, #0003); border-radius: 10px; padding: 6px 11px; font: 600 13px var(--f-body, system-ui); color: var(--ink); cursor: pointer; }
+#speedp .seg { display: flex; flex-wrap: wrap; gap: 6px; } #speedp .seglbl { color: var(--ink-2); } #speedp .seg button, #speedp .tf button { border: 1.5px solid var(--ochre); background: var(--btn-face, var(--paper)); box-shadow: 0 2px 0 var(--ledge, #0003); border-radius: 10px; padding: 6px 11px; font: 600 13px var(--f-body, system-ui); color: var(--ink); cursor: pointer; }
 #speedp .seg button.sel { background: var(--ochre); color: var(--paper); box-shadow: none; transform: translateY(2px); }
 #speedp .tf { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-top: 1px solid var(--rule); } #speedp .tf textarea { width: 100%; height: 60px; font: 11px monospace; }
 #speedhud { position: fixed; z-index: 29; left: 10px; bottom: 10px; width: 760px; max-width: calc(100vw - 20px); height: 22px; contain: strict; will-change: transform; overflow: hidden; white-space: nowrap; padding: 3px 8px; box-sizing: border-box;
   font: 12px/16px ui-monospace, Menlo, Consolas, monospace; color: #f4ead0; background: #140b06cc; border-radius: 6px; cursor: pointer; }
 .picroot > .regpic { position: absolute; left: 0; top: 0; pointer-events: none; display: none; }
 .picroot.aspic > .regpic { display: block; }
-.picroot.aspic > :not(.regpic) { content-visibility: hidden !important; visibility: hidden !important; }
+.pichide { content-visibility: hidden !important; visibility: hidden !important; }
+.pichide-vis { visibility: hidden !important; }   /* hidden but still laid out */
+.picop { will-change: opacity; }   /* each section its own layer, painted once; far away it is drawn at opacity 0 */
+.pichide-op { opacity: 0 !important; }
