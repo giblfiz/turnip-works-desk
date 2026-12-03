@@ -11,6 +11,7 @@ Scenarios (names for --only):
   drag-overview, drag-bestiary, drag-sheet
                  3-second drag-pans once settled: overview, mid zoom over the bestiary, close over a character sheet
   wheel          a wheel zoom in and out over the bestiary, settled
+  wheel-overview a wheel zoom in and out at the full zoom-out, settled (--speed sets the speed tuner, 2026-12-03)
   note           a 3-second drag of a sticky note made at overview zoom (by its grip), settled
   dom            DOM nodes by kind and compositor layers (CDP LayerTree) at overview and over the bestiary, settled
 For each gesture: frame intervals from requestAnimationFrame (p50/p95/max), long tasks (PerformanceObserver), and a
@@ -149,9 +150,12 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('url'); ap.add_argument('outdir')
     ap.add_argument('--throttle', default='4'); ap.add_argument('--copy'); ap.add_argument('--only'); ap.add_argument('--look', default='')
     ap.add_argument('--loads', type=int, default=3)
+    ap.add_argument('--speed', default='', help='speed tuner settings as JSON (?speed=), e.g. {"pic":false}')
     a = ap.parse_args()
     import os; os.makedirs(a.outdir, exist_ok=True)
     url = a.url + (('&' if '?' in a.url else '?') + 'look=' + a.look if a.look else '')
+    if a.speed:
+        import urllib.parse; url += ('&' if '?' in url else '?') + 'speed=' + urllib.parse.quote(a.speed)
     only = set(a.only.split(',')) if a.only else None
     res = {}
     with sync_playwright() as pw:
@@ -205,6 +209,12 @@ def main():
                 R[f'drag-{v}'] = run_gesture(b, p, a.outdir, f'drag-{v}-{thr}x', drag(p, pt))
                 print(f'{thr}x drag-{v}', {k: R[f"drag-{v}"][k] for k in ("frames", "p50", "p95", "max", "over20", "longtasks", "longtask_ms", "longest")}, flush=True)
                 print('   ', R[f'drag-{v}']['trace'], flush=True)
+            if not only or 'wheel-overview' in only:
+                # a wheel zoom in and out at the full zoom-out (H, 3 Dec: "the fully zoomed out view is still very slow")
+                p.evaluate(views['overview']); settle(p, 2500)
+                R['wheel-overview'] = run_gesture(b, p, a.outdir, f'wheel-overview-{thr}x', wheel(p, (960, 540)))
+                print(f'{thr}x wheel-overview', {k: R['wheel-overview'][k] for k in ("frames", "p50", "p95", "max", "over20", "longtasks", "longtask_ms", "longest")}, flush=True)
+                print('   ', R['wheel-overview']['trace'], flush=True)
             if not only or 'wheel' in only:
                 p.evaluate(views['bestiary']); settle(p, 2500)
                 R['wheel'] = run_gesture(b, p, a.outdir, f'wheel-{thr}x', wheel(p, (960, 540)))

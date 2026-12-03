@@ -9,6 +9,15 @@ const C = window.CAMPAIGN, R = window.RIG;
 if (window.BOOK_ART?.[C.book.id]) { const A = window.BOOK_ART[C.book.id]; C.print = [...(C.print || []), ...A.art]; if (A.file) C.book.file = 'books/' + A.file; if (A.pages) C.book.pages = A.pages; }
 const $ = (s, r = document) => r.querySelector(s);
 const vp = $('#vp'), world = $('#world');
+// ---- the speed tuner's settings (dev build, H, 3 Dec: "let me fiddle with the dial and figure out what feels right").
+// Read once here, so the camera, the live shells and the frame loop see them from the first frame; the panel (near the
+// end of this file, openSpeed) changes them live. A ?speed={json} in the address overrides the saved ones (tests).
+const SPEED_KEY = 'turnip-almanac-speed';
+const SPEED_DEF = { hud: true, fullAt: 90, busyAt: 260, near: 0.5, backAfter: 400, chunk: 120,
+  plain: true, plainAt: 30, pic: true, picAt: 700, picMore: false, sharp: false, cam: 'anim' };
+const SPEED = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(SPEED_KEY) || '{}'); } catch {}
+  try { const q = new URLSearchParams(location.search).get('speed'); if (q) o = { ...o, ...JSON.parse(q) }; } catch {}
+  return { ...SPEED_DEF, ...o }; })();
 // (storage keys and IndexedDB names keep 'turnip-almanac' for good: the app's old name; renaming them would lose saved tables)
 const STORE_KEY = C.id ? `turnip-almanac-2:${C.id}` : 'turnip-almanac-2';   // one saved table per campaign
 let FROZEN = false;   // set while going back in history, so nothing on the way out overwrites the restored record
@@ -710,15 +719,16 @@ const lsNear = (x0, y0, w, h, vw, vh, m) => x0 < vw * (1 + m) && y0 < vh * (1 + 
 let lsFarT = 0, lsWaitT = 0; const lsPend = [];
 function lsPass() {
   const vw = W(), vh = H(), busy = busyMoving(), todo = []; let far = false, wait = false;
-  for (const K of LS) for (const el of K.items()) { const b = K.box(el); if (!b) continue;
-    const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s, near = lsNear(x0, y0, w, h, vw, vh, 0.5);
+  if (LS.length !== speedKindsN) speedKinds();
+  for (const K of LS) { for (const el of K.items()) { if (el._picR === undefined) el._picR = el.closest('.picroot'); if (el._picR?._picOn) continue; const b = K.box(el); if (!b) continue;
+    const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s, near = lsNear(x0, y0, w, h, vw, vh, SPEED.near);
     if (K.isShell(el)) {
       if (near && w >= K.inPx) { if (!busy || w >= K.busyPx) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), K, el, true]); else wait = true; }
       else if (K.prep && near && w >= K.prepPx && !K.ready(el)) { if (!busy) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), K, el, false]); else wait = true; }
-    } else if (!far && (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, 1))) far = true; }
+    } else if (!far && (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, SPEED.near + 0.5))) far = true; } }
   if (todo.length) { todo.sort((a, b) => a[0] - b[0]); const t0 = performance.now(), budget = busy ? 6 : 14;
     for (const [, K, el, full] of todo) { if (performance.now() - t0 > budget) { dirty = true; break; } full ? K.hydrate(el) : K.prep(el); } }
-  if (far && !lsFarT) lsFarT = setTimeout(lsFar, 400);
+  if (far && !lsFarT) lsFarT = setTimeout(lsFar, SPEED.backAfter);
   if (wait && !lsWaitT) lsWaitT = setTimeout(() => { lsWaitT = 0; dirty = true; }, 260);   // come back when the canvas rests
 }
 const settledAll = () => document.documentElement.classList.contains('settled');
@@ -732,15 +742,15 @@ function lsFar() { lsFarT = 0; if (busyMoving() || !settledAll()) { lsFarT = set
     const vw = W(), vh = H(), t0 = performance.now(), budget = Math.min(20, Math.max(4, dl.timeRemaining())); let more = false;
     for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el._lsPend || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
       const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
-      if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, 1)) { if (performance.now() - t0 > budget) { more = true; break; }
+      if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, SPEED.near + 0.5)) { if (performance.now() - t0 > budget) { more = true; break; }
         if (K.read) { K.read(el); lsPend.push(el); } else K.dehydrate(el); } }
     if (more && lsPend.length < 2000) { lsFarT = setTimeout(lsFar, 30); return; }
     // put them in, those still far (a pending one that came near again is dropped)
     // (the viewport is read once, before: reading it between writes would lay the table out again for every item; the
     // writes go in chunks of ~120 ms, so a big sweep is a few repaints, not one long stall)
     const flush = () => { if (busyMoving()) { lsFarT = setTimeout(flush, 300); return; } const t1 = performance.now();
-      while (lsPend.length && performance.now() - t1 < 120) { const el = lsPend.shift(), K = el._lsKind, b = K.box(el);
-        if (b && !K.isShell(el) && !el.contains(document.activeElement) && (b.w * cam.s < K.outPx || !lsNear((b.x - cam.x) * cam.s, (b.y - cam.y) * cam.s, b.w * cam.s, b.h * cam.s, vw, vh, 1))) K.write(el);
+      while (lsPend.length && performance.now() - t1 < SPEED.chunk) { const el = lsPend.shift(), K = el._lsKind, b = K.box(el);
+        if (b && !K.isShell(el) && !el.contains(document.activeElement) && (b.w * cam.s < K.outPx || !lsNear((b.x - cam.x) * cam.s, (b.y - cam.y) * cam.s, b.w * cam.s, b.h * cam.s, vw, vh, SPEED.near + 0.5))) K.write(el);
         el._lsPend = null; }
       lsFarT = setTimeout(lsPend.length ? flush : lsFar, lsPend.length ? 60 : 30); if (!lsPend.length && !more) { clearTimeout(lsFarT); lsFarT = 0; } };
     flush();
@@ -1284,6 +1294,7 @@ function commandsFor(q) {
   if (['dice', 'tray'].some(w => w.startsWith(ws[0]) && ws[0].length >= 3)) out.push({ k: 'cmd', t: 'Dice tray', run: () => flyTo('dice') });
   if (['everything', 'overview', 'all'].some(w => w.startsWith(ws[0]) && ws[0].length >= 3)) out.push({ k: 'cmd', t: 'Show everything', run: overview });
   if (ws[0] === 'back') out.push({ k: 'cmd', t: 'Back', run: goBack });
+  if ('speed'.startsWith(ws[0]) && ws[0].length >= 3) out.push({ k: 'cmd', t: 'Speed tuner (dev): dials for how much the table draws far away', run: () => openSpeed() });
   return out;
 }
 const KIND_SEC = { chapter: 'Rules', group: 'Rules', character: 'People', person: 'People', thread: 'Threads', place: 'Places', rule: 'Rules', session: 'Sessions', step: 'Builder', note: 'Notes', idea: 'Notes', karma: 'Notes', 'loose note': 'Notes', map: 'Places', book: 'Rules', table: 'At the table', action: 'At the table', help: 'At the table' };
@@ -1619,14 +1630,14 @@ const REST_MS = 600;
 let worldAnim = null, worldT = '', restT = 0;
 function setWorldTransform(t) {
   worldT = t;
-  if (!world.animate || !worldReady) { world.style.transform = t; return; }
+  if (!world.animate || !worldReady || SPEED.cam === 'plain') { if (worldAnim) { worldAnim.cancel(); worldAnim = null; } world.classList.remove('rest'); world.style.transform = t; return; }
   clearTimeout(restT); restT = setTimeout(restWorld, REST_MS);
   const kf = [{ transform: t }, { transform: t }];
   if (worldAnim && worldAnim.playState !== 'idle') worldAnim.effect.setKeyframes(kf);
   else { world.classList.remove('rest'); worldAnim = world.animate(kf, { duration: 1e9, fill: 'forwards' }); }
 }
 function restWorld() {
-  if (!worldAnim) return;
+  if (!worldAnim || !SPEED.sharp) return;
   if (busyMoving()) { clearTimeout(restT); restT = setTimeout(restWorld, REST_MS); return; }
   if (cam.s * Math.max(1, devicePixelRatio || 1) <= 1) return;
   world.style.transform = worldT; world.classList.add('rest'); worldAnim.cancel(); worldAnim = null;
@@ -1809,7 +1820,7 @@ function frame(now) {
     const zooming = cam.s !== lblS && now - lblT < LBL_EVERY;
     if (zooming) lblWait = true;
     else { labelPass(); if (typeof knobsPass === 'function') knobsPass(); lblS = cam.s; lblT = now; lblWait = false; }
-    edgeArrows(); drawThreads(); pagesPass(); regionsPass(); lsPass(); }
+    edgeArrows(); drawThreads(); pagesPass(); regionsPass(); lsPass(); speedPass(); }
   else if (lblWait) dirty = true;   // come back for the fades once the interval has passed
   requestAnimationFrame(frame);
 }
@@ -2270,9 +2281,9 @@ function setLook(k) { const before = STYLE();
   b.addEventListener('click', ev => { ev.stopPropagation(); if (m) return close();
     m = document.createElement('div'); m.id = 'optsmenu'; m.setAttribute('role', 'menu');
     const cur = LOOK();
-    m.innerHTML = `<div class="nmh">Look</div><div class="nmseg">${LOOKS.map(([k, n]) => `<button data-look="${k}" class="${k === cur ? 'sel' : ''}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div><button class="tunebtn" data-tune="1">Tune the look…</button><div class="nmfoot">Kept in this browser. More options will live here.</div>`;
+    m.innerHTML = `<div class="nmh">Look</div><div class="nmseg">${LOOKS.map(([k, n]) => `<button data-look="${k}" class="${k === cur ? 'sel' : ''}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div><button class="tunebtn" data-tune="1">Tune the look…</button><button class="tunebtn" data-speed="1">Speed tuner…</button><div class="nmfoot">Kept in this browser. More options will live here.</div>`;
     document.body.appendChild(m); const r = qb.getBoundingClientRect(); m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(12, Math.min(innerWidth - m.offsetWidth - 12, r.right - m.offsetWidth)) + 'px';
-    m.addEventListener('click', e2 => { if (e2.target.closest('[data-tune]')) { close(); openTuner(); return; } const l = e2.target.closest('[data-look]'); if (!l) return; setLook(l.dataset.look); close(); }); });
+    m.addEventListener('click', e2 => { if (e2.target.closest('[data-tune]')) { close(); openTuner(); return; } if (e2.target.closest('[data-speed]')) { close(); openSpeed(); return; } const l = e2.target.closest('[data-look]'); if (!l) return; setLook(l.dataset.look); close(); }); });
   document.addEventListener('pointerdown', ev => { if (m && !ev.target.closest('#optsmenu, #qopts')) close(); }, true);
 })();
 // the chewed paper edge, made once as a mask tile (a rounded square whose rim wanders), then stretched around every card
@@ -2464,7 +2475,196 @@ document.addEventListener('click', ev => {
   freezeKind({ name: 'class card', items: () => cls.filter(c => c._fit), box: e => nodes[e.dataset.id]?.box, inPx: 30, outPx: 16, bigAt: 0.05 });
   freezeKind({ name: 'sheet', items: () => PCS.map(pc => sheetEls[pc.id]).filter(Boolean), box: e => nodes[e.dataset.id]?.box, inPx: 300, outPx: 170, bigAt: 0.012,
     root: e => e.querySelector(':scope > .main'), pinned: e => state.build?.pc === e.dataset.id || threadSrc?.pcId === e.dataset.id, after: e => fitSections(e) }); }
-window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null };   // for tests
+// ---- the speed tuner (dev build, H, 3 Dec 2026: "Let's get a tuner up in here … dials for how aggressively we drop page
+// elements, and maybe a tick or two for fix 2 & 3, and let me fiddle with the dial and figure out what feels right").
+// Settings live in SPEED (top of this file, saved under SPEED_KEY). What each part does:
+//   live shells: one dial for the on-screen size at which things become full (stat cards are the reference; every kind
+//     keeps its own proportion to it), one for the size past which they still become full under a gesture, one for how far
+//     beyond the screen counts as near, and two for the quiet-moment sweep that puts far things back to shells
+//   plain far-away cards (fix 2): below a slip's on-screen size, cards and slips drop their shadows, their own parchment
+//     textures and their thin borders; their colour becomes their colour under the texture's average (computed), so at
+//     that size they look the same; the sections behind them keep their one texture
+//   regions as one picture (fix 3, prototype): far enough out, the book (and, ticked, each sheet, session card, people
+//     card and the map) hides its insides (content-visibility: hidden) and shows one <canvas> drawn from the live layout:
+//     its papers' fills, its painted shells' shapes, its pictures and its text (real text where it is readable at that
+//     scale, a bar where it is not). Redrawn when its content changes.
+//   sharp at rest (the notes-1202 blur fix, restWorld) and the camera's carrier (held animation or plain transform)
+let speedKindsN = -1;
+const KIND_REF = 90;   // the stat card's own inPx: the dial is stated in stat-card pixels
+function speedKinds() { speedKindsN = LS.length;
+  for (const K of LS) { if (!K._base) K._base = { inPx: K.inPx, outPx: K.outPx, busyPx: K.busyPx, prepPx: K.prepPx };
+    const f = SPEED.fullAt / KIND_REF, g = SPEED.busyAt / 260, b = K._base;
+    K.inPx = b.inPx * f; K.outPx = b.outPx * f; K.busyPx = Math.max(K.inPx, b.busyPx * g); if (b.prepPx != null) K.prepPx = Math.min(b.prepPx * f, K.inPx); } }
+function speedSave() { const o = {}; for (const k in SPEED_DEF) if (SPEED[k] !== SPEED_DEF[k]) o[k] = SPEED[k]; try { localStorage.setItem(SPEED_KEY, JSON.stringify(o)); } catch {} }
+function speedApply() { speedKinds(); speedHud(); if (worldT) setWorldTransform(worldT);
+  picRoots(); for (const R of picEls) if (R._picCv && R._picRes !== picRes(R)) R._picDrawn = false; dirty = true; }
+
+// -- the live readout: frame times over the last ~2 s from requestAnimationFrame, the text redrawn 4 times a second
+let hudEl = null, hudRaf = 0, hudT = 0, hudLast = 0; const hudFr = [];
+function speedHud() {
+  if (!SPEED.hud) { hudEl?.remove(); hudEl = null; cancelAnimationFrame(hudRaf); hudRaf = 0; return; }
+  if (!hudEl) { hudEl = document.createElement('div'); hudEl.id = 'speedhud'; hudEl.title = 'Speed readout (speed tuner); click to open the tuner'; document.body.appendChild(hudEl);
+    hudEl.addEventListener('click', () => openSpeed()); }
+  if (!hudRaf) { const tick = now => { if (hudLast) { hudFr.push([now, now - hudLast]); while (hudFr.length && now - hudFr[0][0] > 2000) hudFr.shift(); } hudLast = now;
+      if (now - hudT > 250) { hudT = now; hudText(); } hudRaf = requestAnimationFrame(tick); }; hudRaf = requestAnimationFrame(tick); }
+}
+let hudCount = [0, 0], hudCountT = 0; const allEls = document.getElementsByTagName('*');
+function hudText() {
+  const d = hudFr.map(x => x[1]).sort((a, b) => a - b), q = p => d.length ? d[Math.min(d.length - 1, Math.floor(p * (d.length - 1) + 0.5))] : 0;
+  const vs = d.length ? Math.max(8, d[0]) : 16.7, dropped = d.reduce((t, x) => t + Math.max(0, Math.round(x / Math.max(vs, 6.9)) - 1), 0);
+  const now = performance.now(); if (now - hudCountT > 1000) { hudCountT = now; let f = 0, sh = 0;
+    for (const K of LS) for (const el of K.items()) { if (el._picR?._picOn) { sh++; continue; } K.isShell(el) ? sh++ : f++; } hudCount = [f, sh]; }
+  const pics = picEls.filter(R => R._picOn).length;
+  hudEl.textContent = `frame ${q(0.5).toFixed(1)} / p95 ${q(0.95).toFixed(1)} ms · dropped ${dropped}/${d.length + dropped} · DOM ${allEls.length.toLocaleString()} · full ${hudCount[0]} · shells ${hudCount[1].toLocaleString()} · ${(1 / cam.s).toFixed(cam.s > 1 ? 3 : 1)} units/px${pics ? ` · pictures ${pics}` : ''}${world.classList.contains('plainfar') ? ' · plain' : ''}`;
+}
+
+// -- fix 2: plain far-away cards
+const PLAIN_SEL = ['.chapblk .entry:not(.statcard):not(.classcard)', '.statcard', '.classcard', '.pagef', '.card:not(.entry)', '.sheet', '.inbox', '.pockettab', '.bstep', '.builder'];
+let plainCss = null, plainRef = 0, texMean = null;
+function texMeanOf(cb) {   // the average colour of the parchment texture (a multiplier per channel), measured once
+  if (texMean) return cb(texMean); const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue('--parch-tex') || '');
+  if (!m) { texMean = [1, 1, 1]; return cb(texMean); }
+  const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 64, 64);
+      const px = g.getImageData(0, 0, 64, 64).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < px.length; i += 4) { r += px[i]; gg += px[i + 1]; b += px[i + 2]; } const n = px.length / 4;
+      texMean = [r / n / 255, gg / n / 255, b / n / 255]; } catch { texMean = [1, 1, 1]; } cb(texMean); };
+  im.onerror = () => { texMean = [1, 1, 1]; cb(texMean); }; im.src = m[1]; }
+const spRgb = s => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : null; };
+function plainBuild() {
+  texMeanOf(tm => { const rules = [];
+    for (const sel of PLAIN_SEL) { const e = world.querySelector(sel); if (!e) continue; const cs = getComputedStyle(e);
+      const tex = /url\(/.test(cs.backgroundImage) && /multiply/.test(cs.backgroundBlendMode), mean = `rgb(${tm.map(v => Math.round(v * 255)).join(',')})`;
+      const thin = ['Top', 'Right', 'Bottom', 'Left'].every(s2 => parseFloat(cs['border' + s2 + 'Width']) <= 2);
+      // (the texture becomes one flat layer of its average colour, multiplied as before: each card keeps its own colour)
+      rules.push(`#world.plainfar ${sel} { box-shadow: none !important; ${tex ? `background-image: linear-gradient(${mean}, ${mean}) !important; background-size: auto !important; background-blend-mode: multiply !important;` : 'background-image: none !important;'}${thin ? ' border-color: transparent !important;' : ''} }`); }
+    if (!plainCss) { plainCss = document.createElement('style'); plainCss.id = 'plainfar-css'; document.head.appendChild(plainCss); }
+    plainCss.textContent = rules.join('\n'); plainCss._look = document.documentElement.dataset.style + ':' + document.documentElement.dataset.variant; dirty = true; });
+  const ws = [...world.querySelectorAll('.chapblk .entry:not(.statcard):not(.classcard)')].map(e => e.offsetWidth).filter(Boolean).sort((a, b) => a - b);
+  plainRef = ws.length ? ws[ws.length >> 1] : 300;
+}
+
+// -- fix 3: regions drawn as one picture
+let picEls = [], picRootsOk = false;
+const PIC_MORE = '.sheet, .card.scard, .card.pcard, .map';
+function picRoots() { const L = [...world.querySelectorAll(':scope > .bk')]; if (SPEED.picMore) L.push(...world.querySelectorAll(`:scope > :is(${PIC_MORE})`));
+  for (const R of picEls) if (!L.includes(R)) picOff(R, true);
+  for (const R of L) if (!R.classList.contains('picroot')) { R.classList.add('picroot'); R._picDirty = true;
+    R._picMO = new MutationObserver(ms => { if (ms.every(m => m.target === R._picCv || inShell(m.target, R))) return; clearTimeout(R._picMT); R._picMT = setTimeout(() => { R._picDirty = true; picRebuild(R); }, 1500); });
+    R._picMO.observe(R, { childList: true, subtree: true, characterData: true }); }
+  picEls = L; picRootsOk = true;
+  for (const K of LS) for (const el of K.items()) el._picR = undefined; }
+const inShell = (t, R) => { for (let x = t; x && x !== R; x = x.parentElement) if (x._lsKind || x.classList?.contains('regpic')) return true; return false; };
+const picRes = R => { const s = Math.min(1, Math.min(4096, SPEED.picAt * Math.max(1, devicePixelRatio || 1)) / Math.max(R.offsetWidth, R.offsetHeight * 1)); return Math.round(s * 1e4) / 1e4; };
+// the model: what is drawn, in the region's own pixels, read from the live layout (only while it is drawn as DOM)
+function picModel(R) {
+  const rr = R.getBoundingClientRect(), k = rr.width / (R.offsetWidth || 1) || 1, ox = R.clientLeft, oy = R.clientTop, ops = [], tm = texMean || [0.93, 0.9, 0.84];
+  const at = r => [(r.left - rr.left) / k - ox, (r.top - rr.top) / k - oy, r.width / k, r.height / k];
+  const col = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${+((c[3] ?? 1) * a).toFixed(3)})`;
+  const csK = new Map(); const csOf = e => { const key = e.tagName + '|' + e.className + '|' + (e.getAttribute('style') || '').length; let v = csK.get(key);
+    if (!v) { const cs = getComputedStyle(e); v = { bg: spRgb(cs.backgroundColor), tex: /url\(/.test(cs.backgroundImage) && /multiply/.test(cs.backgroundBlendMode), grad: cs.backgroundImage.includes('gradient') ? cs.backgroundImage : '',
+      color: spRgb(cs.color), font: `${cs.fontStyle} ${cs.fontWeight} {S}px ${cs.fontFamily}`, fs: parseFloat(cs.fontSize), tt: cs.textTransform, vis: cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.02, rad: parseFloat(cs.borderTopLeftRadius) || 0,
+      bl: parseFloat(cs.borderLeftWidth) > 2 && cs.borderLeftStyle !== 'none' ? [parseFloat(cs.borderLeftWidth), spRgb(cs.borderLeftColor)] : null }; csK.set(key, v); } return v; };
+  const walk = document.createTreeWalker(R, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (n.nodeType === 3) { const t = n.data.replace(/\s+/g, ' ').trim(); if (!t) continue; const e = n.parentElement, v = csOf(e); if (!v.vis || !v.color || v.color[3] < 0.05) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n); const rs = [...rg.getClientRects()].filter(r => r.width > 0.3);
+      if (!rs.length) continue; const sc = (e.getBoundingClientRect().width / (e.offsetWidth || 1)) / k || 1, fs = v.fs * sc;
+      if (rs.length === 1) { const [x, y, w, h] = at(rs[0]); ops.push({ t: 'x', x, y, w, h, s: v.tt === 'uppercase' ? t.toUpperCase() : t, font: v.font, fs, c: col(v.color) }); }
+      else if (fs * picRes(R) >= 3.5) {   // readable and wrapped: its lines, word by word
+        const ln = []; for (const m of n.data.matchAll(/\S+/g)) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const r = rg.getClientRects()[0]; if (!r) continue;
+          const L = ln[ln.length - 1]; if (L && Math.abs(L.r.top - r.top) < r.height * 0.5) { L.w.push(m[0]); L.right = r.right; } else ln.push({ r, w: [m[0]], right: r.right }); }
+        for (const L of ln) { const [x, y, , h] = at(L.r), t2 = L.w.join(' '); ops.push({ t: 'x', x, y, w: (L.right - L.r.left) / k, h, s: v.tt === 'uppercase' ? t2.toUpperCase() : t2, font: v.font, fs, c: col(v.color) }); } }
+      else for (const r of rs) { const [x, y, w, h] = at(r); ops.push({ t: 'b', x, y: y + h * 0.5 - fs * 0.2, w, h: fs * 0.42, c: col(v.color, 0.55) }); }
+      continue; }
+    const e = n; if (e.classList.contains('regpic')) continue; const v = csOf(e); if (!v.vis) { if (e.firstChild) { /* hidden subtree */ } continue; }
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue; const [x, y, w, h] = at(r);
+    if (e.tagName === 'IMG') { ops.push({ t: 'i', x, y, w, h, img: e }); continue; }
+    if (e.tagName === 'CANVAS') { ops.push({ t: 'i', x, y, w, h, img: e }); continue; }
+    if (v.bg && v.bg[3] > 0.05) ops.push({ t: 'f', x, y, w, h, r: v.rad * (r.width / k / (e.offsetWidth || 1)), c: v.tex ? `rgb(${v.bg.slice(0, 3).map((c2, i) => Math.round(c2 * tm[i])).join(',')})` : col(v.bg) });
+    if (v.bl && v.bl[1]) { const s2 = r.width / k / (e.offsetWidth || 1); ops.push({ t: 'f', x, y, w: v.bl[0] * s2, h, c: col(v.bl[1]) }); }
+    const st = e.getAttribute('style') || '';
+    if (st.includes('linear-gradient(rgba') && st.includes('no-repeat')) { const s2 = r.width / k / (e.offsetWidth || 1);   // a painted shell (greekOf): its shapes
+      for (const m of st.matchAll(/linear-gradient\((rgba\([^)]*\)),\s*rgba\([^)]*\)\)\s*([\d.-]+)px\s+([\d.-]+)px\s*\/\s*([\d.-]+)px\s+([\d.-]+)px/g))
+        ops.push({ t: 'f', x: x + +m[2] * s2, y: y + +m[3] * s2, w: +m[4] * s2, h: +m[5] * s2, c: m[1] }); }
+    else if (e.classList.contains('lslip')) { const s2 = r.width / k / (e.offsetWidth || 1);   // a slip's text drawn as lines (style.css .lslip)
+      for (let yy = 5; yy + 7 <= e.offsetHeight; yy += 19.6) ops.push({ t: 'f', x, y: y + yy * s2, w, h: 7 * s2, c: 'rgba(74,58,42,0.34)' }); }
+    else if (v.grad && !v.bg && e.classList.contains('lslip-pg')) ops.push({ t: 'f', x, y: y + h * 0.15, w: w * 0.34, h: h * 0.7, c: 'rgba(168,119,15,0.45)' });
+  }
+  return { w: R.offsetWidth, h: R.offsetHeight, ops };
+}
+function picDraw(R) {
+  const M = R._picM; if (!M) return; const s = picRes(R); let cv = R._picCv;
+  if (!cv) { cv = R._picCv = document.createElement('canvas'); cv.className = 'regpic'; cv.setAttribute('aria-hidden', 'true'); }
+  if (cv.parentElement !== R) R.appendChild(cv);
+  cv.width = Math.max(1, Math.round(M.w * s)); cv.height = Math.max(1, Math.round(M.h * s)); cv.style.width = M.w + 'px'; cv.style.height = M.h + 'px';
+  const g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, M.w, M.h); g.textBaseline = 'middle';
+  for (const o of M.ops) {
+    if (o.t === 'f') { g.fillStyle = o.c; if (o.r > 0.5 && g.roundRect && o.r * s > 0.7) { g.beginPath(); g.roundRect(o.x, o.y, o.w, o.h, Math.min(o.r, o.w / 2, o.h / 2)); g.fill(); } else g.fillRect(o.x, o.y, o.w, o.h); }
+    else if (o.t === 'b') { g.fillStyle = o.c; g.fillRect(o.x, o.y, o.w, o.h); }
+    else if (o.t === 'x') { if (o.fs * s >= 3.5) { g.fillStyle = o.c; g.font = o.font.replace('{S}', o.fs.toFixed(2)); g.fillText(o.s, o.x, o.y + o.h / 2, o.w + 0.5); }
+      else { g.fillStyle = o.c.replace(/[\d.]+\)$/, a => (parseFloat(a) * 0.55).toFixed(3) + ')'); g.fillRect(o.x, o.y + o.h / 2 - o.fs * 0.2, o.w, o.fs * 0.42); } }
+    else if (o.t === 'i') { const im = o.img; try { if (im.tagName === 'IMG' && !im.complete) { im.addEventListener('load', () => { R._picDrawn = false; dirty = true; }, { once: true }); continue; }
+        // a picture cropped by its frame: draw it clipped to the frame it sits in (as shellOf keeps it)
+        g.drawImage(im, o.x, o.y, o.w, o.h); } catch {} } }
+  R._picRes = s; R._picDrawn = true;
+}
+function picRebuild(R) {   // read the layout again (if the region is a picture now, its insides are shown for the read)
+  if (!R.isConnected) return; const on = R._picOn; if (on) R.classList.remove('aspic');
+  R._picM = picModel(R); R._picDirty = false; R._picDrawn = false; if (on) { picDraw(R); R.classList.add('aspic'); } dirty = true; }
+function picOff(R, forget) { R._picOn = false; R.classList.remove('aspic'); if (forget) { R._picMO?.disconnect(); R.classList.remove('picroot'); R._picCv?.remove(); R._picCv = null; R._picM = null; } }
+let picWarmT = 0;
+function speedPass() {
+  if (SPEED.plain) { if (!plainCss || plainCss._look !== document.documentElement.dataset.style + ':' + document.documentElement.dataset.variant) { if (!plainBuild._busy) { plainBuild._busy = true; setTimeout(() => { plainBuild(); plainBuild._busy = false; }, 0); } }
+    const on = plainRef * cam.s < SPEED.plainAt; if (on !== world.classList.contains('plainfar')) world.classList.toggle('plainfar', on); }
+  else if (world.classList.contains('plainfar')) world.classList.remove('plainfar');
+  if (!SPEED.pic) { for (const R of picEls) if (R._picOn) picOff(R); return; }
+  if (!picRootsOk || picEls.some(R => !R.isConnected)) picRoots();
+  for (const R of picEls) { const want = R.offsetWidth * cam.s < SPEED.picAt;
+    if (want && !R._picM) { if (!settledAll()) continue; if (busyMoving()) { if (!picWarmT) picWarmT = setTimeout(() => { picWarmT = 0; dirty = true; }, 300); continue; } R._picM = picModel(R); R._picDirty = false; }
+    if (want && !R._picDrawn) picDraw(R);
+    if (want !== !!R._picOn) { R._picOn = want; R.classList.toggle('aspic', want); } }
+}
+// models are read ahead, in a quiet moment once the table has settled, so the first zoom out does not wait for them
+(function picWarm() { if (!SPEED.pic || !settledAll() || busyMoving()) { setTimeout(picWarm, 1000); return; } picRoots();
+  const R = picEls.find(x => !x._picM || x._picDirty); if (!R) { setTimeout(picWarm, 3000); return; }
+  (window.requestIdleCallback || (f => setTimeout(f, 50)))(() => { if (!busyMoving() && !R._picOn) { R._picM = picModel(R); R._picDirty = false; R._picDrawn = false; } setTimeout(picWarm, 200); }, { timeout: 2000 }); })();
+new MutationObserver(() => { for (const R of picEls) { R._picDirty = true; clearTimeout(R._picMT); R._picMT = setTimeout(() => picRebuild(R), 1200); } plainCss && (plainCss._look = ''); dirty = true; })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-variant'] });
+
+// -- the panel
+const SPEED_DIALS = [   // [key, words, min, max, step, unit]; wide on purpose: each end makes a visible difference
+  ['fullAt', 'Cards become full at', 15, 600, 5, 'px on screen', 'A stat card this wide on screen is drawn in full; below about half of it, it goes back to a shell. Slips, class cards, sheets and builders keep their own proportion to it. Higher = fewer full cards = lighter.'],
+  ['busyAt', 'While moving, only past', 60, 1500, 10, 'px', 'Under a drag or zoom a shell becomes full only if it is at least this wide (each one costs a repaint of the table in that frame).'],
+  ['near', 'Near = the screen plus', 0, 3, 0.1, 'screens around it', 'How far beyond the edges things are made full ahead of time (and kept full; things farther than this plus half a screen go back).'],
+  ['backAfter', 'Shells come back after', 50, 5000, 50, 'ms of quiet', 'How long the canvas must be still before far things are put back to shells.'],
+  ['chunk', '…a batch of at most', 10, 600, 10, 'ms of work', 'The sweep puts shells back in batches of this much work (smaller = more, shorter stalls).']];
+function openSpeed() {
+  document.querySelector('#speedp')?.remove(); const p = document.createElement('div'); p.id = 'speedp'; p.className = 'speedp';
+  const S = SPEED, chk = (k, words, hint) => `<label class="tick" title="${esc(hint)}"><input type="checkbox" data-sk="${k}" ${S[k] ? 'checked' : ''}><span>${words}</span></label>`;
+  const dial = (k, words, lo, hi, st, unit, hint) => `<label title="${esc(hint)}"><span>${words}: <output>${S[k]}</output> ${unit}</span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${S[k]}" data-sd="${k}"></label>`;
+  p.innerHTML = `<div class="th"><b>Speed</b><span>dev build · applies live</span><button data-sx="close" aria-label="Close">✕</button></div>
+    <div class="tbody">${chk('hud', 'Show the live readout', 'frame times over the last 2 s, DOM elements, full vs shell items, zoom')}
+      <div class="sh">Dropping far things (live shells)</div>${SPEED_DIALS.map(d => dial(...d)).join('')}
+      <div class="sh">Plain far-away cards</div>${chk('plain', 'Plain far-away cards', 'no shadows, own textures or thin borders on cards and slips when small; colours averaged so they look the same')}
+      ${dial('plainAt', 'Plain when a slip is under', 5, 300, 1, 'px on screen', 'A rulebook slip (~316 units wide) this small on screen: every card is drawn plain. The whole table restyles once when you cross it.')}
+      <div class="sh">Regions as one picture far away</div>${chk('pic', 'The book as one picture far away', 'the book block hides its insides and shows one canvas drawn from the live layout')}
+      ${chk('picMore', '…and each sheet, session, person card and the map', 'the same for the party, sessions, people and the map')}
+      ${dial('picAt', 'A picture when narrower than', 100, 6000, 50, 'px on screen', 'The book block (or a sheet, a card) narrower than this on screen is one picture.')}
+      <div class="sh">Camera</div>${chk('sharp', 'Sharp at rest (close in)', 'the notes-1202 blur fix: drawn crisp after resting close in; costs a repaint of the table when the next gesture starts')}
+      <div class="seg"><button data-cam="anim" class="${S.cam === 'anim' ? 'sel' : ''}">Held animation</button><button data-cam="plain" class="${S.cam === 'plain' ? 'sel' : ''}">Plain transform</button></div></div>
+    <div class="tf"><button data-sx="copy">Copy my settings</button><button data-sx="reset">Reset to defaults</button></div>`;
+  document.body.appendChild(p);
+  ['pointerdown', 'wheel'].forEach(t => p.addEventListener(t, ev => ev.stopPropagation()));
+  p.addEventListener('input', ev => { const i = ev.target.closest('[data-sd]'); if (!i) return; SPEED[i.dataset.sd] = +i.value; i.parentElement.querySelector('output').textContent = i.value; speedSave(); speedApply(); });
+  p.addEventListener('change', ev => { const i = ev.target.closest('[data-sk]'); if (!i) return; SPEED[i.dataset.sk] = i.checked; speedSave(); speedApply(); });
+  p.addEventListener('click', ev => { const c = ev.target.closest('[data-cam]'); if (c) { SPEED.cam = c.dataset.cam; speedSave(); speedApply(); p.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('sel', b === c)); return; }
+    const b = ev.target.closest('[data-sx]'); if (!b) return;
+    if (b.dataset.sx === 'close') p.remove();
+    if (b.dataset.sx === 'reset') { Object.assign(SPEED, SPEED_DEF); try { localStorage.removeItem(SPEED_KEY); } catch {} speedApply(); openSpeed(); }
+    if (b.dataset.sx === 'copy') { const txt = JSON.stringify({ speed: { ...SPEED }, dpr: devicePixelRatio, screen: [innerWidth, innerHeight] });
+      navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select and copy below'; p.querySelector('.tf').insertAdjacentHTML('beforeend', `<textarea readonly>${esc(txt)}</textarea>`); }); } });
+}
+speedKinds(); speedHud();
+window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed };   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
 // the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary
