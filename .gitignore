@@ -7,3 +7,7 @@ books/EclipsePhase_SecondEdition_v1.3.pdf
 books/EclipsePhase_SecondEdition_CharacterSheet.pdf
 __pycache__/
 deploy/preview-dist/
+
+# default motion pictures (tools/motion-default; made at deploy time)
+motion-*.webp
+motion-*.json

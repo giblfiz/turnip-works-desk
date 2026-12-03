@@ -29,6 +29,9 @@ def ver(path):
 html = re.sub(r'(src=")((?:rigs|books|assets|campaign)[^"?]*)"', lambda m: f'{m.group(1)}{m.group(2)}?v={ver(m.group(2))}"' if ver(m.group(2)) else m.group(0), html)
 open(os.path.join(D, 'index.html'), 'w').write(html)
 PY
+# the table's default motion picture (speed tuner): rendered from the default campaign, adopted on load when the layout fits
+if out=$(tools/motion-default "$src" "$D"); then mp=${out%%$'\n'*}; sed -i "0,/<meta charset=\"utf-8\">/s//<meta charset=\"utf-8\">\n<meta name=\"motion-default\" content=\"$mp\">/" "$D/index.html"; echo "default motion picture: $mp"
+else echo "no default motion picture (tools/motion-default failed); the table builds its own"; fi
 find "$D" -name '*.pdf' | grep -q . && { echo "a rulebook PDF slipped into the preview: refusing"; exit 1; }
 sudo rm -rf "$DEST.new" && sudo mkdir -p "$(dirname "$DEST")" && sudo cp -r "$D" "$DEST.new"
 sudo find "$DEST.new" -type d -exec chmod 755 {} + && sudo find "$DEST.new" -type f -exec chmod 644 {} +

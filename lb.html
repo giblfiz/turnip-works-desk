@@ -4430,11 +4430,13 @@ function mpLabel(c, k) {   // a headline's own canvas
   const lg = lc.getContext('2d'); lg.setTransform(ls, 0, 0, ls, -x * ls, -y * ls); drawOps(lg, k.ops, ls, () => {}); MP.lblCv.set(c, lc); MP.el.appendChild(lc); }
 // the full build: every unit read (one per idle slice), then drawn onto a fresh canvas in idle slices and swapped in
 function mpBuild() {
-  if (MP.building || !SPEED.motion || !settledAll()) return; MP.building = true; mpSetup(); MP.pend.clear(); MP.stateDirty = false;
+  if (MP.building || !SPEED.motion || !settledAll()) return; MP.building = true; mpSetup(); if (!MP.base || MP.baseDone) { MP.pend.clear(); MP.stateDirty = false; }
   const todo = mpUnits(), kids = new Map();
   const read = () => { if (busyMoving() && !MP.on) { setTimeout(() => mpIdle(read), 300); return; }
     const c = todo.shift(); if (c) { if (c.isConnected) kids.set(c, mpChild(c)); mpIdle(read); return; }
-    MP.kids = kids; const B = mpBounds(); if (!B) { MP.building = false; return; } const s = MP_SIDE / Math.max(B.w, B.h);
+    MP.kids = kids;
+    if (MP.base && !MP.baseDone) { MP.baseDone = true; MP.building = false; for (const [c, k] of kids) if (k && c.classList.contains('lbl')) mpLabel(c, k); mpSoon(); mpSaveSoon(); return; }   // a saved picture: only what differs is redrawn
+    const B = mpBounds(); if (!B) { MP.building = false; return; } const s = MP_SIDE / Math.max(B.w, B.h);
     const cv = document.createElement('canvas'); cv.width = Math.round(B.w * s); cv.height = Math.round(B.h * s); const g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, -B.x * s, -B.y * s);
     for (const c of [...MP.lblCv.keys()]) mpLabel(c, null); for (const [c, k] of kids) if (k && c.classList.contains('lbl')) mpLabel(c, k);
     const list = [...kids.entries()].filter(([c, k]) => k && !c.classList.contains('lbl')).map(e => e[1]); let i = 0, j = 0;
@@ -4442,7 +4444,7 @@ function mpBuild() {
       while (i < list.length && performance.now() - t0 < budget) { const k = list[i]; g.globalAlpha = k.a; drawOps(g, k.ops.slice(j, j + 1500), s, () => mpDirtyBox(k.box)); j += 1500; if (j >= k.ops.length) { i++; j = 0; } }
       if (i < list.length) { mpIdle(draw); return; }
       cv.className = 'mpic'; Object.assign(cv.style, { left: B.x + 'px', top: B.y + 'px', width: B.w + 'px', height: B.h + 'px' });
-      if (MP.cv) MP.cv.replaceWith(cv); else MP.el.prepend(cv); MP.cv = cv; MP.B = B; MP.s = s; MP.ready = true; MP.drawn = performance.now(); MP.building = false;
+      if (MP.cv) MP.cv.replaceWith(cv); else MP.el.prepend(cv); MP.cv = cv; MP.B = B; MP.s = s; MP.ready = true; MP.readyAt = MP.readyAt || performance.now(); MP.drawn = performance.now(); MP.building = false; MP.base = null; mpSaveSoon();
       if (MP.pend.size || MP.rects.length) mpSoon(); };
     mpIdle(draw); };
   mpIdle(read);
@@ -4462,7 +4464,7 @@ function mpPend(u) { if (!u || !MP.ready) return; MP.pend.add(u); mpSoon(); }
 function mpDirtyBox(b) { if (b) { MP.rects.push(b); mpSoon(); } }
 function mpSoon() { if (MP.soon || !MP.ready) return; MP.soon = true; mpIdle(() => { MP.soon = false; mpRefresh(); }, 250); }
 function mpRefresh(only = null) {
-  if (MP.building || !MP.cv) return true;
+  if (MP.building || !MP.cv) return true; if (MP.base && !MP.baseDone && !only) { return true; }
   if (MP.stateDirty) { MP.stateDirty = false; for (const u of mpUnits()) { const k = MP.kids.get(u); if (!k || k.sig !== mpSig(u)) MP.pend.add(u); } for (const u of MP.kids.keys()) if (!u.isConnected) MP.pend.add(u); }
   const units = only ? [...MP.pend].filter(only) : [...MP.pend]; const rects = MP.rects.splice(0);
   for (const u of units) { MP.pend.delete(u); const old = MP.kids.get(u); if (old) rects.push(old.box);
@@ -4474,10 +4476,11 @@ function mpRefresh(only = null) {
   const g = MP.cv.getContext('2d'), hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
   for (const r0 of rects) { const r = [r0[0] - 4, r0[1] - 4, r0[2] + 8, r0[3] + 8];
     g.save(); g.setTransform(s, 0, 0, s, -B.x * s, -B.y * s); g.beginPath(); g.rect(...r); g.clip(); g.clearRect(...r);
+    for (const u of mpUnits()) if (!MP.kids.has(u) && !u.classList.contains('lbl') && hit(mpBoxNow(u), r)) MP.kids.set(u, mpChild(u));   // (a saved picture: units not read yet are read now)
     for (const [u, k] of MP.kids) if (k && !u.classList.contains('lbl') && hit(k.box, r)) { k._z = 1; }
     for (const u of mpUnits()) { const k = MP.kids.get(u); if (!k || !k._z) continue; k._z = 0; g.globalAlpha = k.a; drawOps(g, k.ops.filter(o => hit([o.x, o.y, o.w, o.h], r)), s, () => mpDirtyBox(k.box)); }
     g.restore(); }
-  MP.drawn = performance.now(); if (MP.pend.size) mpSoon(); return true;
+  MP.drawn = performance.now(); if (MP.pend.size) mpSoon(); mpSaveSoon(); return true;
 }
 new MutationObserver(ms => { if (!MP.ready) return;
   for (const m of ms) { const t = m.target;
@@ -4487,11 +4490,69 @@ new MutationObserver(ms => { if (!MP.ready) return;
     let sw = false; for (let x = t; x && x !== world; x = x.parentElement) if (mpSwap.has(x)) { sw = true; break; } if (sw) continue;
     if (t === world) { m.addedNodes.forEach(n => n.nodeType === 1 && mpPend(n)); m.removedNodes.forEach(n => n.nodeType === 1 && mpPend(n)); continue; }
     if (t.classList?.contains('bk') && m.type === 'childList') { m.addedNodes.forEach(n => n.nodeType === 1 && mpPend(n)); m.removedNodes.forEach(n => n.nodeType === 1 && mpPend(n)); }
-    mpPend(mpUnitOf(t)); } })
+    const uu = mpUnitOf(t); if (uu && !settledAll() && mpInBook(uu)) continue; mpPend(uu); } })
   .observe(world, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['style', 'class', 'src', 'value', 'checked', 'open'] });
 new MutationObserver(() => { if (MP.ready) mpBuild(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-variant'] });
 function mpStateWrote() { if (!MP.ready) return; MP.stateDirty = true; mpSoon(); }
-(function mpWarm() { if (SPEED.motion && settledAll() && !MP.ready && !MP.building && !busyMoving()) mpBuild(); if (!MP.ready) setTimeout(mpWarm, 1000); })();
+(function mpWarm() { if (SPEED.motion && settledAll() && (!MP.ready || (MP.base && !MP.baseDone)) && !MP.building && !busyMoving()) mpBuild(); if (!MP.ready || (MP.base && !MP.baseDone)) setTimeout(mpWarm, 1000); })();
+// ---- a picture from the first frame (H, 3 Dec: "a brand new table is one where we can probably use a sort of default
+// picture for that game"). Two sources, in order: the picture this browser saved last time (IndexedDB, per campaign and
+// look), then the table's shipped default (motion-<campaign>.webp + .json beside the page, rendered at deploy time from the
+// default campaign by tools/motion-default). Either is used only if its layout fingerprint (the look, and every unit's box)
+// fits this table: its units whose boxes differ, and, when the saved state differs from the one it was drawn with, every
+// unit outside the book, are marked changed and repainted by the partial redraw once the table settles; anything else
+// (another layout, another look) falls back to the full build. Until the table settles, changes inside the book are not
+// counted (the picture was drawn from the settled table that this load is converging to).
+const MP_DB = 'turnip-almanac-motion', mpCampaign = () => (C.id || 'sample').replace(/:preview$/, '');
+const mpLook = () => document.documentElement.dataset.style + ':' + (document.documentElement.dataset.variant || '');
+const mpCls = u => [...u.classList].filter(c => !MP_TRANSIENT.has(c)).join(' ');   // (the zoom passes' passing classes are not part of a unit's name)
+const mpKey = u => { if (u.dataset.id) return u.dataset.id; const p = u.parentElement, c = mpCls(u), same = [...p.children].filter(x => mpCls(x) === c); return (p === world ? 'w' : 'b') + ':' + c + '#' + same.indexOf(u); };
+const mpBoxNow = u => { const vr = vp.getBoundingClientRect(), r = u.getBoundingClientRect(); return [cam.x + (r.left - vr.left) / cam.s, cam.y + (r.top - vr.top) / cam.s, r.width / cam.s, r.height / cam.s].map(v => Math.round(v)); };
+const mpHash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const mpState = () => { try { return mpHash(localStorage.getItem(STORE_KEY) || ''); } catch { return ''; } };
+function mpFingerprint() { const units = {}; for (const u of mpUnits()) { const b = mpBoxNow(u); if (b[2] && b[3]) units[mpKey(u)] = b; } return { look: mpLook(), units }; }
+const mpInBook = u => u.parentElement?.classList.contains('bk') || u.classList.contains('bk');
+function mpDb(mode, f) { return new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('no idb')); const q = indexedDB.open(MP_DB, 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('pics'); q.onerror = () => rej(q.error);
+  q.onsuccess = () => { const db = q.result, tx = db.transaction('pics', mode), r = f(tx.objectStore('pics')); tx.oncomplete = () => { db.close(); res(r?.result); }; tx.onerror = () => { db.close(); rej(tx.error); }; }; }); }
+const mpIdbKey = () => mpCampaign() + '|' + mpLook();
+// put a saved picture in place if it fits; returns true when the motion picture is ready from it
+async function mpAdopt(src, blob, meta) {
+  const fp = mpFingerprint(); if (!meta || meta.look !== fp.look || !meta.B) return false;
+  const keys = Object.keys(meta.units), now = fp.units, bookOk = Object.entries(now).every(([k, b]) => !(k in meta.units) ? true : true);
+  // the book must be the same (its sections are the costly part to redraw); the rest may differ and is patched
+  for (const u of mpUnits()) if (mpInBook(u)) { const a = meta.units[mpKey(u)], b = now[mpKey(u)]; if (!a || !b || a.some((v, i) => Math.abs(v - b[i]) > 1)) return false; }
+  const bm = await createImageBitmap(blob); mpSetup();
+  const B = meta.B, s = MP_SIDE / Math.max(B.w, B.h), cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; cv.getContext('2d').drawImage(bm, 0, 0); bm.close?.();
+  cv.className = 'mpic'; Object.assign(cv.style, { left: B.x + 'px', top: B.y + 'px', width: B.w + 'px', height: B.h + 'px' });
+  if (MP.cv) MP.cv.replaceWith(cv); else MP.el.prepend(cv); MP.cv = cv; MP.B = B; MP.s = cv.width / B.w; MP.ready = true; MP.readyAt = MP.readyAt || performance.now(); MP.base = src; MP.drawn = performance.now(); MP.adoptedAt = performance.now();
+  // what to patch: units whose box moved or that are new or gone; with a different saved state, everything outside the book
+  const sameState = meta.state === mpState();
+  for (const u of mpUnits()) { const k = mpKey(u), a = meta.units[k], b = now[k]; if (!a || !b || a.some((v, i) => Math.abs(v - b[i]) > 1) || (!sameState && !mpInBook(u)) || u.classList.contains('lbl')) MP.pend.add(u); }
+  for (const k of keys) if (!(k in now)) MP.rects.push(meta.units[k]);
+  return true;
+}
+async function mpLoadSaved() {
+  if (!SPEED.motion || MP.ready) return; const t0 = performance.now();
+  try { const v = await mpDb('readonly', st => st.get(mpIdbKey())); if (v && await mpAdopt('saved', v.blob, v.meta)) { MP.loadMs = Math.round(performance.now() - t0); return; } } catch {}
+  // (only when the deploy shipped one: it names it in <meta name="motion-default">, so a table without one asks for nothing)
+  const md = document.querySelector('meta[name="motion-default"]')?.content; if (!md) return;
+  try { const base = md; const [m, b] = await Promise.all([fetch(base + '.json').then(r => r.ok ? r.json() : null), fetch(base + '.webp').then(r => r.ok ? r.blob() : null)]);
+    if (m && b && m.look === mpLook() && await mpAdopt('shipped', b, { ...m, state: m.state === 'empty' ? mpHash('') : m.state })) { MP.loadMs = Math.round(performance.now() - t0); return; } } catch {}
+}
+// the browser keeps its own last picture: saved a while after a redraw settles (WebP, encoded off the main thread)
+let mpSaveT = 0;
+function mpSaveSoon() { clearTimeout(mpSaveT); mpSaveT = setTimeout(() => mpIdle(mpSave, 3000), 4000); }
+function mpSave() { if (!MP.cv || MP.building || MP.pend.size || !MP.B) return mpSaveSoon();
+  const units = {}; for (const [u, k] of MP.kids) if (k && u.isConnected) units[mpKey(u)] = k.box.map(v => Math.round(v));
+  if (Object.keys(units).length < mpUnits().length * 0.9) return;   // (not all read yet)
+  const meta = { look: mpLook(), B: MP.B, units, state: mpState(), at: Date.now() };
+  MP.cv.toBlob(blob => { if (blob) mpDb('readwrite', st => st.put({ blob, meta }, mpIdbKey())).then(() => { MP.savedAt = performance.now(); }, () => {}); }, 'image/webp', 0.82); }
+// for tools/motion-default: the picture and its fingerprint, as made from this (default) table
+async function mpExport() { const units = {}; for (const [u, k] of MP.kids) if (k && u.isConnected) units[mpKey(u)] = k.box.map(v => Math.round(v));
+  const blob = await new Promise(r => MP.cv.toBlob(r, 'image/webp', 0.82)), url = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+  return { webp: url, meta: { look: mpLook(), B: MP.B, units, state: localStorage.getItem(STORE_KEY) ? mpState() : 'empty', campaign: mpCampaign(), w: MP.cv.width, h: MP.cv.height } }; }
+setTimeout(mpLoadSaved, 0);
 function mpTransform(t) { if (!MP.el) return; const kf = [{ transform: t }, { transform: t }];
   if (MP.anim && MP.anim.playState !== 'idle') MP.anim.effect.setKeyframes(kf); else MP.anim = MP.el.animate ? MP.el.animate(kf, { duration: 1e9, fill: 'forwards' }) : (MP.el.style.transform = t, null); }
 // a gesture starts: far enough out, the world goes see-through and the picture carries the view
@@ -4506,7 +4567,7 @@ function mpStart() { MP.lastMove = performance.now();
     const near = u => hit(MP.kids.get(u)?.box, V) || hit(now(u), V), mine = [...MP.pend].filter(near);
     if (MP.building || mine.some(u => u.getElementsByTagName('*').length > 4000)) return;
     if (!mpRefresh(near)) return; }
-  for (const [c, lc] of MP.lbls || []) lc.style.opacity = c.style.opacity || getComputedStyle(c).opacity;
+  for (const [c, lc] of MP.lblCv) lc.style.opacity = c.style.opacity || getComputedStyle(c).opacity;
   mpTransform(worldT); MP.el.classList.add('show'); MP.showing = true; world.style.opacity = '0'; MP.on = true; clearTimeout(MP.hideT); mpWatch(); }
 function mpWatch() { if (!MP.on) return;
   if (ptrs.size || fling || anim || pinch || performance.now() - MP.lastMove < SPEED.restMs) { setTimeout(mpWatch, 30); return; }
@@ -4554,7 +4615,7 @@ function openSpeed() {
       navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select and copy below'; p.querySelector('.tf').insertAdjacentHTML('beforeend', `<textarea readonly>${esc(txt)}</textarea>`); }); } });
 }
 speedKinds(); speedHud();
-window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed, setPortrait, motion: () => ({ ready: MP.ready, on: MP.on, showing: MP.showing, restAt: MP.restAt, sharpAt: MP.sharpAt, side: MP.cv ? [MP.cv.width, MP.cv.height] : null, drawn: MP.drawn }), lag: () => LAG.last, lagTrace: on => { const t = LAG.trace; LAG.trace = on ? [] : null; return t; } };   // for tests
+window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed, setPortrait, motionExport: () => mpExport(), motionFp: () => mpFingerprint(), motion: () => ({ readyAt: MP.readyAt, base: MP.base, loadMs: MP.loadMs, adoptedAt: MP.adoptedAt, savedAt: MP.savedAt, pend: MP.pend.size, ready: MP.ready, on: MP.on, showing: MP.showing, restAt: MP.restAt, sharpAt: MP.sharpAt, side: MP.cv ? [MP.cv.width, MP.cv.height] : null, drawn: MP.drawn }), lag: () => LAG.last, lagTrace: on => { const t = LAG.trace; LAG.trace = on ? [] : null; return t; } };   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
 // the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary

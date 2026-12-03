@@ -490,3 +490,13 @@ boxes are repainted (clip, clear, redraw the units under them) in idle time (tim
 canvas rebuilds it. Safety net at gesture start: pending changes in or near the view are painted synchronously; one
 that needs a whole book section read (>4,000 elements) keeps the real table for that gesture. Checked: a new
 character, a portrait and a session monster's damage show in the picture mid-drag 40 ms after the change and 1 s after.
+**A picture from the first frame** (H: "a brand new table is one where we can probably use a sort of default picture").
+On load, in order: this browser's own last picture (IndexedDB `turnip-almanac-motion`, per campaign and look, WebP,
+saved ~4 s after a redraw settles), else the shipped default (`tools/motion-default`, run by deploy/preview.sh and
+site.sh: renders the default campaign in headless Chromium, writes motion-<campaign>.webp (~210 KB, 4096×3153) + .json
+fingerprint, and names it in <meta name="motion-default">, so a table without one requests nothing), else the old build.
+A picture is adopted only if the look and every book unit's box match; other units whose box moved, and all units
+outside the book when the saved state differs, are repainted after settling (until then the safety net paints any near
+a gesture). Time to motion picture (hearth headless, from navigation): 1x none 10.0 s, shipped 2.4 s, own 1.8 s, own
+with a changed table 1.9 s; 4x 40.4 s → 8.5 / 10.4 / 8.2 s (load + decode 2.4-4.6 s of it). Public: fresh 3.7 s, returning 2.4 s.
+Fleet first failed on walk4: the shipped-picture request 404s on tables without one (console errors); fixed by the meta.

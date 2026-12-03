@@ -68,6 +68,8 @@ landing = landing.replace('<!--@MORE-TABLES@-->', '').replace('<!--@MORE-NOTES@-
 open(os.path.join(D, 'index.html'), 'w').write(landing)
 print('tables:', ', '.join(t.split(':')[1] for t in tables))
 PY
+# each table's default motion picture (speed tuner), at the site root where <base href="/"> resolves it; a table without one builds its own
+for t in "${TABLES[@]}"; do sys=${t%%:*}; src=$([ "$sys" = ssr2 ] && echo index.html || echo "$sys.html"); if out=$(tools/motion-default "$src" "$D"); then mp=${out%%$'\n'*}; sed -i "0,/<meta charset=\"utf-8\">/s//<meta charset=\"utf-8\">\n<meta name=\"motion-default\" content=\"$mp\">/" "$D/${t##*:}/index.html"; else echo "no default motion picture for $sys"; fi; done
 find "$D" -name '*.pdf' | grep -v '/downloads/' && { echo "a rulebook PDF slipped into the site: refusing"; exit 1; } || true
 echo "assembled $(du -sh "$D" | cut -f1) in $D"
 if [ "${1:-}" = --install ]; then

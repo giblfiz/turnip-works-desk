@@ -1,0 +1,35 @@
+#!/home/fauna/fauna-tools/browser-venv/bin/python
+"""Render a table's default motion picture (speed tuner, H 3 Dec: "a brand new table is one where we can probably use a
+sort of default picture for that game").
+
+  tools/motion-default <page.html> <outdir>      e.g. tools/motion-default srd.html deploy/preview-dist/speed
+
+Serves this checkout on a free local port, opens the page in headless Chromium with a fresh profile (the default campaign:
+what a first visitor gets), waits for the table to settle and its motion picture to be built in full, and writes
+<outdir>/motion-<campaign>.webp (the canvas, <= 4096 px a side, WebP 0.82) and .json (its layout fingerprint: look, world
+box, every unit's box). The page adopts it on load when its own layout fits (src/app.js, mpLoadSaved).
+"""
+import base64, functools, http.server, json, os, sys, threading
+from playwright.sync_api import sync_playwright
+PY = '/home/fauna/fauna-tools/browser-venv/bin/python'
+page, out = sys.argv[1], sys.argv[2]
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=root))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+url = f'http://127.0.0.1:{srv.server_address[1]}/{page}?speed=' + '{"motion":true}'
+with sync_playwright() as pw:
+    b = pw.chromium.launch(args=['--no-sandbox']); p = b.new_page(viewport={'width': 1920, 'height': 1080})
+    p.route('**/motion-*', lambda r: r.abort())   # never start from an older shipped picture
+    p.goto(url); p.wait_for_function('window.almanac', timeout=120000)
+    p.wait_for_function("document.documentElement.classList.contains('settled')", timeout=300000)
+    p.wait_for_function("(() => { const m = almanac.motion(); return m.ready && !m.base && !m.pend; })()", timeout=300000)
+    p.wait_for_timeout(3000); p.wait_for_function("(() => { const m = almanac.motion(); return m.ready && !m.pend; })()", timeout=120000)
+    x = p.evaluate('almanac.motionExport()'); b.close()
+srv.shutdown()
+os.makedirs(out, exist_ok=True); name = 'motion-' + x['meta']['campaign']
+open(os.path.join(out, name + '.webp'), 'wb').write(base64.b64decode(x['webp'].split(',', 1)[1]))
+json.dump(x['meta'], open(os.path.join(out, name + '.json'), 'w'))
+print(name)
+print(f"wrote {out}/{name}.webp ({os.path.getsize(os.path.join(out, name + '.webp')) // 1024} KB, {x['meta']['w']}x{x['meta']['h']}) and .json ({len(x['meta']['units'])} units)")
