@@ -917,6 +917,11 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
 .pichide-vis { visibility: hidden !important; }   /* hidden but still laid out */
 .picop { will-change: opacity; }   /* each section its own layer, painted once; far away it is drawn at opacity 0 */
 .pichide-op { opacity: 0 !important; }
+/* the motion picture: one low-res canvas of the whole world under #world, shown while a far-out gesture moves */
+#motionw { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; opacity: 0; pointer-events: none; }
+#motionw.show { opacity: 1; }
+#motionw .mpic { position: absolute; }
+#motionw .mplbl { position: absolute; }
 /* ---- Theme: fantasy (H, 29 Nov: "looks per game genre … make it look like it belongs to a classic fantasy sourcebook").
    A table declares its genre (src/scripts-<sys>.html: <!-- genre: fantasy -->); the head script then sets
    <html data-style="fantasy" data-variant="leather|parchment|candle">. All three variants share the sourcebook print:
@@ -1576,7 +1581,7 @@ const vp = $('#vp'), world = $('#world');
 // end of this file, openSpeed) changes them live. A ?speed={json} in the address overrides the saved ones (tests).
 const SPEED_KEY = 'turnip-almanac-speed';
 const SPEED_DEF = { hud: true, fullAt: 90, busyAt: 260, near: 0.5, backAfter: 400, chunk: 120,
-  plain: false, plainAt: 30, pic: true, picAt: 700, picMore: false, picHold: true, picHide: 'op', sharp: false, cam: 'anim' };
+  plain: false, plainAt: 30, pic: true, picAt: 700, picMore: false, picHold: true, picHide: 'op', motion: true, motionAt: 0.5, restMs: 150, sharp: false, cam: 'anim' };
 const SPEED = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(SPEED_KEY) || '{}'); } catch {}
   try { const q = new URLSearchParams(location.search).get('speed'); if (q) o = { ...o, ...JSON.parse(q) }; } catch {}
   return { ...SPEED_DEF, ...o }; })();
@@ -4014,7 +4019,7 @@ function busyMoving() { return moving || ptrs.size > 0 || !!anim || !!fling || !
 const REST_MS = 600;
 let worldAnim = null, worldT = '', restT = 0;
 function setWorldTransform(t) {
-  worldT = t;
+  worldT = t; if (typeof MP !== 'undefined' && MP.showing) mpTransform(t);
   if (!world.animate || !worldReady || SPEED.cam === 'plain') { if (worldAnim) { worldAnim.cancel(); worldAnim = null; } world.classList.remove('rest'); world.style.transform = t; return; }
   clearTimeout(restT); restT = setTimeout(restWorld, REST_MS);
   const kf = [{ transform: t }, { transform: t }];
@@ -4201,6 +4206,7 @@ function labelPass() {
 const LBL_EVERY = 300;
 let lblS = 0, lblT = 0, lblWait = false;
 function frame(now) {
+  if (typeof MP !== 'undefined' && MP.on) { requestAnimationFrame(frame); return; }   // the table is see-through while the motion picture carries the view
   if (dirty) { dirty = false;
     const zooming = cam.s !== lblS && now - lblT < LBL_EVERY;
     if (zooming) lblWait = true;
@@ -4242,7 +4248,7 @@ vp.addEventListener('pointerdown', ev => {
 });
 window.addEventListener('pointermove', ev => {
   if (ptrs.has(ev.pointerId)) ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-  if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  if (pinch && ptrs.size === 2) { mpStart(); const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
     cam.x -= (cx - pinch.cx) / cam.s; cam.y -= (cy - pinch.cy) / cam.s; zoomAt(cx, cy, d / pinch.d); pinch = { d, cx, cy }; suppressClickUntil = performance.now() + 400; return; }
   // a note or picture being dragged rides on a held Web Animation of its transform (as the world does, see
   // setWorldTransform: it goes to the compositor without a pass over the whole table); its left/top are written once,
@@ -4256,7 +4262,8 @@ window.addEventListener('pointermove', ev => {
   if (!pan) return;
   const dx = ev.clientX - pan.sx, dy = ev.clientY - pan.sy;
   if (!pan.moved && Math.hypot(dx, dy) < (pan.touch ? 9 : 4)) return;
-  if (!pan.moved) { pan.moved = true; clearTimeout(press?.t); press = null; if (!pan.touch) panShield.hidden = false; if (anim) { cancelAnimationFrame(anim.raf); anim = null; } }
+  if (pan.moved && MP) MP.lastMove = performance.now();
+  if (!pan.moved) { pan.moved = true; mpStart(); clearTimeout(press?.t); press = null; if (!pan.touch) panShield.hidden = false; if (anim) { cancelAnimationFrame(anim.raf); anim = null; } }
   // a list that can scroll takes vertical drags first
   if (pan.scrolly && pan.scrolly.scrollHeight > pan.scrolly.clientHeight + 2) { const k = pan.scrolly.getBoundingClientRect().height / pan.scrolly.offsetHeight || 1;
     const want = pan.st - dy / k, clamped = Math.max(0, Math.min(pan.scrolly.scrollHeight - pan.scrolly.clientHeight, want)); pan.scrolly.scrollTop = clamped;
@@ -4301,7 +4308,7 @@ function doubleTapAt(target, x, y) {
 }
 vp.addEventListener('wheel', ev => {
   { const sc = ev.target.closest?.('.scrolly'); if (sc && !ev.ctrlKey && !ev.metaKey && sc.scrollHeight > sc.clientHeight + 2) { ev.preventDefault(); sc.scrollTop += ev.deltaY / cam.s; return; } }
-  ev.preventDefault(); if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
+  ev.preventDefault(); if (anim) { cancelAnimationFrame(anim.raf); anim = null; } mpStart();
   const mouseWheel = ev.deltaMode === 1 || (ev.deltaX === 0 && Math.abs(ev.deltaY) >= 50 && Number.isInteger(ev.deltaY));
   if (ev.ctrlKey || ev.metaKey) zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * 0.01));
   else if (mouseWheel && !ev.shiftKey) zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0018)));
@@ -4897,7 +4904,9 @@ window.addEventListener('pointermove', ev => { if (!pan || !pan.moved) return; L
 function lagTick(now) {
   if (!pan || !pan.moved) { LAG.on = false; LAG.ev = []; LAG.cur = null; if (LAG.fr.length) { const q = (i, p) => { const v = LAG.fr.map(f => f[i]).sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.floor(p * (v.length - 1) + 0.5))]; };
       LAG.last = { ms50: q(0, 0.5), ms95: q(0, 0.95), px50: q(1, 0.5), px95: q(1, 0.95), n: LAG.fr.length }; } return; }
-  const e = LAG.ev, a = e[0], b = e[e.length - 1], ms = Math.max(0, now - b[0]), sp = b[0] > a[0] ? Math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0]) : 0;
+  const e = LAG.ev, a = e[0], b = e[e.length - 1];
+  if (b[0] === LAG.seen) { LAG.cur = [0, 0]; requestAnimationFrame(lagTick); return; }   // no new event since the last frame: the hand is still, nothing trails
+  LAG.seen = b[0]; const ms = Math.max(0, now - b[0]), sp = b[0] > a[0] ? Math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0]) : 0;
   LAG.cur = [ms, sp * ms]; if (LAG.fr.length < 3000) LAG.fr.push(LAG.cur);
   if (LAG.trace) LAG.trace.push([performance.timeOrigin + now, (LAG.wx - cam.x) * cam.s, (LAG.wy - cam.y) * cam.s]);
   requestAnimationFrame(lagTick); }
@@ -4934,7 +4943,12 @@ function texMeanOf(cb) {   // the average colour of the parchment texture (a mul
       const px = g.getImageData(0, 0, 64, 64).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < px.length; i += 4) { r += px[i]; gg += px[i + 1]; b += px[i + 2]; } const n = px.length / 4;
       texMean = [r / n / 255, gg / n / 255, b / n / 255]; } catch { texMean = [1, 1, 1]; } cb(texMean); };
   im.onerror = () => { texMean = [1, 1, 1]; cb(texMean); }; im.src = m[1]; }
-const spRgb = s => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : null; };
+const spRgb = s => { s = s || ''; const c = /color\(srgb ([^)]+)\)/.exec(s); if (c) { const v = c[1].split(/[ /]+/).filter(Boolean).map(Number); return v.length >= 3 ? [Math.round(v[0] * 255), Math.round(v[1] * 255), Math.round(v[2] * 255), v[3] ?? 1] : null; }
+  const m = /rgba?\(([^)]+)\)/.exec(s); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return v.length >= 3 ? [v[0], v[1], v[2], v[3] ?? 1] : null; };
+// a face's colour: its background colour, else (a gradient face, a key) its gradient's visible stops averaged
+const faceRgb = cs => { const b = spRgb(cs.backgroundColor); if (b && b[3] > 0.05) return b; const im = cs.backgroundImage || ''; if (!im.includes('gradient') || im.includes('url(') || !/^(auto|auto auto|100% 100%)$/.test(cs.backgroundSize)) return null;   // (a drawn rule, a small sized gradient, is not a face)
+  const st = [...im.matchAll(/rgba?\([^)]+\)|color\(srgb [^)]+\)/g)].map(m => spRgb(m[0])).filter(v => v && v[3] > 0.05); if (!st.length) return null;
+  return [0, 1, 2].map(i => Math.round(st.reduce((t, c) => t + c[i], 0) / st.length)).concat(1); };
 function plainBuild() {
   texMeanOf(tm => { const rules = [];
     for (const sel of PLAIN_SEL) { const e = world.querySelector(sel); if (!e) continue; const cs = getComputedStyle(e);
@@ -4961,12 +4975,12 @@ function picRoots() { const L = [...world.querySelectorAll(':scope > .bk')]; if 
 const inShell = (t, R) => { for (let x = t; x && x !== R; x = x.parentElement) if (x._lsKind || x.classList?.contains('regpic')) return true; return false; };
 const picRes = R => { const s = Math.min(1, Math.min(4096, SPEED.picAt * Math.max(1, devicePixelRatio || 1)) / Math.max(R.offsetWidth, R.offsetHeight * 1)); return Math.round(s * 1e4) / 1e4; };
 // the model: what is drawn, in the region's own pixels, read from the live layout (only while it is drawn as DOM)
-function picModel(R) {
+function picModel(R, readS = null) {
   const rr = R.getBoundingClientRect(), k = rr.width / (R.offsetWidth || 1) || 1, ox = R.clientLeft, oy = R.clientTop, ops = [], tm = texMean || [0.93, 0.9, 0.84];
   const at = r => [(r.left - rr.left) / k - ox, (r.top - rr.top) / k - oy, r.width / k, r.height / k];
   const col = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${+((c[3] ?? 1) * a).toFixed(3)})`;
   const csK = new Map(); const csOf = e => { const key = e.tagName + '|' + e.className + '|' + (e.getAttribute('style') || '').length; let v = csK.get(key);
-    if (!v) { const cs = getComputedStyle(e); v = { bg: spRgb(cs.backgroundColor), tex: /url\(/.test(cs.backgroundImage) && /multiply/.test(cs.backgroundBlendMode), grad: cs.backgroundImage.includes('gradient') ? cs.backgroundImage : '',
+    if (!v) { const cs = getComputedStyle(e); v = { bg: faceRgb(cs), tex: /url\(/.test(cs.backgroundImage) && /multiply/.test(cs.backgroundBlendMode), grad: cs.backgroundImage.includes('gradient') ? cs.backgroundImage : '',
       color: spRgb(cs.color), font: `${cs.fontStyle} ${cs.fontWeight} {S}px ${cs.fontFamily}`, fs: parseFloat(cs.fontSize), tt: cs.textTransform, vis: cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.02, rad: parseFloat(cs.borderTopLeftRadius) || 0,
       bl: parseFloat(cs.borderLeftWidth) > 2 && cs.borderLeftStyle !== 'none' ? [parseFloat(cs.borderLeftWidth), spRgb(cs.borderLeftColor)] : null }; csK.set(key, v); } return v; };
   const walk = document.createTreeWalker(R, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
@@ -4975,7 +4989,7 @@ function picModel(R) {
       const rg = document.createRange(); rg.selectNodeContents(n); const rs = [...rg.getClientRects()].filter(r => r.width > 0.3);
       if (!rs.length) continue; const sc = (e.getBoundingClientRect().width / (e.offsetWidth || 1)) / k || 1, fs = v.fs * sc;
       if (rs.length === 1) { const [x, y, w, h] = at(rs[0]); ops.push({ t: 'x', x, y, w, h, s: v.tt === 'uppercase' ? t.toUpperCase() : t, font: v.font, fs, c: col(v.color) }); }
-      else if (fs * picRes(R) >= 3.5) {   // readable and wrapped: its lines, word by word
+      else if (fs * (readS ?? picRes(R)) >= 3.5) {   // readable and wrapped: its lines, word by word
         const ln = []; for (const m of n.data.matchAll(/\S+/g)) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const r = rg.getClientRects()[0]; if (!r) continue;
           const L = ln[ln.length - 1]; if (L && Math.abs(L.r.top - r.top) < r.height * 0.5) { L.w.push(m[0]); L.right = r.right; } else ln.push({ r, w: [m[0]], right: r.right }); }
         for (const L of ln) { const [x, y, , h] = at(L.r), t2 = L.w.join(' '); ops.push({ t: 'x', x, y, w: (L.right - L.r.left) / k, h, s: v.tt === 'uppercase' ? t2.toUpperCase() : t2, font: v.font, fs, c: col(v.color) }); } }
@@ -5002,16 +5016,20 @@ function picDraw(R) {
   if (!cv) { cv = R._picCv = document.createElement('canvas'); cv.className = 'regpic'; cv.setAttribute('aria-hidden', 'true'); }
   if (cv.parentElement !== R) R.appendChild(cv);
   cv.width = Math.max(1, Math.round(M.w * s)); cv.height = Math.max(1, Math.round(M.h * s)); cv.style.width = M.w + 'px'; cv.style.height = M.h + 'px';
-  const g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, M.w, M.h); g.textBaseline = 'middle';
-  for (const o of M.ops) {
+  const g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, M.w, M.h);
+  drawOps(g, M.ops, s, () => { R._picDrawn = false; dirty = true; });
+  R._picRes = s; R._picDrawn = true;
+}
+// the picture drawer (region pictures, the motion picture): ops in some unit, s = canvas px per unit
+function drawOps(g, ops, s, later) { g.textBaseline = 'middle';
+  for (const o of ops) {
     if (o.t === 'f') { g.fillStyle = o.c; if (o.r > 0.5 && g.roundRect && o.r * s > 0.7) { g.beginPath(); g.roundRect(o.x, o.y, o.w, o.h, Math.min(o.r, o.w / 2, o.h / 2)); g.fill(); } else g.fillRect(o.x, o.y, o.w, o.h); }
     else if (o.t === 'b') { g.fillStyle = o.c; g.fillRect(o.x, o.y, o.w, o.h); }
     else if (o.t === 'x') { if (o.fs * s >= 3.5) { g.fillStyle = o.c; g.font = o.font.replace('{S}', o.fs.toFixed(2)); g.fillText(o.s, o.x, o.y + o.h / 2, o.w + 0.5); }
       else { g.fillStyle = o.c.replace(/[\d.]+\)$/, a => (parseFloat(a) * 0.55).toFixed(3) + ')'); g.fillRect(o.x, o.y + o.h / 2 - o.fs * 0.2, o.w, o.fs * 0.42); } }
-    else if (o.t === 'i') { const im = o.img; try { if (im.tagName === 'IMG' && !im.complete) { im.addEventListener('load', () => { R._picDrawn = false; dirty = true; }, { once: true }); continue; }
+    else if (o.t === 'i') { const im = o.img; try { if (im.tagName === 'IMG' && !im.complete) { im.addEventListener('load', later, { once: true }); continue; }
         // a picture cropped by its frame: draw it clipped to the frame it sits in (as shellOf keeps it)
         g.drawImage(im, o.x, o.y, o.w, o.h); } catch {} } }
-  R._picRes = s; R._picDrawn = true;
 }
 function picRebuild(R) {   // read the layout again (if the region is a picture now, its insides are shown for the read)
   if (!R.isConnected) return; const on = R._picOn; if (on) picShow(R, false);
@@ -5043,6 +5061,76 @@ function speedPass() {
 new MutationObserver(() => { for (const R of picEls) { R._picDirty = true; clearTimeout(R._picMT); R._picMT = setTimeout(() => picRebuild(R), 1200); } plainCss && (plainCss._look = ''); dirty = true; })
   .observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-variant'] });
 
+// -- the motion picture (H, 3 Dec: "super crisp and responsive to movement … one big blurry image that drags in smoothly,
+// and then it gets drawn properly as it sits"). One low-res canvas of the whole world, drawn here from the live layout by
+// the same drawer as the region pictures (each child of #world: its own paper, then picModel of its insides), at most
+// MP_SIDE px on its long side. It sits under #world in its own layer, riding the camera on its own held animation. A drag,
+// wheel or pinch that starts farther out than SPEED.motionAt world units per screen px puts #world at opacity 0 (a
+// compositor change: the table is neither painted nor rastered for those frames, and the frame loop's passes wait); after
+// SPEED.restMs with no move and no finger down, #world comes back, and the picture stays under it until two frames and
+// MP_HOLD ms later, so tiles not yet drawn show the picture, never the bare desk. Closer in nothing changes. Redrawn
+// (in idle slices) when a child's content changes; live-shell swaps inside cards do not count.
+var MP_SIDE = 4096, MP_HOLD = 120;
+var MP = { el: null, cv: null, anim: null, B: null, kids: new Map(), dirty: new Set(), on: false, showing: false, ready: false, lastMove: 0, t: 0, building: false, drawn: 0 };
+function mpChild(c) {   // one child of the world as ops in world units
+  if (c.tagName === 'svg' || c.id === 'pagedet') return null; const r = c.getBoundingClientRect(); if (!r.width || !r.height) return null;
+  const vr = vp.getBoundingClientRect(), X0 = cam.x + (r.left - vr.left) / cam.s, Y0 = cam.y + (r.top - vr.top) / cam.s, sc = r.width / cam.s / (c.offsetWidth || 1);
+  const cs = getComputedStyle(c); if (cs.visibility === 'hidden' || cs.display === 'none') return null;
+  const ops = [], bg = faceRgb(cs), tm = texMean || [0.93, 0.9, 0.84], tex = /url\(/.test(cs.backgroundImage) && /multiply/.test(cs.backgroundBlendMode);
+  if (bg && bg[3] > 0.05) ops.push({ t: 'f', x: X0, y: Y0, w: r.width / cam.s, h: r.height / cam.s, r: (parseFloat(cs.borderTopLeftRadius) || 0) * sc, c: tex ? `rgb(${bg.slice(0, 3).map((v, i) => Math.round(v * tm[i])).join(',')})` : `rgba(${bg.join(',')})` });
+  const sP = MP.B ? MP_SIDE / Math.max(MP.B.w, MP.B.h) : 0.1, M = picModel(c, sP * sc), ox = c.clientLeft, oy = c.clientTop;
+  for (const o of M.ops) { o.x = X0 + (o.x + ox) * sc; o.y = Y0 + (o.y + oy) * sc; o.w *= sc; o.h *= sc; if (o.fs) o.fs *= sc; if (o.r) o.r *= sc; ops.push(o); }
+  return { ops, a: Math.max(0, Math.min(1, +cs.opacity || 0)), box: [X0, Y0, r.width / cam.s, r.height / cam.s] };
+}
+function mpSetup() {
+  if (MP.el) return; MP.el = document.createElement('div'); MP.el.id = 'motionw'; MP.el.setAttribute('aria-hidden', 'true'); vp.insertBefore(MP.el, world); }
+function mpBounds() { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const k of MP.kids.values()) if (k) { const [x, y, w, h] = k.box; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
+  return isFinite(x0) ? { x: x0 - 200, y: y0 - 200, w: x1 - x0 + 400, h: y1 - y0 + 400 } : null; }
+// read the dirty children (one per idle slice), then draw everything onto a fresh canvas in idle slices and swap it in
+function mpBuild() {
+  if (MP.building || !SPEED.motion || !settledAll() || MP.on) return; MP.building = true; mpSetup();
+  if (!MP.kids.size) for (const c of world.children) MP.dirty.add(c);
+  const idle = f => (window.requestIdleCallback || (g => setTimeout(() => g({ timeRemaining: () => 10 }), 30)))(f, { timeout: 1500 });
+  const read = () => { if (busyMoving()) { setTimeout(() => idle(read), 300); return; }
+    const c = MP.dirty.values().next().value; if (c) { MP.dirty.delete(c); if (c.isConnected && c.parentElement === world) MP.kids.set(c, mpChild(c)); else MP.kids.delete(c); idle(read); return; }
+    for (const k of [...MP.kids.keys()]) if (!k.isConnected) MP.kids.delete(k);
+    const B = mpBounds(); if (!B) { MP.building = false; return; } const s = MP_SIDE / Math.max(B.w, B.h);
+    const cv = document.createElement('canvas'); cv.width = Math.round(B.w * s); cv.height = Math.round(B.h * s); const g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, -B.x * s, -B.y * s);
+    // headlines (.lbl) fade with zoom: each is its own small canvas, given the live label's opacity when a gesture starts
+    MP.lbls = []; MP.el.querySelectorAll('.mplbl').forEach(x => x.remove());
+    for (const [c, k] of MP.kids) if (k && c.classList.contains('lbl')) { const [x, y, w, h] = k.box, ls = Math.min(1024 / w, 512 / h, 1), lc = document.createElement('canvas');
+      lc.className = 'mplbl'; lc.width = Math.max(1, Math.round(w * ls)); lc.height = Math.max(1, Math.round(h * ls)); Object.assign(lc.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+      const lg = lc.getContext('2d'); lg.setTransform(ls, 0, 0, ls, -x * ls, -y * ls); drawOps(lg, k.ops, ls, () => {}); MP.lbls.push([c, lc]); MP.el.appendChild(lc); }
+    const list = [...MP.kids.entries()].filter(([c, k]) => k && !c.classList.contains('lbl')).map(e => e[1]); let i = 0, j = 0;
+    const draw = dl => { const t0 = performance.now(), budget = Math.max(6, Math.min(14, dl.timeRemaining()));
+      while (i < list.length && performance.now() - t0 < budget) { const k = list[i]; g.globalAlpha = k.a; drawOps(g, k.ops.slice(j, j + 1500), s, () => MP.dirty.add(world.children[0])); j += 1500; if (j >= k.ops.length) { i++; j = 0; } }
+      if (i < list.length) { idle(draw); return; }
+      cv.className = 'mpic'; Object.assign(cv.style, { left: B.x + 'px', top: B.y + 'px', width: B.w + 'px', height: B.h + 'px' });
+      if (MP.cv) MP.cv.replaceWith(cv); else MP.el.prepend(cv); MP.cv = cv; MP.B = B; MP.ready = true; MP.drawn = performance.now(); MP.building = false;
+      if (MP.dirty.size) setTimeout(mpBuild, 1500); };
+    idle(draw); };
+  idle(read);
+}
+// what changed: the child of the world it is in (not inside a live-shell item, a region picture or a measuring box)
+new MutationObserver(ms => { let any = false; for (const m of ms) { let c = m.target; if (c === world) { m.addedNodes.forEach(n => { if (n.nodeType === 1) MP.dirty.add(n); }); any = true; continue; }
+    if (inShell(c, world)) continue; while (c && c.parentElement !== world) c = c.parentElement; if (c) { MP.dirty.add(c); any = true; } }
+  if (any && MP.kids.size) { clearTimeout(MP.t); MP.t = setTimeout(mpBuild, 1500); } }).observe(world, { childList: true, subtree: true, characterData: true });
+new MutationObserver(() => { for (const c of world.children) MP.dirty.add(c); clearTimeout(MP.t); MP.t = setTimeout(mpBuild, 1200); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-variant'] });
+(function mpWarm() { if (SPEED.motion && settledAll() && !MP.ready && !MP.building && !busyMoving()) mpBuild(); if (!MP.ready) setTimeout(mpWarm, 1000); })();
+function mpTransform(t) { if (!MP.el) return; const kf = [{ transform: t }, { transform: t }];
+  if (MP.anim && MP.anim.playState !== 'idle') MP.anim.effect.setKeyframes(kf); else MP.anim = MP.el.animate ? MP.el.animate(kf, { duration: 1e9, fill: 'forwards' }) : (MP.el.style.transform = t, null); }
+// a gesture starts: far enough out, the world goes see-through and the picture carries the view
+function mpStart() { MP.lastMove = performance.now();
+  if (MP.on || !SPEED.motion || !MP.ready || 1 / cam.s < SPEED.motionAt) return;
+  for (const [c, lc] of MP.lbls || []) lc.style.opacity = c.style.opacity || getComputedStyle(c).opacity;
+  mpTransform(worldT); MP.el.classList.add('show'); MP.showing = true; world.style.opacity = '0'; MP.on = true; clearTimeout(MP.hideT); mpWatch(); }
+function mpWatch() { if (!MP.on) return;
+  if (ptrs.size || fling || anim || pinch || performance.now() - MP.lastMove < SPEED.restMs) { setTimeout(mpWatch, 30); return; }
+  // rest: the table comes back on top; the picture stays under it until the table's frame is in
+  MP.on = false; world.style.opacity = ''; dirty = true; MP.restAt = performance.now();
+  requestAnimationFrame(() => requestAnimationFrame(() => { MP.hideT = setTimeout(() => { if (MP.on) return; MP.el.classList.remove('show'); MP.showing = false; MP.sharpAt = performance.now(); }, MP_HOLD); })); }
+
 // -- the panel
 const SPEED_DIALS = [   // [key, words, min, max, step, unit]; wide on purpose: each end makes a visible difference
   ['fullAt', 'Cards become full at', 15, 600, 5, 'px on screen', 'A stat card this wide on screen is drawn in full; below about half of it, it goes back to a shell. Slips, class cards, sheets and builders keep their own proportion to it. Higher = fewer full cards = lighter.'],
@@ -5064,6 +5152,9 @@ function openSpeed() {
       ${dial('picAt', 'A picture when narrower than', 100, 6000, 50, 'px on screen', 'The book block (or a sheet, a card) narrower than this on screen is one picture.')}
       ${chk('picHold', 'Keep the picture until a zoom stops', 'zooming in past the size, the live insides come back when the camera rests (the picture is a little soft until then); untick to swap mid-gesture')}
       <div class="seglbl">Behind the picture, the insides are</div><div class="seg">${[['op', 'see-through (fast swap)'], ['cv', 'skipped'], ['vis', 'hidden']].map(([k, n]) => `<button data-hide="${k}" class="${S.picHide === k ? 'sel' : ''}" title="${k === 'op' ? 'each section is its own layer at opacity 0: painted once, swapping back costs no repaint' : k === 'cv' ? 'content-visibility: hidden: no layout or paint while far; swapping back repaints the region' : 'visibility: hidden: laid out but not painted; swapping back repaints the region'}">${n}</button>`).join('')}</div>
+      <div class="sh">Motion picture</div>${chk('motion', 'Blurry picture while moving', 'far out, a drag, wheel or pinch moves one low-res picture of the whole table; the table is drawn properly once you rest')}
+      ${dial('motionAt', 'Only farther out than', 0.05, 20, 0.05, 'world units per screen px', 'Closer in than this, moving shows the real table (small nudges while reading stay sharp).')}
+      ${dial('restMs', 'Sharp again after', 0, 1000, 10, 'ms of rest', 'How long the camera must be still (and no finger down) before the real table comes back.')}
       <div class="sh">Camera</div>${chk('sharp', 'Sharp at rest (close in)', 'the notes-1202 blur fix: drawn crisp after resting close in; costs a repaint of the table when the next gesture starts')}
       <div class="seg"><button data-cam="anim" class="${S.cam === 'anim' ? 'sel' : ''}">Held animation</button><button data-cam="plain" class="${S.cam === 'plain' ? 'sel' : ''}">Plain transform</button></div></div>
     <div class="tf"><button data-sx="copy">Copy my settings</button><button data-sx="reset">Reset to defaults</button></div>`;
@@ -5080,7 +5171,7 @@ function openSpeed() {
       navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select and copy below'; p.querySelector('.tf').insertAdjacentHTML('beforeend', `<textarea readonly>${esc(txt)}</textarea>`); }); } });
 }
 speedKinds(); speedHud();
-window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed, lag: () => LAG.last, lagTrace: on => { const t = LAG.trace; LAG.trace = on ? [] : null; return t; } };   // for tests
+window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed, motion: () => ({ ready: MP.ready, on: MP.on, showing: MP.showing, restAt: MP.restAt, sharpAt: MP.sharpAt, side: MP.cv ? [MP.cv.width, MP.cv.height] : null, drawn: MP.drawn }), lag: () => LAG.last, lagTrace: on => { const t = LAG.trace; LAG.trace = on ? [] : null; return t; } };   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
 // the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary

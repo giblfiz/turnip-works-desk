@@ -890,3 +890,8 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
 .pichide-vis { visibility: hidden !important; }   /* hidden but still laid out */
 .picop { will-change: opacity; }   /* each section its own layer, painted once; far away it is drawn at opacity 0 */
 .pichide-op { opacity: 0 !important; }
+/* the motion picture: one low-res canvas of the whole world under #world, shown while a far-out gesture moves */
+#motionw { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; opacity: 0; pointer-events: none; }
+#motionw.show { opacity: 1; }
+#motionw .mpic { position: absolute; }
+#motionw .mplbl { position: absolute; }

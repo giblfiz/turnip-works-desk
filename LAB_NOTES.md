@@ -453,3 +453,27 @@ his PC is the instrument for that).
 **Lessons.** A class on a region with a `> :not(.x)` child rule restyled the whole region (15k elements) at every swap.
 `--ignore-gpu-blocklist` is what gives Playwright's Chromium the M1 over ssh (without it: SwiftShader). Stat-card shells
 paint ~200 gradient layers each (~66k for the bestiary): the likeliest raster cost on a weak GPU, and the next lead.
+
+## 2026-12-03 (later) — drag-lag readout; the motion picture (branch `speed-tuner`, preview /preview/speed/)
+**Lag readout** (4610429). Harry: "I'm able to get my mouse to outrun the drag": latency, not frame rate. At each frame of
+a drag: ms = the frame's time minus the hardware time of the newest pointer event it shows (frames with no new event count
+as 0: the hand is still), px = the hand's speed over the last events × that. Live and p95 in the readout; almanac.lag().
+A Playwright drag cannot outrun the page (each synthetic move waits until handled), so headless numbers understate it.
+**Round 2 held** (Harry wants to talk strategy first): pictures at every tree level and one-image shell outlines are in
+`git stash@{0}` and `/home/giblfiz/projects/web/speed-tuner-round2-wip.patch`, not committed.
+**Motion picture** (Harry: "one big blurry image that drags in smoothly, and then it gets drawn properly as it sits").
+One canvas of the whole world, ≤4096 px on its long side (4096 × 2968 on the SRD table, ~49 MB), drawn by the region
+pictures' drawer from each world child (its own paper, then picModel of its insides), in idle slices after settling
+(~10 s on hearth at 1x) and again when a child changes (live-shell swaps do not count). Headlines are their own small
+canvases, given the live label's opacity when a gesture starts. It sits under #world in its own layer on its own held
+animation. A drag, wheel or pinch starting farther out than 0.5 world units per px puts #world at opacity 0 and the frame
+loop waits; after 150 ms with no move and no finger down #world comes back and the picture stays under it two frames +
+120 ms more. Missing tiles therefore show the picture: no flash frame in the screencast checks (largest mean difference
+from both the picture and the final view 0.07-1.7 /255).
+Measured (lag readout p95 ms / px, p50 ms; "sharp" = first screencast frame equal to the final view after release;
+Bestiary, Monstrosities). hearth 4x: 0.6 u/px off 13/12 (11), on 4/4 (3); 2 u/px off 13/13 (12), on 11/8 (3); 8 u/px off
+12/12 (11), on 11/7 (3). Sharp after release with it on: 1.4-1.6 s at 4x, 0.54-1.18 s at 1x (off: 0.06 s, or 1.5 s at 0.6
+where cards are drawn in full after the drag). summerhome (M1 Max, headed, 1x): lag p95 7-8 ms off and 6-8 on, sharp
+0.29-0.56 s on. Neither machine reproduces Harry's lag (headless input waits for each event), so his PC decides.
+The time to sharp is the frame loop's deferred passes and the table's raster once it is visible again; the region
+pictures (book / sheets) no longer matter during far-out gestures, only for that redraw at rest and closer than 0.5.
