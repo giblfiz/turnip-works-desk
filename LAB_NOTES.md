@@ -414,3 +414,42 @@ a passage now fits the region (Burning Hands: 14 → 94x; Minor Illusion's regio
 **Save keys (item 3).** On stat cards the check key and the save key are one width (4.4em), one column; "save" is inside
 the save key above its die, bold when proficient; 8 px between them. The sheet's abilities are a different pattern (the
 number is outside a bare ⚄ key, with a ● for proficiency): left as is.
+
+## 2026-12-03 — the speed tuner, a dev build (branch `speed-tuner`, off `notes-1202` 0e4351f; preview /preview/speed/)
+Harry: load and early drag "much improved"; "the fully zoomed out view is still very slow" (drag and wheel, on his PC);
+"Let's get a tuner up in here … dials for how aggressively we drop page elements, and maybe a tick or two for fix 2 & 3".
+**Built.** A Speed panel (Options → Speed tuner…, or the quickbar command `speed`), saved under `turnip-almanac-speed`,
+overridden by `?speed={json}` (tests/perf.py `--speed`); everything applies live. A readout (bottom left, on by default,
+click opens the panel): frame p50/p95 over 2 s from rAF, dropped frames, DOM count, full / shell / in-picture items,
+world units per screen px. Dials: cards full at (stat-card px, default 90; every kind keeps its proportion), while moving
+only past (260), near = screen plus (0.5 screens), shells come back after (400 ms) in batches of (120 ms). Ticks: plain
+far-away cards under a slip size (fix 2; texture → one flat layer of its average colour, multiplied, so each card keeps its
+colour; class on the world's children, never #world), the book as one picture under 700 px (fix 3; `+` sheets, session
+and people cards and the map), hold the picture until a zoom stops, how the insides hide (opacity 0 on their own layers /
+content-visibility / visibility), sharp at rest (restWorld, default off), camera held animation / plain transform.
+**The picture** is a canvas drawn from the live layout (no screenshots): every element's own background colour (texture
+multiplied by its average), the painted shells' shapes parsed back out of their greekOf gradients, slip text lines,
+pictures and page canvases, and text (word lines where readable at that scale, bars where not). ~67k draw operations
+for the book, read once in an idle moment after settling; redrawn 1.5 s after a change in its content (changes inside a
+live-shell item are ignored: a stat card's damage does not redraw it). Screen diff against the DOM at the same view (1600×1000):
+overview 0.8 mean abs (0.45% of pixels off by >24); book filling the screen (forced) 3.7 / 3.0%; half the book 7.6 / 8%.
+It is often sharper than the DOM there (the held animation's raster scale); group headings the DOM drew too faint to see
+show in the picture.
+**Measured (perf.py, srd, hearth headless GPU, 4x CPU, overview; `wheel-overview` is new: wheel in then out at the full
+zoom-out; two runs where two numbers):** drag p95 16.8 ms in every config except plain transform (66.7, 34 frames over
+20 ms). Wheel: all off p95 478/252, max 1050/1017, 27/39 frames in 3.4 s; plain only 924/870 (worse: the restyle at the
+crossing); picture only 50/67, max 217/200, 138/140 frames; plain + picture 67/208; + sharp 229; + plain transform 250;
+content-visibility hiding 100 (longest task 1.35 s); no hold 110, max 1100. Final defaults (picture on, plain off): wheel alone p95 47/50, max 250/217, ~147
+frames; after a drag in the same page p95 217/207 with one 1.17 s stall (twice): not yet explained (suspect the sweep putting
+pictured items back to shells, allowed since e9f8285 in opacity mode). Bestiary (mid zoom) unchanged: drag p95 16.7 → 16.8, wheel 66.6 → 66.7. Main dial (plain + picture): 40 px wheel
+p95 75 max 450, 300 px p95 50 max 217 (one run each, inside the noise). Swapping the book back from the picture, one jump
+at 4x: content-visibility on the region 1.4-1.9 s; classes on the sections instead 0.65-0.9 s; opacity 0 on section
+layers 0.3-0.43 s, the same as the jump with no picture (0.3-0.5 s).
+**summerhome (M1 Max, Metal, Chromium 1208 headed, 120 Hz, 1600×1000), overview, all off vs defaults+plain:** dpr 1 drag
+p95 9.8/9.8 vs 9.7/10.1 (max 18-34 vs 17); wheel p95 9.6/16.7 vs 9.5/10.2, max 542/517 vs 110/108, frames 299/247 vs
+369/355. dpr 2: drag the same; wheel max 500/341 vs 135/125, frames 170/133 vs 336/348. A strong GPU drags the overview
+fine either way; Harry's drag slowness did not reproduce here or headless (his GPU is the open variable: the readout on
+his PC is the instrument for that).
+**Lessons.** A class on a region with a `> :not(.x)` child rule restyled the whole region (15k elements) at every swap.
+`--ignore-gpu-blocklist` is what gives Playwright's Chromium the M1 over ssh (without it: SwiftShader). Stat-card shells
+paint ~200 gradient layers each (~66k for the bestiary): the likeliest raster cost on a weak GPU, and the next lead.

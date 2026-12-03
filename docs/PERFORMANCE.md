@@ -52,3 +52,9 @@ generalized (Harry: "things at that scale"): one engine mechanism, liveShells, u
 cards and builders; page regions attach near reading size.
 At 4x CPU: load event 13 → 4 s, first paint 0.45 → 0.36 s, long tasks before settling 42 → 13 s, early drag p95 ~800 →
 17 ms, wheel p95 83 → 50-65 ms, note drag p95 203 → 17 ms, DOM 60.8k → 13.3k (22.3k before the generalization), layers 94-103 → 53-69.
+
+## Speed tuner (2026-12-03, branch `speed-tuner`, dev build at /preview/speed/)
+Harry's dials for the overview: see LAB_NOTES 12-03. At 4x CPU the overview drag was already 16.8 ms p95 headless; the
+wheel zoom from the overview was the slow gesture (p95 250-480 ms, 1 s stalls), and drawing the book as one canvas far
+away (fix 3) took it to 50-67 ms p95. Plain far-away cards (fix 2) made it worse headless and showed no gain on the M1:
+off by default, left as a tick for Harry's GPU.
