@@ -740,7 +740,7 @@ function lsFar() { lsFarT = 0; if (busyMoving() || !settledAll()) { lsFarT = set
     // the end in one go: every change in the world is a repaint of the table, so 1,600 slips one slice at a time were
     // ~800 frames of it
     const vw = W(), vh = H(), t0 = performance.now(), budget = Math.min(20, Math.max(4, dl.timeRemaining())); let more = false;
-    for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el._lsPend || el._picR?._picOn || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
+    for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el._lsPend || (el._picR?._picOn && SPEED.picHide === 'cv') || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
       const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
       if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, SPEED.near + 0.5)) { if (performance.now() - t0 > budget) { more = true; break; }
         if (K.read) { K.read(el); lsPend.push(el); } else K.dehydrate(el); } }
@@ -2512,15 +2512,19 @@ let hudCount = [0, 0], hudCountT = 0; const allEls = document.getElementsByTagNa
 function hudText() {
   const d = hudFr.map(x => x[1]).sort((a, b) => a - b), q = p => d.length ? d[Math.min(d.length - 1, Math.floor(p * (d.length - 1) + 0.5))] : 0;
   const vs = d.length ? Math.max(8, d[0]) : 16.7, dropped = d.reduce((t, x) => t + Math.max(0, Math.round(x / Math.max(vs, 6.9)) - 1), 0);
-  const now = performance.now(); if (now - hudCountT > 1000) { hudCountT = now; let f = 0, sh = 0;
-    for (const K of LS) for (const el of K.items()) { if (el._picR?._picOn) { sh++; continue; } K.isShell(el) ? sh++ : f++; } hudCount = [f, sh]; }
+  const now = performance.now(); if (now - hudCountT > 1000) { hudCountT = now; let f = 0, sh = 0, pic = 0;
+    for (const K of LS) for (const el of K.items()) { if (el._picR === undefined) el._picR = el.closest('.picroot'); if (el._picR?._picOn) { pic++; continue; } K.isShell(el) ? sh++ : f++; } hudCount = [f, sh, pic]; }
   const pics = picEls.filter(R => R._picOn).length;
-  hudEl.textContent = `frame ${q(0.5).toFixed(1)} / p95 ${q(0.95).toFixed(1)} ms · dropped ${dropped}/${d.length + dropped} · DOM ${allEls.length.toLocaleString()} · full ${hudCount[0]} · shells ${hudCount[1].toLocaleString()} · ${(1 / cam.s).toFixed(cam.s > 1 ? 3 : 1)} units/px${pics ? ` · pictures ${pics}` : ''}${world.classList.contains('plainfar') ? ' · plain' : ''}`;
+  hudEl.textContent = `frame ${q(0.5).toFixed(1)} / p95 ${q(0.95).toFixed(1)} ms · dropped ${dropped}/${d.length + dropped} · DOM ${allEls.length.toLocaleString()} · full ${hudCount[0]} · shells ${hudCount[1].toLocaleString()}${hudCount[2] ? ` · in pictures ${hudCount[2].toLocaleString()}` : ''} · ${(1 / cam.s).toFixed(cam.s > 1 ? 3 : 1)} units/px${pics ? ` · pictures ${pics}` : ''}${world._plain ? ' · plain' : ''}`;
 }
 
 // -- fix 2: plain far-away cards
 const PLAIN_SEL = ['.chapblk .entry:not(.statcard):not(.classcard)', '.statcard', '.classcard', '.pagef', '.card:not(.entry)', '.sheet', '.inbox', '.pockettab', '.bstep', '.builder'];
 let plainCss = null, plainRef = 0, texMean = null;
+// (the class goes on the world's own children, never on the book while it is drawn as a picture far away: a class on
+// #world restyled all ~20,000 elements at the crossing, a ~0.5 s stall mid-zoom at 4x CPU)
+function plainSet(on) { const key = on + ':' + SPEED.pic; if (world._plainK === key && world.childElementCount === world._plainN) return; world._plainK = key; world._plainN = world.childElementCount; world._plain = on;
+  for (const c of world.children) { const v = on && !(SPEED.pic && c.classList.contains('bk')); if (c.classList.contains('plainfar') !== v) c.classList.toggle('plainfar', v); } }
 function texMeanOf(cb) {   // the average colour of the parchment texture (a multiplier per channel), measured once
   if (texMean) return cb(texMean); const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(document.documentElement).getPropertyValue('--parch-tex') || '');
   if (!m) { texMean = [1, 1, 1]; return cb(texMean); }
@@ -2535,7 +2539,7 @@ function plainBuild() {
       const tex = /url\(/.test(cs.backgroundImage) && /multiply/.test(cs.backgroundBlendMode), mean = `rgb(${tm.map(v => Math.round(v * 255)).join(',')})`;
       const thin = ['Top', 'Right', 'Bottom', 'Left'].every(s2 => parseFloat(cs['border' + s2 + 'Width']) <= 2);
       // (the texture becomes one flat layer of its average colour, multiplied as before: each card keeps its own colour)
-      rules.push(`#world.plainfar ${sel} { box-shadow: none !important; ${tex ? `background-image: linear-gradient(${mean}, ${mean}) !important; background-size: auto !important; background-blend-mode: multiply !important;` : 'background-image: none !important;'}${thin ? ' border-color: transparent !important;' : ''} }`); }
+      rules.push(`#world > .plainfar :is(${sel}), #world > .plainfar:is(${sel}) { box-shadow: none !important; ${tex ? `background-image: linear-gradient(${mean}, ${mean}) !important; background-size: auto !important; background-blend-mode: multiply !important;` : 'background-image: none !important;'}${thin ? ' border-color: transparent !important;' : ''} }`); }
     if (!plainCss) { plainCss = document.createElement('style'); plainCss.id = 'plainfar-css'; document.head.appendChild(plainCss); }
     plainCss.textContent = rules.join('\n'); plainCss._look = document.documentElement.dataset.style + ':' + document.documentElement.dataset.variant; dirty = true; });
   const ws = [...world.querySelectorAll('.chapblk .entry:not(.statcard):not(.classcard)')].map(e => e.offsetWidth).filter(Boolean).sort((a, b) => a - b);
@@ -2618,8 +2622,8 @@ function picOff(R, forget) { picShow(R, false); if (forget) { R._picMO?.disconne
 let picWarmT = 0;
 function speedPass() {
   if (SPEED.plain) { if (!plainCss || plainCss._look !== document.documentElement.dataset.style + ':' + document.documentElement.dataset.variant) { if (!plainBuild._busy) { plainBuild._busy = true; setTimeout(() => { plainBuild(); plainBuild._busy = false; }, 0); } }
-    const on = plainRef * cam.s < SPEED.plainAt; if (on !== world.classList.contains('plainfar')) world.classList.toggle('plainfar', on); }
-  else if (world.classList.contains('plainfar')) world.classList.remove('plainfar');
+    plainSet(plainRef * cam.s < SPEED.plainAt); }
+  else if (world._plain) plainSet(false);
   if (!SPEED.pic) { for (const R of picEls) if (R._picOn) picOff(R); return; }
   if (!picRootsOk || picEls.some(R => !R.isConnected)) picRoots();
   for (const R of picEls) { const want = R.offsetWidth * cam.s < SPEED.picAt; if (R._picOp !== (SPEED.picHide === 'op')) { R._picOp = SPEED.picHide === 'op'; for (const c of R.children) if (c !== R._picCv) c.classList.toggle('picop', R._picOp); }
@@ -2631,7 +2635,7 @@ function speedPass() {
     if (want !== !!R._picOn) picShow(R, want); }
 }
 // models are read ahead, in a quiet moment once the table has settled, so the first zoom out does not wait for them
-(function picWarm() { if (!SPEED.pic || !settledAll() || busyMoving()) { setTimeout(picWarm, 1000); return; } picRoots();
+(function picWarm() { if (!SPEED.pic || !settledAll() || busyMoving()) { setTimeout(picWarm, 1000); return; } if (!picRootsOk) picRoots();
   const R = picEls.find(x => !x._picM || x._picDirty); if (!R) { setTimeout(picWarm, 3000); return; }
   (window.requestIdleCallback || (f => setTimeout(f, 50)))(() => { if (!busyMoving() && !R._picOn) { R._picM = picModel(R); R._picDirty = false; R._picDrawn = false; } setTimeout(picWarm, 200); }, { timeout: 2000 }); })();
 new MutationObserver(() => { for (const R of picEls) { R._picDirty = true; clearTimeout(R._picMT); R._picMT = setTimeout(() => picRebuild(R), 1200); } plainCss && (plainCss._look = ''); dirty = true; })
