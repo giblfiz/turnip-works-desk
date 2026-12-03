@@ -253,18 +253,38 @@ window.RIG = (() => {
   }
   const rollAbilities = (rnd = Math.random) => Array.from({ length: 6 }, () => { const d = [0, 0, 0, 0].map(() => 1 + Math.floor(rnd() * 6)).sort((x, y) => y - x); return { d, v: d[0] + d[1] + d[2] }; });
 
+  // Where the book is open, the Desk decides (H, 2 Dec: "lots of white space, lots of explanation, maybe a little bit on
+  // the logic of why"). One card each: a short title, what the Desk does, and why. Plain objects; older rigs keep strings.
+  const credit = 'This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.';
   const interpretations = [
-    'This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.',
-    'Levels are entries filed under sessions: XP awards and level-ups. The sheet replays them in order, so As of shows the adventurer at each session. A level needs the XP for it by then; a GM who levels by milestones awards the difference.',
-    'Hit points: level 1 takes the die’s maximum; each later level takes the roll or the fixed value (half the die + 1), plus the Constitution modifier, at least 1. A higher Con later raises every level, as the rules say.',
-    'Ability score improvements and feats come at the class table’s levels; level 19 offers an Epic Boon or any feat. The background’s feat, the human’s extra one and a fighter’s style are chosen in the builder.',
-    'Spells: prepared casters keep one list (the table’s prepared count; clerics and druids may change it after a long rest, others one at a time on levelling). A wizard’s spellbook grows by 6 at level 1 and 2 a level; prepared spells are marked on the sheet.',
-    'Multiclassing is on: a new class needs 13 in its primary ability and yours. Slots come from the Multiclass Spellcaster rule (full casters’ levels plus half of Paladin and Ranger, rounded up); a warlock’s pact slots stay apart. Saves come from the first class only.',
-    'Subclass spells that are always prepared (Life Domain, Devotion, Draconic, Fiend) are added at their levels and marked. Circle of the Land’s land choice, Invocations, Metamagic and weapon masteries are listed, not chosen here.',
-    'Round order: initiative is rolled once when a fight starts (d20 + Dex, Alert adds PB) and kept until a new fight; ties go to the higher Dex.',
-    'Monsters: a stat card rolls at the numbers its stat block prints (attacks, saves, checks, damage dice; a natural 20 on an attack doubles the next damage roll’s dice). Added to the session being prepared, each creature keeps its own Hit Points and joins the round order with d20 + its Initiative.',
-    'Rolls: d20 + modifier; advantage keeps the higher of two, disadvantage the lower. On an attack a natural 20 is a critical (damage dice doubled) and a 1 always misses.',
+    { t: 'Levels live in sessions',
+      rule: 'Every experience award and every level-up is an entry filed under the session where it happened. The sheet replays those entries in order, so “As of” can show any adventurer exactly as they stood after any session. A level can only be taken once its experience has been earned; a table that levels by milestones simply awards the missing experience.',
+      why: 'The book says how levelling works but not where the record of it lives. Keeping one ordered history means one mechanism serves both experience and milestone tables, and you can look back at a character without keeping copies.' },
+    { t: 'Hit points at each level',
+      rule: 'Level 1 gives the full hit die. Each later level gives either the roll or the fixed value (half the die, plus 1), plus the Constitution modifier, and never less than 1. If the Constitution modifier rises later, every level’s hit points rise with it.',
+      why: 'This is the book’s own rule. It is listed because two parts of it are easy to miss at a real table: the floor of 1 per level, and the way a later Constitution change reaches back to every level. The sheet does both for you.' },
+    { t: 'Feats and ability increases',
+      rule: 'Ability score improvements and feats arrive at the levels shown on each class’s table. At level 19 you may take an Epic Boon or any other feat you qualify for. The background’s feat, a human’s extra feat and a fighter’s fighting style are chosen in the builder.',
+      why: 'Choices that come from where a character started are made once, in the builder; choices that come from levelling are made in the session where they happen. Either way the sheet can show where each feat came from.' },
+    { t: 'Changing prepared spells',
+      rule: 'Each caster keeps one prepared list, sized by their class table. Clerics, druids and wizards may change the whole list after a long rest. Paladins and rangers may swap one spell after a long rest. Bards, sorcerers and warlocks swap one spell when they gain a level. A wizard’s spellbook starts with six spells and gains two each level.',
+      why: 'Every class words this a little differently in the book. Grouping them into three patterns keeps the sheet to one list per character that you can check at a glance.' },
+    { t: 'Multiclassing is on',
+      rule: 'Taking a level in a new class needs 13 in that class’s main ability and in your current class’s. Spell slots come from the Multiclass Spellcaster table: full casters count every level, paladins and rangers count half, rounded up. A warlock’s pact slots stay separate. Saving throw proficiencies come from your first class only.',
+      why: 'The rules allow it, and many tables use it. The slot arithmetic is the part people most often get wrong by hand, so the Desk does it and shows its working.' },
+    { t: 'Spells a subclass always has',
+      rule: 'Subclasses that grant always-prepared spells (Life Domain, Oath of Devotion, Draconic Sorcery, the Fiend patron) add them at the right levels and mark them on the sheet. Choices the Desk doesn’t make for you yet are listed for you to pick by hand: Circle of the Land’s land, invocations, metamagic and weapon masteries.',
+      why: 'An always-prepared spell shouldn’t take up a slot on your list, and marking it keeps the count honest. The listed choices are on the way; until then they are written down rather than guessed.' },
+    { t: 'Who goes first',
+      rule: 'Initiative is rolled once when a fight starts (d20 + Dexterity, plus your proficiency bonus with the Alert feat) and kept until the next fight. Ties go to the higher Dexterity.',
+      why: 'The book leaves ties to the game master. Higher Dexterity settles them without a second roll and is the tie-breaker most tables already use; a game master can still reorder by hand.' },
+    { t: 'Rolling for monsters',
+      rule: 'A monster’s card rolls exactly the numbers its stat block prints: attacks, saves, checks and damage. On a natural 20 to hit, the next damage roll from that card doubles its dice. Each creature added to a session keeps its own hit points and joins the round order at d20 + its Initiative.',
+      why: 'A card can’t know which damage goes with which attack, so a critical arms the next damage roll rather than guessing. Separate hit points let three goblins be three goblins.' },
+    { t: 'The dice themselves',
+      rule: 'A test is d20 + modifier. Advantage keeps the higher of two d20s, disadvantage the lower. On an attack, a natural 20 is a critical hit (damage dice doubled) and a natural 1 always misses.',
+      why: 'This is straight from the book. It is here so the dice tray never surprises you: these are the only rules it applies.' },
   ];
-  return { D, MON, ITEM, AB, AB_NAME, CLS, SPC, BG, FT, WP, AR, SKL, SPL, COND, XP, PB, mod, sgn, STANDARD, POINT_COST, P, blank, replay, compute, levelPlan, spellSlots, roll, rollDice, rollAbilities, levelForXp, interpretations,
+  return { D, MON, ITEM, AB, AB_NAME, CLS, SPC, BG, FT, WP, AR, SKL, SPL, COND, XP, PB, mod, sgn, STANDARD, POINT_COST, P, blank, replay, compute, levelPlan, spellSlots, roll, rollDice, rollAbilities, levelForXp, interpretations, credit,
     name: 'System Reference Document 5.2.1' };
 })();
