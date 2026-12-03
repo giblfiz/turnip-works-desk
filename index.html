@@ -909,7 +909,7 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
 #speedp .seg { display: flex; flex-wrap: wrap; gap: 6px; } #speedp .seglbl { color: var(--ink-2); } #speedp .seg button, #speedp .tf button { border: 1.5px solid var(--ochre); background: var(--btn-face, var(--paper)); box-shadow: 0 2px 0 var(--ledge, #0003); border-radius: 10px; padding: 6px 11px; font: 600 13px var(--f-body, system-ui); color: var(--ink); cursor: pointer; }
 #speedp .seg button.sel { background: var(--ochre); color: var(--paper); box-shadow: none; transform: translateY(2px); }
 #speedp .tf { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-top: 1px solid var(--rule); } #speedp .tf textarea { width: 100%; height: 60px; font: 11px monospace; }
-#speedhud { position: fixed; z-index: 29; left: 10px; bottom: 10px; width: 760px; max-width: calc(100vw - 20px); height: 22px; contain: strict; will-change: transform; overflow: hidden; white-space: nowrap; padding: 3px 8px; box-sizing: border-box;
+#speedhud { position: fixed; z-index: 29; left: 10px; bottom: 10px; width: 1100px; max-width: calc(100vw - 20px); height: 22px; contain: strict; will-change: transform; overflow: hidden; white-space: nowrap; padding: 3px 8px; box-sizing: border-box;
   font: 12px/16px ui-monospace, Menlo, Consolas, monospace; color: #f4ead0; background: #140b06cc; border-radius: 6px; cursor: pointer; }
 .picroot > .regpic { position: absolute; left: 0; top: 0; pointer-events: none; display: none; }
 .picroot.aspic > .regpic { display: block; }
@@ -4252,6 +4252,22 @@ function speedApply() { speedKinds(); speedHud(); if (worldT) setWorldTransform(
 
 // -- the live readout: frame times over the last ~2 s from requestAnimationFrame, the text redrawn 4 times a second
 let hudEl = null, hudRaf = 0, hudT = 0, hudLast = 0; const hudFr = [];
+// -- drag lag (H, 3 Dec: "I'm able to get my mouse to outrun the drag"): how far the table trails the hand. At each frame
+// of a drag: ms = the frame's time minus the hardware time of the newest pointer event that frame shows (a busy page
+// shows old events: they wait in the queue), px = the hand's speed over the last few events times that. Cheap: a few
+// numbers per event and per frame of a drag, nothing at rest. almanac.lag() gives the last drag's p50/p95;
+// almanac.lagTrace(true) also records, per frame, where the grabbed point is on screen.
+const LAG = { on: false, ev: [], fr: [], cur: null, last: null, trace: null, wx: 0, wy: 0 };
+window.addEventListener('pointermove', ev => { if (!pan || !pan.moved) return; LAG.ev.push([ev.timeStamp, ev.clientX, ev.clientY]); if (LAG.ev.length > 8) LAG.ev.shift();
+  if (!LAG.on) { LAG.on = true; LAG.fr = []; LAG.wx = pan.cx + pan.sx / cam.s; LAG.wy = pan.cy + pan.sy / cam.s; requestAnimationFrame(lagTick); } }, { capture: true, passive: true });
+function lagTick(now) {
+  if (!pan || !pan.moved) { LAG.on = false; LAG.ev = []; LAG.cur = null; if (LAG.fr.length) { const q = (i, p) => { const v = LAG.fr.map(f => f[i]).sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.floor(p * (v.length - 1) + 0.5))]; };
+      LAG.last = { ms50: q(0, 0.5), ms95: q(0, 0.95), px50: q(1, 0.5), px95: q(1, 0.95), n: LAG.fr.length }; } return; }
+  const e = LAG.ev, a = e[0], b = e[e.length - 1], ms = Math.max(0, now - b[0]), sp = b[0] > a[0] ? Math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0]) : 0;
+  LAG.cur = [ms, sp * ms]; if (LAG.fr.length < 3000) LAG.fr.push(LAG.cur);
+  if (LAG.trace) LAG.trace.push([performance.timeOrigin + now, (LAG.wx - cam.x) * cam.s, (LAG.wy - cam.y) * cam.s]);
+  requestAnimationFrame(lagTick); }
+const lagP95 = () => { const v = LAG.fr.map(f => f[0]).sort((a, b) => a - b), w = LAG.fr.map(f => f[1]).sort((a, b) => a - b), i = Math.floor(0.95 * (v.length - 1) + 0.5); return v.length ? [v[i], w[i]] : [0, 0]; };
 function speedHud() {
   if (!SPEED.hud) { hudEl?.remove(); hudEl = null; cancelAnimationFrame(hudRaf); hudRaf = 0; return; }
   if (!hudEl) { hudEl = document.createElement('div'); hudEl.id = 'speedhud'; hudEl.title = 'Speed readout (speed tuner); click to open the tuner'; document.body.appendChild(hudEl);
@@ -4265,8 +4281,9 @@ function hudText() {
   const vs = d.length ? Math.max(6.9, Math.min(16.7, d[0])) : 16.7, dropped = d.reduce((t, x) => t + Math.max(0, Math.round(x / Math.max(vs, 6.9)) - 1), 0);
   const now = performance.now(); if (now - hudCountT > 1000) { hudCountT = now; let f = 0, sh = 0, pic = 0;
     for (const K of LS) for (const el of K.items()) { if (el._picR === undefined) el._picR = el.closest('.picroot'); if (el._picR?._picOn) { pic++; continue; } K.isShell(el) ? sh++ : f++; } hudCount = [f, sh, pic]; }
-  const pics = picEls.filter(R => R._picOn).length;
-  hudEl.textContent = `frame ${q(0.5).toFixed(1)} / p95 ${q(0.95).toFixed(1)} ms · dropped ${dropped}/${d.length + dropped} · DOM ${allEls.length.toLocaleString()} · full ${hudCount[0]} · shells ${hudCount[1].toLocaleString()}${hudCount[2] ? ` · in pictures ${hudCount[2].toLocaleString()}` : ''} · ${(1 / cam.s).toFixed(cam.s > 1 ? 3 : 1)} units/px${pics ? ` · pictures ${pics}` : ''}${world._plain ? ' · plain' : ''}`;
+  const pics = picEls.filter(R => R._picOn).length, lp = LAG.cur ? lagP95() : null;
+  const lag = LAG.cur ? `drag lag ${LAG.cur[0].toFixed(0)} ms ${LAG.cur[1].toFixed(0)} px (p95 ${lp[0].toFixed(0)} ms ${lp[1].toFixed(0)} px) · ` : LAG.last ? `last drag lag p95 ${LAG.last.ms95.toFixed(0)} ms ${LAG.last.px95.toFixed(0)} px · ` : '';
+  hudEl.textContent = `${lag}frame ${q(0.5).toFixed(1)} / p95 ${q(0.95).toFixed(1)} ms · dropped ${dropped}/${d.length + dropped} · DOM ${allEls.length.toLocaleString()} · full ${hudCount[0]} · shells ${hudCount[1].toLocaleString()}${hudCount[2] ? ` · in pictures ${hudCount[2].toLocaleString()}` : ''} · ${(1 / cam.s).toFixed(cam.s > 1 ? 3 : 1)} units/px${pics ? ` · pictures ${pics}` : ''}${world._plain ? ' · plain' : ''}`;
 }
 
 // -- fix 2: plain far-away cards
@@ -4429,7 +4446,7 @@ function openSpeed() {
       navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select and copy below'; p.querySelector('.tf').insertAdjacentHTML('beforeend', `<textarea readonly>${esc(txt)}</textarea>`); }); } });
 }
 speedKinds(); speedHud();
-window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed };   // for tests
+window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed, lag: () => LAG.last, lagTrace: on => { const t = LAG.trace; LAG.trace = on ? [] : null; return t; } };   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
 // the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary
