@@ -14,6 +14,9 @@ rejected designs. The implementation is replaceable; these contracts are not.
   a live shell (H, 2 Dec: stat cards, builders; page regions, which draw nothing until hovered, are attached near reading size):
   its own box, its real header, the rest painted where the full thing has it; it is drawn in full before it is readable
   (~90 px for a stat card), at the same fit, so nothing moves or pops. No pre-rendered pictures or tiles.
+  Content is crisp at rest after any flight, zoom or pan (H, 2 Dec), and there is no practical depth limit (H, 2 Dec: "the B
+  on Burning Hands the size of the screen"): the camera goes to 12,000x (24,000 device px per world unit); past a whole page's
+  2,400 px the part of a page on screen is drawn at screen resolution once the camera rests.
 - E2 **Tight cluster, about the golden ratio, at every scale**: the whole canvas, each sheet (2100 × 1300),
   each sub-block (the builder's step block). Neither an endless vertical string nor an endless horizontal one.
 - E3 **The map is the anchor.** It is huge; the party sits on its right edge and fits that edge exactly.
@@ -35,6 +38,9 @@ rejected designs. The implementation is replaceable; these contracts are not.
   (`window.OWN_ART`, one hook) sits on the paper with no box: a class picture at its card's top right, a creature's in its
   stat card header, a vignette beside its section or group heading. The book region keeps E2a's footprint;
   the tree is reached by zooming (scale, don't hide: E1). `window.SHELF` (rigs/srd-shelf.js); no SHELF = E2a's chapter blocks.
+  **Links go to our card first** (H, 2 Dec): any link to a rule, spell, item, condition, monster or class feature that has a
+  card of ours (slip, stat card, class card) flies to that card, and so do search and `flyTo(printId)`; the card's own
+  "page N" (and a thread's far end) goes on to the book's region, fitted to fill the screen.
 - E2b **Builder steps are golden cells** (H, 14 Nov: "verticals that squirt down"): the builder is split into cells near
   the golden ratio, sized by how much each step holds; inside its cell a step picks its column count and scale to fill it.
   Cells never move when a choice is made. Long lists show one slice at a time (weapons by era; powers by system).

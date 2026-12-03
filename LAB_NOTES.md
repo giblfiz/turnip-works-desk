@@ -379,3 +379,38 @@ Final 4x (nice -10, quiet host, 7b59c65): first paint 0.34 s, load 3.8 s, early 
 wheel p95 67 (max 583), note 16.8, DOM at overview 13.3k (was 60.8k; 22.3k with stat-card shells only), layers 53/69,
 long tasks to settled 181 / 24.6 s (was 167-212 / 42-48 s), longest task 2.5 s (was 7-8 s), "settled" by the strict
 5-s-quiet metric 76 s (was 63-67 s: the sweep spreads its chunks over the first minute).
+
+## 2026-12-02 — Harry's notes: blur, our card first, no zoom cap, save keys (branch `notes-1202`, off `perf-2` + `interp-cards`)
+**Blur (item 0): real, and perf-2 caused it.** An instant zoom (setView 3x then 14x over the dragon cards, 1x screen)
+rested as an upscaled bitmap on perf-2, still so 10 s later (sharpness 341), crisp on fantasy-next (1010). Flights into the
+book did not show it here (headless Chromium 1208 on Linux, Chrome 158 on summerhome, 1x and 4x CPU, software raster);
+the zoom did. Mechanism, from Chromium's cc/layers/picture_layer_impl.cc: the world rides a held Web Animation (since
+`perf`); an animating layer keeps its raster scale unless the ideal grows 1.5x under narrow conditions, and when it does
+re-pick one for a layer bigger than the screen it caps it near one device pixel per layer pixel; a `will-change:
+transform` layer keeps its raster scale too. fantasy-next's `moving` class toggle on #vp at rest sometimes shook it loose;
+perf-2 removed the toggle. Tried (jump test, 14x / 40x): re-create the animation at rest (83, worse); plain transform
+keeping will-change (117); class toggle on #vp (727 once, 107-166 on repeats); new keyframes rounded to device pixels
+(7); a 1-px change of the layer's bounds (650 / 31); `will-change: opacity` or a 3D transform at rest (crisp 2814 / 1093,
+but drags 0.35-0.8 s and wheel 0.9-2.5 s p95 at 4x). Kept: `restWorld()` after 600 ms still, only when the world is drawn
+past one device pixel per world unit: animation dropped, transform on the style, `#world.rest` drops will-change (2814 /
+1093, crisp). Farther out the cap does not bite and the animation stays (book-level jumps 0.12-0.5x crisp). Cost (perf.py,
+srd, hearth, same afternoon): 4x CPU, perf-2 → this branch: drag overview 66.7 → 76.6 ms p95 (same mechanism, noise),
+bestiary 16.8 → 66.6, sheet 16.8 → 16.8, wheel 66.7 → 816; 1x CPU: bestiary 16.8 → 29.2 p95 (max 66 → 400), sheet max
+33 → 183, wheel p95 33.3 → 33.3 (max 400 → 233). That is one long paint of the whole table when a gesture starts after
+resting close in (the world becomes a layer again): ~0.2-0.4 s at 1x, ~0.9 s at 4x. Also found: a transformed element is
+drawn at its left/top rounded to the pixel but measured unrounded, ~0.4 world units on the book's chapter blocks:
+invisible at 1x, hundreds of pixels at 2,000x. place() now writes whole pixels.
+**Our card first (item 1).** `flyTo(id)` goes to `idx-<id>` when the print id has a card of ours; a card's links to
+itself (its "page N", its name) and a thread's far end go to the book (`flyTo(id, true)`); double-click/tap still goes
+into the thing under the pointer. Search lists the book's regions (kind rule) and now lands on our cards; `monster troll`
+already went to the stat card. All 710 rule targets of the links drawn on the table have a card. Spells: levels first,
+"Cantrips (level 0)" leading, "How spells work" last.
+**No zoom cap (item 2).** MAX_S 14 → min(12,000, 24,000 / devicePixelRatio). Chromium draws the world to 14,000x on a 2x
+screen and nothing at 17,000x. A page wider on screen than its 2,400-px render gets a detail canvas in screen space
+(#pagedet, over the world, under threads and the quickbar), drawn for the resting view and hidden on any move; at most
+4096² px (~64 MB) and 8192 a side. Inside the world, a canvas past ~1,500x was drawn with its top-left cut away (same
+pixel rounding), so it is not inside. A page flashing after a jump waits for its detail, so the highlight shows. A jump to
+a passage now fits the region (Burning Hands: 14 → 94x; Minor Illusion's region 47x).
+**Save keys (item 3).** On stat cards the check key and the save key are one width (4.4em), one column; "save" is inside
+the save key above its die, bold when proficient; 8 px between them. The sheet's abilities are a different pattern (the
+number is outside a bare ⚄ key, with a ● for proficiency): left as is.

@@ -115,12 +115,13 @@ window.SHELF = function ({ print, R }) {
   const comp = s => [...s.comp].join(', ') + (s.mat ? ' (costly)' : '');
   const spTag = s => `${s.lv ? ord(s.lv) + '-level' : 'Cantrip,'} ${s.school.toLowerCase()} · ${s.time} · ${s.range} · ${comp(s)} · ${s.dur}${s.conc ? ', concentration' : ''}${s.ritual ? ' · ritual' : ''}`;
   const schools = [...new Set(sp.map(s => s.school))].sort();
+  // the spells by level come first, cantrips (level 0) leading (H, 2 Dec: he looked for Minor Illusion under 1st and 2nd level)
   const spells = { t: 'Spells', art: 'section-spells', pages: [[103, 175]], kids: [
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(lv => ({ t: lv ? `${ord(lv)}-level spells` : 'Cantrips (level 0)', kids: schools.map(sc => ({ t: sc,
+      kids: sp.filter(s => s.lv === lv && s.school === sc).sort((a, b) => a.name.localeCompare(b.name)).map(s => ({ e: s.src, h: 196, tag: spTag(s), band: s.school })) })).filter(g => g.kids.length) })),
     { t: 'How spells work', kids: [{ t: 'Gaining and casting', kids: howSpells.slice(0, howSpells.findIndex(p => p.title === 'School of Magic')).map(p => slip(p)) },
       { t: 'Reading a spell', kids: howSpells.slice(howSpells.findIndex(p => p.title === 'School of Magic'), firstTable).map(p => slip(p)) },
       { t: 'Tables inside spells', kids: howSpells.slice(firstTable).map(p => slip(p)) }] },
-    ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(lv => ({ t: lv ? `${ord(lv)}-level spells` : 'Cantrips', kids: schools.map(sc => ({ t: sc,
-      kids: sp.filter(s => s.lv === lv && s.school === sc).sort((a, b) => a.name.localeCompare(b.name)).map(s => ({ e: s.src, h: 196, tag: spTag(s), band: s.school })) })).filter(g => g.kids.length) })),
   ] };
   sp.forEach(s => used.add(s.src));
 

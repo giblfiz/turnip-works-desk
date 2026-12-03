@@ -503,8 +503,10 @@ const FEET = n => `${n} feet`;
 const SPEED_WORD = { walk: '', burrow: 'burrow', climb: 'climb', fly: 'fly', swim: 'swim' };
 const speedText = sp => Object.entries(sp || {}).filter(([k]) => k !== 'hover').map(([k, v]) => `${SPEED_WORD[k] ? SPEED_WORD[k] + ' ' : ''}${FEET(v)}${k === 'fly' && sp.hover ? ' (hovers)' : ''}`).join(', ');
 const capital = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-function monDie(m, mod, what, kind, lab) {
-  return `<button class="die wide" data-mon="${m.id}" data-mroll="d20" data-mod="${mod}" data-kind="${kind}" data-label="${esc(m.name + ' · ' + what)}" aria-label="Roll ${esc(m.name + ' ' + what)}">⚄ ${lab ?? sgn(mod)}</button>`;
+// `top`: a word written inside the keycap above the die (the stat card's saves: H, 2 Dec, "save" inside its key, the key as
+// wide as the check's and a little taller)
+function monDie(m, mod, what, kind, lab, top) {
+  return `<button class="die wide${top ? ' mtop' : ''}" data-mon="${m.id}" data-mroll="d20" data-mod="${mod}" data-kind="${kind}" data-label="${esc(m.name + ' · ' + what)}" aria-label="Roll ${esc(m.name + ' ' + what)}">${top ? `<small>${esc(top)}</small><span>⚄ ${lab ?? sgn(mod)}</span>` : `⚄ ${lab ?? sgn(mod)}`}</button>`;
 }
 function monDmg(m, spec, what, lab) {
   return `<button class="die wide" data-mon="${m.id}" data-mroll="dmg" data-dmg="${esc(spec)}" data-label="${esc(m.name + ' · ' + what)}" aria-label="Roll ${esc(m.name + ' ' + what)}: ${esc(spec)}">⚄ ${esc(lab || spec)}</button>`;
@@ -537,7 +539,7 @@ const statHeadHtml = m => `<div class="mhead"><div><h3 class="mname" data-go="${
 function statCardHtml(m) {
   const sec = (k, title, extra = '') => m[k]?.length ? `<div class="msec"><h4>${title}${extra}</h4>${m[k].map(e => monEntry(m, e, k)).join('')}</div>` : '';
   const abil = AB.map(k => { const a = m.abil[k]; if (!a) return '';
-    return `<div class="srdabx"><div class="k">${ABN[k]}</div><span class="pv mid">${a.score}</span><div class="srdmod">${monDie(m, a.mod, ABN[k] + ' check', 'chk')}</div><div class="srdsv${a.save !== a.mod ? ' on' : ''}"><span>save</span>${monDie(m, a.save, ABN[k] + ' save', 'save')}</div></div>`; }).join('');
+    return `<div class="srdabx"><div class="k">${ABN[k]}</div><span class="pv mid">${a.score}</span><div class="srdmod">${monDie(m, a.mod, ABN[k] + ' check', 'chk')}</div><div class="srdsv${a.save !== a.mod ? ' on' : ''}">${monDie(m, a.save, ABN[k] + ' save', 'save', sgn(a.save), 'save')}</div></div>`; }).join('');
   const skills = Object.entries(m.skills || {}).map(([k, v]) => monDie(m, v, R.SKL[k]?.name || capital(k.replace(/-/g, ' ')), 'chk', `${esc(R.SKL[k]?.name || capital(k.replace(/-/g, ' ')))} ${sgn(v)}`)).join('');
   const line = (k, v) => v ? `<div class="mline"><span class="k">${k}</span> ${esc(v)}</div>` : '';
   const senses = [...Object.entries(m.senses || {}).map(([k, v]) => `${capital(k)} ${FEET(v)}`), m.passive != null ? `passive Perception ${m.passive}` : ''].filter(Boolean).join(', ');

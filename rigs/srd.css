@@ -131,6 +131,13 @@
 .statcard .mder .k { font-size: 11px; letter-spacing: .03em; }
 .statcard .mab .srdabx > .k { font-size: 10px; letter-spacing: .02em; }
 .statcard .srdsv { font-size: 12px; gap: 3px; }
+/* the six abilities' keycaps (H, 2 Dec): the check's key and the save's key are one width, in one column; the save's key
+   carries the word "save" above its die, so it is a little taller; a little air between the two */
+:root .statcard .mab .srdabx .die.wide { display: inline-flex; align-items: center; justify-content: center; width: 4.4em; min-width: 0; padding: 0; }
+:root .statcard .mab .srdabx .die.wide.mtop { flex-direction: column; height: auto; padding: 3px 0 4px; line-height: 1.1; gap: 1px; }
+.statcard .mab .mtop small { font-size: 10px; letter-spacing: .08em; font-weight: 400; opacity: .82; }
+.statcard .mab .srdsv.on .mtop small { font-weight: 700; opacity: 1; }
+.statcard .mab .srdsv { margin-top: 8px; }
 /* class cards on the tree shelf */
 .classcard { padding: 0; }
 .classcard .clfit { position: absolute; left: 34px; top: 30px; }

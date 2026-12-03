@@ -62,6 +62,7 @@ body { background: var(--ground); color: var(--ink); font-family: var(--f-body);
    The sheet also keeps hover from re-hit-testing every card under a moving pointer. */
 #panshield { position: fixed; inset: 0; z-index: 5; cursor: grabbing; }
 #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+#world.rest { will-change: auto; }   /* at rest, close in: drawn at the scale it rests at (app.js, restWorld) */
 .n { position: absolute; box-sizing: border-box; }
 h1, h2, h3, .disp { font-family: var(--f-display); font-weight: 700; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
 button { font: inherit; color: inherit; }
@@ -160,6 +161,8 @@ img { max-width: none; }
 .pagef .ph small { display: block; font: 500 34px var(--f-body); color: #a8a296; text-align: center; }
 .pagef .cv { position: absolute; inset: 0; }
 .pagef .cv canvas { width: 100%; height: 100%; display: block; }
+#pagedet { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#pagedet canvas { position: absolute; display: block; }   /* the part of a page on screen, drawn deeper than the whole page can be (app.js, detailPass) */
 .pagef .pnum { position: absolute; right: -2px; bottom: -40px; font: 600 22px var(--f-body); color: var(--ink-3); }
 .region { position: absolute; border-radius: 4px; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .3s, background .3s; }
 .region:hover { box-shadow: inset 0 0 0 2px #a8770f88; background: #a8770f10; }
@@ -247,6 +250,12 @@ img { max-width: none; }
 .pagef .ph { font-size: 200px; }
 .interpcard h3 { font-size: 40px; }
 .interpcard .t { font-size: 24px; line-height: 1.5; }
+.interpcard .t p { margin: 0 0 .9em; }
+.interp1 .fit { box-sizing: border-box; padding: 18px 8px; }
+.interp1 h3 { font-size: 64px; margin: 0 0 .55em; }
+.interp1 .rule { overflow-wrap: anywhere; font-size: 34px; line-height: 1.55; margin: 0 0 1.1em; }
+.interp1 .why { font-size: 30px; line-height: 1.55; margin: 0; font-style: italic; opacity: .85; }
+.interp1 .why b { font-style: normal; }
 
 /* launcher and empty seats */
 .launch { display: flex; }
@@ -1397,7 +1406,9 @@ const persist = () => store.set({ notes: state.notes, pins: state.pins, live: st
 const nodes = {};
 const lodNodes = new Set();                       // kept for the engine; nothing registers LOD any more
 function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-function place(e, x, y, w, h) { e.style.left = x + 'px'; e.style.top = y + 'px'; if (w != null) e.style.width = w + 'px'; if (h != null) e.style.height = h + 'px'; }
+// left/top in whole pixels: the browser draws a transformed element at its offset rounded to the pixel (in its parent's
+// units) while measuring it unrounded; at deep zoom that gap was ~0.4 world units, hundreds of screen pixels (2 Dec)
+function place(e, x, y, w, h) { e.style.left = Math.round(x) + 'px'; e.style.top = Math.round(y) + 'px'; if (w != null) e.style.width = w + 'px'; if (h != null) e.style.height = h + 'px'; }
 let nodesVer = 0;   // bumped whenever a node is registered (contentCovers keeps its own list of boxes by it)
 function reg(id, o) { o.id = id; nodes[id] = o; nodesVer++; if (o.el) o.el.dataset.id = id; return o; }
 function add(parent, cls, x, y, w, h, html) { const e = el('div', 'n ' + cls, html); place(e, x, y, w, h); parent.appendChild(e); return e; }
@@ -1511,10 +1522,19 @@ function partNatural(n, m, c, ic, stack = false, ICW = ICW0, IRH = IRH0) {   // 
 const natArea = pt => { let best = 1e18; for (let c = 1; c <= pt.n; c++) { const ic = pt.entries.length ? Math.max(1, Math.ceil(pt.entries.length * pt.sh / ((Math.ceil(pt.n / c)) * (PH + PG)))) : 0; const d = partNatural(pt.n, pt.entries.length, c, ic, false, pt.sw, pt.sh); best = Math.min(best, d.w * d.h); } return best; };
 parts.forEach(pt => pt.area = natArea(pt));
 const INTERP = { title: 'Where this book is open', interp: true, area: 0 };
+// where the book is open, the Desk decides: a rig may give plain strings (one line each) or titled entries { t, rule, why }
+function interpOne(i) {
+  if (i === 'credit') return `<div class="fit"><h3>Credit and licence</h3><p class="rule">${esc(R.credit)}</p></div>`;
+  const x = R.interpretations[i];
+  return `<div class="fit"><h3>${esc(x.t)}</h3><p class="rule">${esc(x.rule)}</p>${x.why ? `<p class="why"><b>Why.</b> ${esc(x.why)}</p>` : ''}</div>`;
+}
+function interpList(a) {
+  return `<div class="t">${(a || []).map(x => typeof x === 'string' ? `<p>${esc(x)}</p>` : `<p><b>${esc(x.t)}.</b> ${esc(x.rule)}${x.why ? ` <i>Why: ${esc(x.why)}</i>` : ''}</p>`).join('')}</div>`;
+}
 // size: at most ~40% of the map's area (the map is MW × MH, laid out above), never larger than the natural size
 const BOOK_TOP = 300;   // the strip with the book's own title
 const natTotal = parts.reduce((t, pt) => t + pt.area, 0);
-INTERP.area = 1700 * 800;   // its natural size: readable when the pages are
+INTERP.area = (R.interpretations?.length && typeof R.interpretations[0] === 'object') ? (R.interpretations.length + (R.credit ? 1 : 0)) * 1150 * 900 * 1.35 : 1700 * 800;   // one card per decision when titled   // its natural size: readable when the pages are
 const bookArea = Math.min((natTotal + INTERP.area) * 1.08, 0.40 * MW * MH);
 // ordered golden treemap: split the chapter list (in reading order) in two and the box along its longer side, choosing
 // the split whose cells come out nearest the golden ratio; recurse. Reading order runs left→right, top→bottom.
@@ -1713,7 +1733,7 @@ function shelfLayout(root, K, PAGE, vigOf = () => 0) {
     const dims = node.kids.map(en => dimsOf(en, wt));
     const cw = Math.max(...dims.map(d => d.w)), ch = Math.max(...dims.map(d => d.h)), n = node.kids.length;
     const g = 0.06 * Math.min(cw, ch * 1.3), hs = node._hs || 0, opts = [];
-    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); if (c > 1 && Math.ceil(n / (c - 1)) === rows) continue;
+    for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); if (c > 1 && Math.ceil(n / (c - 1)) === rows) continue; if (node.cols && c !== node.cols) continue;   // a node may fix its columns
       const gw = c * cw + (c - 1) * g, w = Math.max(gw, node.t ? Math.min(est(node.t, hs) + vw(node, hs), gw * 3) : 0), bd = node.t ? band(node, hs, w) : null, hh = bd ? bd.hh : 0, h = hh + rows * ch + (rows - 1) * g;
       opts.push({ w, h, put: (x, y, out) => { out.push({ k: 'group', node, x, y, w, h, depth, hs, hh, bd, leaf: true });
         node.kids.forEach((en, i) => { const d = dims[i]; out.push({ k: 'entry', en, x: x + (i % c) * (cw + g), y: y + hh + Math.floor(i / c) * (ch + g), w: d.w, h: d.h, wt: (en.w || 1) * wt }); }); } }); }
@@ -1755,7 +1775,9 @@ function shelfTree() {
   const tree = shelfNorm(SHELF_T, nameOf);
   // hand-written names (H, 30 Nov): the rig may rename any heading the fan-out made ("Gaining levels (2 of 2)")
   if (typeof SHELF_T.names === 'function') { const rn = (n, parent) => { if (n.e) return; if (parent && n.t) { const t = SHELF_T.names(n.t, parent.t, n, parent); if (t) n.t = t; } n.kids.forEach(k => rn(k, n)); }; rn(tree, null); }
-  tree.kids.push({ t: '', w: 1.27, kids: [{ e: 'interp', card: 'interp' }] });   // where the book is open: a card of its own
+  // where the book is open: one card per decision when the rig gives titled entries (H, 2 Dec: white space, and why), else one card
+  const IA = R.interpretations || [], titled = IA.length && typeof IA[0] === 'object';
+  tree.kids.push({ t: '', w: 1.27, kids: titled ? [{ t: 'Where this book is open, the Desk decides', cols: 5, kids: [...IA.map((_, i) => ({ e: 'interp-' + i, card: 'interp', i })), ...(R.credit ? [{ e: 'interp-credit', card: 'interp', i: 'credit' }] : [])] }] : [{ e: 'interp', card: 'interp' }] });
   const report = shelfAudit({ ...tree, kids: tree.kids.slice(0, -1) });
   // vignettes (our own art): a node may name its picture (art: 'section-…'); else a picture whose id or chapter matches its
   // heading. Each picture is shown once, on the first (highest) heading that claims it
@@ -1763,7 +1785,7 @@ function shelfTree() {
   walkT(tree, n => { const a = n !== tree && n.art && ownArt(n.art); if (a && !taken.has(a.src)) { vigs.set(n, a); taken.add(a.src); } });
   walkT(tree, n => { const a = n !== tree && !vigs.has(n) && n.t && vigArt(n.t); if (a && !taken.has(a.src)) { vigs.set(n, a); taken.add(a.src); } });
   if (report.length) console.info('shelf fan-out outside 4–12:', report);
-  const K = { slip: { w: ICW0, h: IRH0 - IGAP, tp: 19 }, stat: { w: CARDW, h: CARDH - IGAP, tp: 44 }, class: { w: CLASSW, h: CLASSH, tp: 80 }, interp: { w: 1700, h: 900, tp: 34 }, page: { w: PW, h: PH, tp: 70 } };
+  const K = { slip: { w: ICW0, h: IRH0 - IGAP, tp: 19 }, stat: { w: CARDW, h: CARDH - IGAP, tp: 44 }, class: { w: CLASSW, h: CLASSH, tp: 80 }, interp: titled ? { w: 1150, h: 900, tp: 34 } : { w: 1700, h: 900, tp: 34 }, page: { w: PW, h: PH, tp: 70 } };
   const L = shelfLayout(tree, K, PAGE_K, n => { const a = vigs.get(n); return a ? (a.w && a.h ? a.w / a.h : 16 / 9) : 0; });
   // the book region keeps its old footprint (at most 40% of the map, no wider than the room left of the launcher), so the
   // map, the party and the sessions do not move; the tree inside it is reached by zooming
@@ -1835,7 +1857,7 @@ function renderShelf(T) {
       label(e, String(n), PW - 170, 20, 200, { cls: 'pnumlbl', over: true, k: k * q.wt });
       pageFrames.push(reg('page-' + n, { el: e, title: `${BK.title} · page ${n}`, kind: 'page', box, n }));
     } else if (en.card === 'interp') {
-      e = add(cur, 'card interpcard', lx, ly, nw, nh, `<div class="fit"><h3>Where this book is open, the Desk decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`);
+      e = add(cur, 'card interpcard' + (en.i != null ? ' interp1' : ''), lx, ly, nw, nh, en.i != null ? interpOne(en.i) : `<div class="fit"><h3>Where this book is open, the Desk decides</h3>${interpList(R.interpretations)}</div>`);
       requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e));
     } else { const p = printIndex[en.e]; if (!p) continue; const card = en.card === 'stat' || en.card === 'class';
       e = add(cur, 'entry card' + (card ? ' bookcard' : '') + (en.card === 'class' ? ' classcard' : ''), lx, ly, nw, nh, slipHtml(en.tag ? { ...p, tag: en.tag } : p));
@@ -1847,7 +1869,7 @@ function renderShelf(T) {
 }
 cells.forEach(cell => {
   const cx = cell.x + CGAP / 2, cy = cell.y + CGAP / 2, cw = cell.w - CGAP, chh = cell.h - CGAP, pt = cell.i;
-  if (pt.interp) { const e = add(bk, 'card interpcard', cx, cy, cw / U0, chh / U0, `<div class="fit"><h3>Where this book is open, the Desk decides</h3><div class="t">${R.interpretations.map(esc).join('<br>')}</div></div>`); e.style.transformOrigin = '0 0'; e.style.transform = `scale(${U0})`; requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e)); return; }
+  if (pt.interp) { const e = add(bk, 'card interpcard', cx, cy, cw / U0, chh / U0, `<div class="fit"><h3>Where this book is open, the Desk decides</h3>${interpList(R.interpretations)}</div>`); e.style.transformOrigin = '0 0'; e.style.transform = `scale(${U0})`; requestAnimationFrame(() => fitCard(e)); document.fonts?.ready.then(() => fitCard(e)); return; }
   // the block's own layout: the page-column count and index-column count that let it fill its cell at the largest scale
   let best = null; const m = pt.entries.length, ICW = pt.sw, IRH = pt.sh;
   // the index wraps into as many columns as it needs to stay no taller than the pages beside it (H, 16 Nov: a long
@@ -3142,7 +3164,7 @@ document.addEventListener('paste', async ev => {
     state.art.push(a); makeArt(a); persist(); return;
   }
   const text = ev.clipboardData?.getData('text/plain'); if (!text) return;
-  const k = Math.max(0.05, Math.min(60, 0.85 / cam.s)); const nt = { id: 'n-' + Date.now().toString(36), x: cam.x + lastPt.x / cam.s - 165 * k, y: cam.y + lastPt.y / cam.s - 40 * k, k, text: text.slice(0, 2000) };
+  const k = Math.max(0.85 / MAX_S, Math.min(60, 0.85 / cam.s)); const nt = { id: 'n-' + Date.now().toString(36), x: cam.x + lastPt.x / cam.s - 165 * k, y: cam.y + lastPt.y / cam.s - 40 * k, k, text: text.slice(0, 2000) };
   state.notes.push(nt); makeNote(nt); persist();
 });
 document.getElementById('qback')?.addEventListener('click', () => goBack());
@@ -3190,7 +3212,11 @@ document.addEventListener('input', ev => { const n = ev.target.closest?.('.loose
 
 // ------------------------------------------------------------------ camera
 const cam = { x: 0, y: 0, s: 0.2 };
-const MIN_S = 0.02, MAX_S = 14;
+// No practical zoom cap (H, 2 Dec: "I should be able to go all the way in… the B on Burning Hands the size of the
+// screen"). Was 14. A letter of book print is ~0.4 world units, so it fills a 1600-px screen near s ≈ 4,000 and a
+// 2560-px one near 6,400. Chromium stopped drawing the world past ~30,000 device pixels per world unit (measured 2 Dec:
+// pages and cards drawn at 14,000× on a 2× screen, nothing at 17,000×), so the cap is 24,000 device px, at most 12,000×.
+const MIN_S = 0.02, MAX_S = Math.min(12000, 24000 / Math.max(1, devicePixelRatio || 1));
 function W() { return vp.clientWidth; } function H() { return vp.clientHeight; }
 // `moving`: the camera changed in the last 220 ms. A plain flag (it was a class on #vp; no style rule reads it any more,
 // and toggling a class on the canvas root is a style pass over the whole table).
@@ -3206,19 +3232,42 @@ function busyMoving() { return moving || ptrs.size > 0 || !!anim || !!fling || !
 // compositor directly and is painted whole once. A held animation with equal keyframes costs nothing while nothing
 // moves (idle CPU measured the same). getBoundingClientRect and getComputedStyle see the animated value, so every reader
 // of positions is unaffected.
-let worldAnim = null;
+// At rest, close in, the world is drawn without the animation (H, 2 Dec: after a flight the view stayed "an upscaled
+// bitmap" for 10-12 s on the perf-2 preview). Chromium keeps an animating layer's raster scale, and when it does pick a
+// new one for a layer bigger than the screen it caps it near one device pixel per layer pixel
+// (PictureLayerImpl::AdjustRasterScaleForTransformAnimation); a `will-change: transform` layer keeps its raster scale too.
+// Measured: an instant zoom 3x → 14x over the dragon cards rested blurry 10 s on (perf-2); fantasy-next's `moving` class
+// toggle on #vp at rest had hidden it there only sometimes. So once the camera has been still for REST_MS and the world
+// is drawn at more than one device pixel per world unit, the animation is dropped, the transform goes on the style and
+// `#world.rest` drops will-change: drawn at the scale it rests at. The next move makes a new animation. Farther out (the
+// overview, the book's whole shelf) the cap does not bite, and re-promoting the whole table there cost 4x-CPU drags
+// ~70 ms p95, so the world stays on its animation. Rejected (2 Dec, measured): re-creating the animation at rest, new
+// keyframes at rest, a class toggle on #vp (all still blurry); `will-change: opacity` or a 3D transform at rest (crisp,
+// but ~1,200 compositor layers and 0.9-2.5 s wheel frames).
+const REST_MS = 600;
+let worldAnim = null, worldT = '', restT = 0;
 function setWorldTransform(t) {
+  worldT = t;
   if (!world.animate || !worldReady) { world.style.transform = t; return; }
+  clearTimeout(restT); restT = setTimeout(restWorld, REST_MS);
   const kf = [{ transform: t }, { transform: t }];
-  if (worldAnim && worldAnim.playState !== 'idle') worldAnim.effect.setKeyframes(kf); else worldAnim = world.animate(kf, { duration: 1e9, fill: 'forwards' });
+  if (worldAnim && worldAnim.playState !== 'idle') worldAnim.effect.setKeyframes(kf);
+  else { world.classList.remove('rest'); worldAnim = world.animate(kf, { duration: 1e9, fill: 'forwards' }); }
+}
+function restWorld() {
+  if (!worldAnim) return;
+  if (busyMoving()) { clearTimeout(restT); restT = setTimeout(restWorld, REST_MS); return; }
+  if (cam.s * Math.max(1, devicePixelRatio || 1) <= 1) return;
+  world.style.transform = worldT; world.classList.add('rest'); worldAnim.cancel(); worldAnim = null;
 }
 let worldReady = false; setTimeout(() => { worldReady = true; }, 0);
 function apply() {
   // close in, the filters would be computed over pictures tens of thousands of pixels wide and the browser runs out of
   // graphics memory (H, 16 Nov: "zoomed in a bunch and it crashed"); past this scale only texture and shading remain
   vp.classList.toggle('close', cam.s * Math.min(3, devicePixelRatio || 1) > 1.3);   // in device pixels: a phone's 3× screen gets there sooner
-  moving = true; clearTimeout(movingT); movingT = setTimeout(() => { moving = false; }, 220);
+  moving = true; clearTimeout(movingT); movingT = setTimeout(() => { moving = false; dirty = true; }, 220);   // a pass at rest (deep page detail waits for it)
   setWorldTransform(`translate(${-cam.x * cam.s}px, ${-cam.y * cam.s}px) scale(${cam.s})`);
+  detailHide();   // the deep page detail is drawn for one resting view only
   // the canvas grid follows the camera, in looks that draw one (the fantasy looks draw none: no style to touch)
   if (vpGrid()) { let step = 40; while (step * cam.s < 18) step *= 5; while (step * cam.s > 90) step /= 5;
     const g = step * cam.s; vp.style.backgroundSize = `${g}px ${g}px`; vp.style.backgroundPosition = `${-cam.x * cam.s % g}px ${-cam.y * cam.s % g}px`; }
@@ -3266,7 +3315,13 @@ function boxOf(id) {
   return { x: cam.x + r.left / cam.s, y: cam.y + r.top / cam.s, w: r.width / cam.s, h: r.height / cam.s };
 }
 function viewFor(b, pad = 1.18) { const eh = Math.max(240, H() - 70); const w = Math.max(b.w * pad, b.h * pad * W() / eh, W() / MAX_S); return [b.x + b.w / 2, b.y + b.h / 2 - 35 * w / W(), w]; }
-function flyTo(id) {
+// Our card first (H, 2 Dec: "Minor Illusion" on a dragon's card took him to the book's page). A link to a rule, spell,
+// item, condition, monster or class feature goes to OUR card for it (the tree's slip, stat card or class card) when there
+// is one; that card's own "page N" goes on to the book. `page` asks for the book's region itself (a card's own page link,
+// a thread's far end).
+function cardFor(id) { const c = 'idx-' + id; return printIndex[id] && nodes[c] ? c : null; }
+function flyTo(id, page = false) {
+  if (!page) id = cardFor(id) || id;
   if (id.startsWith('b-') || id.startsWith('builder-')) { flyToBuilder(id); return; }
   const ne = nodes[id]?.el; if (ne) lsHydrate(ne);
   let b = boxOf(id);
@@ -3287,7 +3342,7 @@ function flyToBuilder(id) {
   setBuild(pcId, id.split('-').pop());
   flash(id); flyToView(viewFor({ x, y, w, h }, 1.08));
 }
-function flash(id) { const e = nodes[id]?.el; if (!e) return; if (e.dataset.rt) regionTab(e); e.classList.add('hl'); setTimeout(() => e.classList.remove('hl'), 1800); }
+function flash(id) { const e = nodes[id]?.el; if (!e) return; if (e.dataset.rt) regionTab(e); e.classList.add('hl'); setTimeout(() => { e.classList.remove('hl'); dirty = true; }, 1800); }
 // A region's name tab (shown on hover and while it is highlighted) is made the first time it is needed: one span per
 // region on every page was 2,154 always-present elements on the fifth-edition table, each with its own fade.
 function regionTab(re) {
@@ -3472,7 +3527,7 @@ document.addEventListener('click', ev => { if (performance.now() < suppressClick
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 function doubleTapAt(target, x, y) {
   const hit = target.closest?.('[data-id]'), id = hit?.dataset.id;
-  if (id && nodes[id] && nodes[id].kind !== 'zone' && id !== 'map' && !hit.dataset.band) { const b = target.closest('.builder'); flyTo(b ? b.dataset.id : id); return; }
+  if (id && nodes[id] && nodes[id].kind !== 'zone' && id !== 'map' && !hit.dataset.band) { const b = target.closest('.builder'); flyTo(b ? b.dataset.id : id, true); return; }   // into the thing itself, not to our card for it
   const f = 2.2, s0 = cam.s, x0 = cam.x, y0 = cam.y, t0 = performance.now(), wx = x0 + x / s0, wy = y0 + y / s0;
   const step = now => { const t = Math.min(1, (now - t0) / 260), e = 1 - Math.pow(1 - t, 3), s = s0 * Math.pow(f, e); cam.s = Math.min(MAX_S, s); cam.x = wx - x / cam.s; cam.y = wy - y / cam.s; apply(); if (t < 1) anim = { raf: requestAnimationFrame(step) }; else anim = null; };
   anim = { raf: requestAnimationFrame(step) };
@@ -3491,19 +3546,21 @@ vp.addEventListener('dblclick', ev => {
   const id = hit?.dataset.id;
   if (id && nodes[id] && !['zone'].includes(nodes[id].kind) && !hit.dataset.band) {
     // the deepest meaningful thing: a builder region on a sheet, else the node
-    const b = ev.target.closest('.builder'); flyTo(b ? b.dataset.id : id); return;
+    const b = ev.target.closest('.builder'); flyTo(b ? b.dataset.id : id, true); return;
   }
   newNoteAt(ev.clientX, ev.clientY);
 });
 function newNoteAt(sx, sy) {
   const wx = cam.x + sx / cam.s, wy = cam.y + sy / cam.s;
-  const k = Math.max(0.05, Math.min(60, 0.85 / cam.s)); const nt = { id: 'n-' + Date.now().toString(36), x: wx - 110 * k, y: wy - 20 * k, k, text: '' };
+  const k = Math.max(0.85 / MAX_S, Math.min(60, 0.85 / cam.s)); const nt = { id: 'n-' + Date.now().toString(36), x: wx - 110 * k, y: wy - 20 * k, k, text: '' };
   state.notes.push(nt); const e = makeNote(nt); persist();
   e.querySelector('.body').focus({ preventScroll: true });
 }
 document.addEventListener('click', ev => {
   const go = ev.target.closest('[data-go]');
-  if (go && !ev.target.closest('.opt:not(.sel)')) { ev.preventDefault(); ev.stopPropagation(); flyTo(go.dataset.go); return; }
+  if (go && !ev.target.closest('.opt:not(.sel)')) { ev.preventDefault(); ev.stopPropagation(); const id = go.dataset.go, own = nodes['idx-' + id]?.el;
+    // a thread's far end, and a card's links to itself (its "page N", its name), go to the book's page
+    flyTo(id, !!(go.closest('.tend, circle.far') || (own && own.contains(go)))); return; }
   const act = ev.target.closest('[data-act]'); if (act && act.tagName === 'BUTTON' && !act.disabled) { doAct(act); return; }
   // a skill's (or any stat's) name goes to its rule, with the thread drawn; its number shows where the number came from
   const nm = ev.target.closest('.main [data-rule-of]');
@@ -3648,6 +3705,52 @@ function renderPage(o, width) {
     return page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise.then(() => { if (width <= 240) o._thumb = c; o.el.querySelector('.cv').replaceChildren(c); o._res = width; o._used = performance.now(); });
   }).catch(e => console.warn('page', o.n, e.message)).finally(() => { pagesBusy--; o._busy = false; dirty = true; });
 }
+// Deeper than a whole page can be drawn (H, 2 Dec: "all the way in… to the point where the B on Burning Hands is the size
+// of the screen"): once the camera rests, the part of each page on screen is drawn at the screen's own resolution on a
+// canvas laid over the canvas in screen space (#pagedet, above the world, under the threads and the quickbar), and
+// hidden the moment the camera moves again (the page beneath is still drawn at up to PAGE_FULL px wide, so a pan shows
+// it softer until the next rest). Not inside the world: a picture inside the world past ~1,500x was drawn with its top
+// and left cut away (Chromium, measured 2 Dec: a fixed ~0.4 world-unit offset, whatever the clip, layer or placement).
+// Cap: a detail canvas is the visible part of the page, at most DETAIL_PX pixels (4096², ~64 MB) and 8192 px a side
+// (a 4K screen at 2x is ~33 MP: it is drawn a little softer rather than larger). While a page is flashing (a jump to a
+// passage) its detail waits, so the highlight shows.
+const PAGE_FULL = matchMedia('(pointer: coarse)').matches ? 1600 : 2400, DETAIL_PX = 4096 * 4096, DETAIL_SIDE = 8192;
+var pageDet = document.createElement('div'); pageDet.id = 'pagedet'; pageDet.hidden = true; world.after(pageDet);   // var: apply() may run first
+var detSig = '';
+const camSig = () => cam.x + ',' + cam.y + ',' + cam.s + ',' + W() + ',' + H();
+function detailHide() { if (pageDet && !pageDet.hidden) { pageDet.hidden = true; pageDet.replaceChildren(); } detSig = ''; }
+function detailPass(scored, vw, vh, dpr) {
+  const want = scored.filter(x => x.on && x.sw * dpr > PAGE_FULL * 1.1 && x.o._thumb);
+  if (!want.length) { detailHide(); return; }
+  if (busyMoving() || pagesBusy) { dirty = true; return; }
+  const sig = camSig(); if (detSig === sig) return;
+  if (want.some(x => x.o.el.querySelector('.hl'))) return;   // flashing: flash() asks again when it ends
+  detSig = sig; renderDetails(want.map(x => x.o), dpr, sig);
+}
+async function renderDetails(os, dpr, sig) {
+  pagesBusy++;
+  try {
+    const vr = vp.getBoundingClientRect(), out = [];
+    for (const o of os) {
+      const cv = o.el.querySelector('.cv'), r = cv.getBoundingClientRect();
+      const ix0 = Math.max(r.left, vr.left), iy0 = Math.max(r.top, vr.top), ix1 = Math.min(r.right, vr.right), iy1 = Math.min(r.bottom, vr.bottom);
+      if (ix1 - ix0 < 2 || iy1 - iy0 < 2) continue;
+      const f = [(ix0 - r.left) / r.width, (iy0 - r.top) / r.height, (ix1 - r.left) / r.width, (iy1 - r.top) / r.height];
+      const page = await pdfDoc.getPage(o.n); if (camSig() !== sig) return;
+      const v1 = page.getViewport({ scale: 1 }); let k = r.width * dpr / v1.width;
+      let cw = (f[2] - f[0]) * v1.width * k, ch = (f[3] - f[1]) * v1.height * k;
+      const q = Math.min(1, Math.sqrt(DETAIL_PX / (cw * ch)), DETAIL_SIDE / cw, DETAIL_SIDE / ch); k *= q; cw *= q; ch *= q;
+      const v0 = page.getViewport({ scale: k }), v = page.getViewport({ scale: k, offsetX: -f[0] * v0.width, offsetY: -f[1] * v0.height });
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cw)); c.height = Math.max(1, Math.round(ch));
+      c.style.cssText = `left:${ix0 - vr.left}px;top:${iy0 - vr.top}px;width:${ix1 - ix0}px;height:${iy1 - iy0}px`;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+      if (camSig() !== sig) return;
+      out.push(c); o._used = performance.now();
+    }
+    if (camSig() === sig) { pageDet.replaceChildren(...out); pageDet.hidden = !out.length; }
+  } catch (e) { console.warn('page detail', e.message); detSig = ''; }
+  finally { pagesBusy--; dirty = true; }
+}
 let thumbIdle = 0;
 const COARSE = matchMedia('(pointer: coarse)').matches;   // a phone or tablet: smaller sharpenings, fewer kept
 function pagesPass() {
@@ -3669,6 +3772,7 @@ function pagesPass() {
     thumbIdle = (window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 120)))(dl => { thumbIdle = 0;
       if (busyMoving() || pagesBusy || dl.timeRemaining() < 6) { dirty = true; return; }
       const o = pageFrames.find(o => !o._thumb && !o._busy); if (o) renderPage(o, 200); }, { timeout: 1500 }); }
+  detailPass(scored, vw, vh, dpr);
   const sharp = scored.filter(x => (x.o._res || 0) >= 1300 && !x.on).sort((a, b) => a.o._used - b.o._used);
   const nSharp = pageFrames.filter(o => (o._res || 0) >= 1300).length;
   for (let k = 0; k < nSharp - SHARP_MAX && k < sharp.length; k++) { const o = sharp[k].o; if (o._thumb) { o.el.querySelector('.cv').replaceChildren(o._thumb); o._res = 200; } }
@@ -3989,7 +4093,7 @@ document.addEventListener('click', ev => {
   freezeKind({ name: 'class card', items: () => cls.filter(c => c._fit), box: e => nodes[e.dataset.id]?.box, inPx: 30, outPx: 16, bigAt: 0.05 });
   freezeKind({ name: 'sheet', items: () => PCS.map(pc => sheetEls[pc.id]).filter(Boolean), box: e => nodes[e.dataset.id]?.box, inPx: 300, outPx: 170, bigAt: 0.012,
     root: e => e.querySelector(':scope > .main'), pinned: e => state.build?.pc === e.dataset.id || threadSrc?.pcId === e.dataset.id, after: e => fitSections(e) }); }
-window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null };   // for tests
+window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null };   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
 // the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary
