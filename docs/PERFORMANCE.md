@@ -47,7 +47,8 @@ Keep the campaign live HTML (~5k nodes) and stop mounting ~41,000 sub-pixel DOM 
 
 ## Built (2026-12-02, branch `perf-2`; details and numbers in LAB_NOTES 12-02 "perf-2")
 Section 1 done except nginx caching (live config, left for Harry), the Google Fonts trim and `font-display: swap` (no
-gain: two of the families are the fantasy faces' fallback glyphs) and the shelfTree cache (~0.3 s). Section 2 done for
-stat cards, builders and page regions; slips, class cards and the other cards are next (Harry: "things at that scale").
+gain: two of the families are the fantasy faces' fallback glyphs) and the shelfTree cache (~0.3 s). Section 2 done, then
+generalized (Harry: "things at that scale"): one engine mechanism, liveShells, used by slips, class cards, sheets, stat
+cards and builders; page regions attach near reading size.
 At 4x CPU: load event 13 → 4 s, first paint 0.45 → 0.36 s, long tasks before settling 42 → 13 s, early drag p95 ~800 →
-17 ms, wheel p95 83 → 50-65 ms, note drag p95 203 → 17 ms, DOM 60.8k → 22.3k, layers 94-103 → 53-69.
+17 ms, wheel p95 83 → 50-65 ms, note drag p95 203 → 17 ms, DOM 60.8k → 13.3k (22.3k before the generalization), layers 94-103 → 53-69.

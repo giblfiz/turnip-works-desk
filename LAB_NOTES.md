@@ -362,3 +362,20 @@ both fantasy-next and perf-2 (pass after that): touch pans at builder zoom still
 **Open:** settled DOM 22.3k, not under 20k: the 1,589 slips (10.1k) and 12 class cards (3.6k) are not shells yet
 (Harry, 12-02: shells for everything at that scale — next); wheel p95 50-65 ms (headline fades repaint 53-69 layers:
 compositor fades, the audit's deferred item).
+
+### 2026-12-02 (later) — live shells generalized (Harry: "That's not just monster cards. That's things at that scale.")
+`liveShells(kind)` in src/app.js: one pass (lsPass, frame loop) hydrates items near the view past a kind's inPx (under a
+gesture only past busyPx), one quiet-moment sweep (lsFar) puts far/small ones back; flyTo, search, the quickbar and
+back-links hydrate first (lsHydrate). `freezeKind`: an item is built as before; going far, its contents are kept and
+replaced by shellOf (shapes painted by one element, pictures at their places and crops, big text kept real) or a kind's
+own cheaper shell; coming near, the kept contents go back exactly. Users: slips (title and picture kept, text and page tab
+as lines and a tab, 40/22 px), class cards (30/16), sheets outside the builder (300/170, pinned while their builder or a
+thread is in use, names and big numbers kept real), stat cards and builders on their own hooks. Session, people and
+table cards (~700 elements together) are left as they are. Lessons: the sweep reads in idle slices and writes in ~120 ms
+chunks (one world change per slice was ~800 repaints; one write of everything was a 6 s stall; reading the viewport
+between writes laid the table out per item); it starts only after the table has settled. scan_layout draws sheets in
+full before scanning (almanac.lsHydrate).
+Final 4x (nice -10, quiet host, 7b59c65): first paint 0.34 s, load 3.8 s, early drag 16.7 / 33 ms, drags 16.7-16.8,
+wheel p95 67 (max 583), note 16.8, DOM at overview 13.3k (was 60.8k; 22.3k with stat-card shells only), layers 53/69,
+long tasks to settled 181 / 24.6 s (was 167-212 / 42-48 s), longest task 2.5 s (was 7-8 s), "settled" by the strict
+5-s-quiet metric 76 s (was 63-67 s: the sweep spreads its chunks over the first minute).
