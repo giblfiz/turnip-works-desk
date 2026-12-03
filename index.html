@@ -1410,7 +1410,7 @@ const vp = $('#vp'), world = $('#world');
 // end of this file, openSpeed) changes them live. A ?speed={json} in the address overrides the saved ones (tests).
 const SPEED_KEY = 'turnip-almanac-speed';
 const SPEED_DEF = { hud: true, fullAt: 90, busyAt: 260, near: 0.5, backAfter: 400, chunk: 120,
-  plain: true, plainAt: 30, pic: true, picAt: 700, picMore: false, picHold: true, picHide: 'op', sharp: false, cam: 'anim' };
+  plain: false, plainAt: 30, pic: true, picAt: 700, picMore: false, picHold: true, picHide: 'op', sharp: false, cam: 'anim' };
 const SPEED = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(SPEED_KEY) || '{}'); } catch {}
   try { const q = new URLSearchParams(location.search).get('speed'); if (q) o = { ...o, ...JSON.parse(q) }; } catch {}
   return { ...SPEED_DEF, ...o }; })();
@@ -4262,7 +4262,7 @@ function speedHud() {
 let hudCount = [0, 0], hudCountT = 0; const allEls = document.getElementsByTagName('*');
 function hudText() {
   const d = hudFr.map(x => x[1]).sort((a, b) => a - b), q = p => d.length ? d[Math.min(d.length - 1, Math.floor(p * (d.length - 1) + 0.5))] : 0;
-  const vs = d.length ? Math.max(8, d[0]) : 16.7, dropped = d.reduce((t, x) => t + Math.max(0, Math.round(x / Math.max(vs, 6.9)) - 1), 0);
+  const vs = d.length ? Math.max(6.9, Math.min(16.7, d[0])) : 16.7, dropped = d.reduce((t, x) => t + Math.max(0, Math.round(x / Math.max(vs, 6.9)) - 1), 0);
   const now = performance.now(); if (now - hudCountT > 1000) { hudCountT = now; let f = 0, sh = 0, pic = 0;
     for (const K of LS) for (const el of K.items()) { if (el._picR === undefined) el._picR = el.closest('.picroot'); if (el._picR?._picOn) { pic++; continue; } K.isShell(el) ? sh++ : f++; } hudCount = [f, sh, pic]; }
   const pics = picEls.filter(R => R._picOn).length;
