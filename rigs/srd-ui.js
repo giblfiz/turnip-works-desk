@@ -663,11 +663,13 @@ function shellHtml(card, m) {
   return `<div class="fit mfit mshell" style="width:${(CARDW - 40) / z}px;transform:scale(${z})">${statHeadHtml(m)}${body}</div>`;
 }
 function shellStat(card) {
+  if (typeof mpQuiet === 'function') mpQuiet(card);   // a live-shell swap: the same at that size (speed tuner's motion picture)
   const m = monOf(card.dataset.pid.replace(/^srd-mon-/, '')); if (!m) return;
   card.innerHTML = shellHtml(card, m); card._drawn = false; card._shell = true; card._g = !!statGeo[card.dataset.pid]; card.classList.add('drawn', 'shell');
 }
 // draw a card in full (hydrate), at its measured fit: no search in the world, so only the card itself is laid out
 function renderStat(card, now) {
+  if (typeof mpQuiet === 'function') mpQuiet(card);
   const m = monOf(card.dataset.pid.replace(/^srd-mon-/, '')); if (!m) return;
   if (!statGeo[card.dataset.pid] || now) measureStat(card);
   const c = statFit[card.dataset.pid]; card.classList.remove('m3', 'm2', 'shell'); if (Array.isArray(c)) STAT_LAYOUTS[c[1]]?.forEach(k => card.classList.add(k));

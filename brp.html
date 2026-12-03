@@ -1423,7 +1423,7 @@ const SPEED = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(SPE
 // (storage keys and IndexedDB names keep 'turnip-almanac' for good: the app's old name; renaming them would lose saved tables)
 const STORE_KEY = C.id ? `turnip-almanac-2:${C.id}` : 'turnip-almanac-2';   // one saved table per campaign
 let FROZEN = false;   // set while going back in history, so nothing on the way out overwrites the restored record
-const lsSet = (k, v) => { if (!FROZEN) localStorage.setItem(k, v); };
+const lsSet = (k, v) => { if (!FROZEN) localStorage.setItem(k, v); if (typeof MP !== 'undefined' && MP) mpStateWrote(); };   // (MP: the speed tuner's motion picture checks what the write changed)
 const store = {
   get() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } },
   // merge into the saved record: persist() names only its own keys, and must not drop what the other writers keep there
@@ -2381,7 +2381,7 @@ function lsPass() {
       else if (K.prep && near && w >= K.prepPx && !K.ready(el)) { if (!busy) todo.push([Math.hypot(x0 + w / 2 - vw / 2, y0 + h / 2 - vh / 2), K, el, false]); else wait = true; }
     } else if (!far && (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, SPEED.near + 0.5))) far = true; } }
   if (todo.length) { todo.sort((a, b) => a[0] - b[0]); const t0 = performance.now(), budget = busy ? 6 : 14;
-    for (const [, K, el, full] of todo) { if (performance.now() - t0 > budget) { dirty = true; break; } full ? K.hydrate(el) : K.prep(el); } }
+    for (const [, K, el, full] of todo) { if (performance.now() - t0 > budget) { dirty = true; break; } mpQuiet(el); full ? K.hydrate(el) : K.prep(el); } }
   if (far && !lsFarT) lsFarT = setTimeout(lsFar, SPEED.backAfter);
   if (wait && !lsWaitT) lsWaitT = setTimeout(() => { lsWaitT = 0; dirty = true; }, 260);   // come back when the canvas rests
 }
@@ -2397,21 +2397,21 @@ function lsFar() { lsFarT = 0; if (busyMoving() || !settledAll()) { lsFarT = set
     for (const K of LS) for (const el of K.items()) { if (K.isShell(el) || el._lsPend || (el._picR?._picOn && SPEED.picHide === 'cv') || el.contains(document.activeElement) || K.pinned?.(el)) continue; const b = K.box(el); if (!b) continue;
       const x0 = (b.x - cam.x) * cam.s, y0 = (b.y - cam.y) * cam.s, w = b.w * cam.s, h = b.h * cam.s;
       if (w < K.outPx || !lsNear(x0, y0, w, h, vw, vh, SPEED.near + 0.5)) { if (performance.now() - t0 > budget) { more = true; break; }
-        if (K.read) { K.read(el); lsPend.push(el); } else K.dehydrate(el); } }
+        if (K.read) { K.read(el); lsPend.push(el); } else { mpQuiet(el); K.dehydrate(el); } } }
     if (more && lsPend.length < 2000) { lsFarT = setTimeout(lsFar, 30); return; }
     // put them in, those still far (a pending one that came near again is dropped)
     // (the viewport is read once, before: reading it between writes would lay the table out again for every item; the
     // writes go in chunks of ~120 ms, so a big sweep is a few repaints, not one long stall)
     const flush = () => { if (busyMoving()) { lsFarT = setTimeout(flush, 300); return; } const t1 = performance.now();
       while (lsPend.length && performance.now() - t1 < SPEED.chunk) { const el = lsPend.shift(), K = el._lsKind, b = K.box(el);
-        if (b && !K.isShell(el) && !el.contains(document.activeElement) && (b.w * cam.s < K.outPx || !lsNear((b.x - cam.x) * cam.s, (b.y - cam.y) * cam.s, b.w * cam.s, b.h * cam.s, vw, vh, SPEED.near + 0.5))) K.write(el);
+        if (b && !K.isShell(el) && !el.contains(document.activeElement) && (b.w * cam.s < K.outPx || !lsNear((b.x - cam.x) * cam.s, (b.y - cam.y) * cam.s, b.w * cam.s, b.h * cam.s, vw, vh, SPEED.near + 0.5))) { mpQuiet(el); K.write(el); }
         el._lsPend = null; }
       lsFarT = setTimeout(lsPend.length ? flush : lsFar, lsPend.length ? 60 : 30); if (!lsPend.length && !more) { clearTimeout(lsFarT); lsFarT = 0; } };
     flush();
   }, { timeout: 1000 });
 }
 // the live-shell item an element belongs to, drawn in full (before a flight, a command or a thread aims at it)
-function lsHydrate(e) { for (let x = e; x && x !== world; x = x.parentElement) if (x._lsKind) { if (x._lsKind.isShell(x)) x._lsKind.hydrate(x); } }
+function lsHydrate(e) { for (let x = e; x && x !== world; x = x.parentElement) if (x._lsKind) { if (x._lsKind.isShell(x)) { mpQuiet(x); x._lsKind.hydrate(x); } } }
 // a kind that keeps an item's contents as they are while it is far (see above)
 function freezeKind(o) {
   const K = { inPx: 90, outPx: 45, ...o, isShell: el => !!(o.root ? o.root(el) : el)?._lsHtml && (o.root ? o.root(el) : el)._lsShell === (o.root ? o.root(el) : el).firstElementChild,
@@ -4335,58 +4335,117 @@ new MutationObserver(() => { for (const R of picEls) { R._picDirty = true; clear
 // MP_HOLD ms later, so tiles not yet drawn show the picture, never the bare desk. Closer in nothing changes. Redrawn
 // (in idle slices) when a child's content changes; live-shell swaps inside cards do not count.
 var MP_SIDE = 4096, MP_HOLD = 120;
-var MP = { el: null, cv: null, anim: null, B: null, kids: new Map(), dirty: new Set(), on: false, showing: false, ready: false, lastMove: 0, t: 0, building: false, drawn: 0 };
-function mpChild(c) {   // one child of the world as ops in world units
-  if (c.tagName === 'svg' || c.id === 'pagedet') return null; const r = c.getBoundingClientRect(); if (!r.width || !r.height) return null;
+var MP = { el: null, cv: null, anim: null, B: null, s: 1, kids: new Map(), pend: new Set(), rects: [], lblCv: new Map(), soon: false, stateDirty: false, on: false, showing: false, ready: false, lastMove: 0, t: 0, building: false, drawn: 0 };
+// Units: each child of the world, except that the book is its own paper (shallow) plus each of its sections, so a change
+// in one section re-reads that section, not the whole book.
+const MP_TRANSIENT = new Set(['pichide', 'pichide-op', 'pichide-vis', 'picop', 'aspic', 'aspic-vis', 'aspic-op', 'picroot', 'plainfar', 'cvis', 'fading', 'shell', 'drawn', 'close', 'rest', 'm2', 'm3', 'nphide']);
+function mpUnits() { const L = [];
+  for (const c of world.children) { if (c.tagName === 'svg' || c.id === 'pagedet') continue;
+    if (c.classList.contains('bk')) { L.push(c); for (const s of c.children) if (!s.classList.contains('regpic')) L.push(s); } else L.push(c); }
+  return L; }
+const mpUnitOf = t => { for (let x = t; x && x !== world; x = x.parentElement) { const p = x.parentElement; if (p === world) return x; if (p?.parentElement === world && p.classList.contains('bk')) return x.classList.contains('regpic') ? null : x; } return null; };
+function mpChild(c) {   // one unit as ops in world units: its own paper, then its insides (the book's own unit: its paper only)
+  const r = c.getBoundingClientRect(); if (!r.width || !r.height) return null;
   const vr = vp.getBoundingClientRect(), X0 = cam.x + (r.left - vr.left) / cam.s, Y0 = cam.y + (r.top - vr.top) / cam.s, sc = r.width / cam.s / (c.offsetWidth || 1);
   const cs = getComputedStyle(c); if (cs.visibility === 'hidden' || cs.display === 'none') return null;
   const ops = [], bg = faceRgb(cs), tm = texMean || [0.93, 0.9, 0.84], tex = /url\(/.test(cs.backgroundImage) && /multiply/.test(cs.backgroundBlendMode);
   if (bg && bg[3] > 0.05) ops.push({ t: 'f', x: X0, y: Y0, w: r.width / cam.s, h: r.height / cam.s, r: (parseFloat(cs.borderTopLeftRadius) || 0) * sc, c: tex ? `rgb(${bg.slice(0, 3).map((v, i) => Math.round(v * tm[i])).join(',')})` : `rgba(${bg.join(',')})` });
-  const sP = MP.B ? MP_SIDE / Math.max(MP.B.w, MP.B.h) : 0.1, M = picModel(c, sP * sc), ox = c.clientLeft, oy = c.clientTop;
-  for (const o of M.ops) { o.x = X0 + (o.x + ox) * sc; o.y = Y0 + (o.y + oy) * sc; o.w *= sc; o.h *= sc; if (o.fs) o.fs *= sc; if (o.r) o.r *= sc; ops.push(o); }
-  return { ops, a: Math.max(0, Math.min(1, +cs.opacity || 0)), box: [X0, Y0, r.width / cam.s, r.height / cam.s] };
-}
+  if (!c.classList.contains('bk')) { const sP = MP.B ? MP_SIDE / Math.max(MP.B.w, MP.B.h) : 0.1, M = picModel(c, sP * sc), ox = c.clientLeft, oy = c.clientTop;
+    for (const o of M.ops) { o.x = X0 + (o.x + ox) * sc; o.y = Y0 + (o.y + oy) * sc; o.w *= sc; o.h *= sc; if (o.fs) o.fs *= sc; if (o.r) o.r *= sc; ops.push(o); } }
+  // (only headlines carry their opacity: everything else is drawn as seen at rest, whatever a picture tick is doing to it)
+  return { ops, a: c.classList.contains('lbl') ? Math.max(0, Math.min(1, +cs.opacity || 0)) : 1, box: [X0, Y0, r.width / cam.s, r.height / cam.s], sig: mpSig(c) }; }
+// a cheap fingerprint of what a unit shows: place, size, element count, text length, picture sources
+function mpSig(c) { let im = 0; for (const i of c.getElementsByTagName('img')) im += (i.getAttribute('src') || '').length;
+  return `${c.offsetLeft},${c.offsetTop},${c.offsetWidth},${c.offsetHeight},${c.getElementsByTagName('*').length},${c.textContent.length},${im}`; }
 function mpSetup() {
   if (MP.el) return; MP.el = document.createElement('div'); MP.el.id = 'motionw'; MP.el.setAttribute('aria-hidden', 'true'); vp.insertBefore(MP.el, world); }
 function mpBounds() { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const k of MP.kids.values()) if (k) { const [x, y, w, h] = k.box; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
-  return isFinite(x0) ? { x: x0 - 200, y: y0 - 200, w: x1 - x0 + 400, h: y1 - y0 + 400 } : null; }
-// read the dirty children (one per idle slice), then draw everything onto a fresh canvas in idle slices and swap it in
+  return isFinite(x0) ? { x: x0 - 2000, y: y0 - 2000, w: x1 - x0 + 4000, h: y1 - y0 + 4000 } : null; }   // (a margin: a new card at the edge still fits)
+const mpIdle = (f, t = 1500) => (window.requestIdleCallback || (g => setTimeout(() => g({ timeRemaining: () => 10 }), 30)))(f, { timeout: t });
+function mpLabel(c, k) {   // a headline's own canvas
+  MP.lblCv.get(c)?.remove(); MP.lblCv.delete(c); if (!k) return;
+  const [x, y, w, h] = k.box, ls = Math.min(1024 / w, 512 / h, 1), lc = document.createElement('canvas'); lc.className = 'mplbl';
+  lc.width = Math.max(1, Math.round(w * ls)); lc.height = Math.max(1, Math.round(h * ls)); Object.assign(lc.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  const lg = lc.getContext('2d'); lg.setTransform(ls, 0, 0, ls, -x * ls, -y * ls); drawOps(lg, k.ops, ls, () => {}); MP.lblCv.set(c, lc); MP.el.appendChild(lc); }
+// the full build: every unit read (one per idle slice), then drawn onto a fresh canvas in idle slices and swapped in
 function mpBuild() {
-  if (MP.building || !SPEED.motion || !settledAll() || MP.on) return; MP.building = true; mpSetup();
-  if (!MP.kids.size) for (const c of world.children) MP.dirty.add(c);
-  const idle = f => (window.requestIdleCallback || (g => setTimeout(() => g({ timeRemaining: () => 10 }), 30)))(f, { timeout: 1500 });
-  const read = () => { if (busyMoving()) { setTimeout(() => idle(read), 300); return; }
-    const c = MP.dirty.values().next().value; if (c) { MP.dirty.delete(c); if (c.isConnected && c.parentElement === world) MP.kids.set(c, mpChild(c)); else MP.kids.delete(c); idle(read); return; }
-    for (const k of [...MP.kids.keys()]) if (!k.isConnected) MP.kids.delete(k);
-    const B = mpBounds(); if (!B) { MP.building = false; return; } const s = MP_SIDE / Math.max(B.w, B.h);
+  if (MP.building || !SPEED.motion || !settledAll()) return; MP.building = true; mpSetup(); MP.pend.clear(); MP.stateDirty = false;
+  const todo = mpUnits(), kids = new Map();
+  const read = () => { if (busyMoving() && !MP.on) { setTimeout(() => mpIdle(read), 300); return; }
+    const c = todo.shift(); if (c) { if (c.isConnected) kids.set(c, mpChild(c)); mpIdle(read); return; }
+    MP.kids = kids; const B = mpBounds(); if (!B) { MP.building = false; return; } const s = MP_SIDE / Math.max(B.w, B.h);
     const cv = document.createElement('canvas'); cv.width = Math.round(B.w * s); cv.height = Math.round(B.h * s); const g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, -B.x * s, -B.y * s);
-    // headlines (.lbl) fade with zoom: each is its own small canvas, given the live label's opacity when a gesture starts
-    MP.lbls = []; MP.el.querySelectorAll('.mplbl').forEach(x => x.remove());
-    for (const [c, k] of MP.kids) if (k && c.classList.contains('lbl')) { const [x, y, w, h] = k.box, ls = Math.min(1024 / w, 512 / h, 1), lc = document.createElement('canvas');
-      lc.className = 'mplbl'; lc.width = Math.max(1, Math.round(w * ls)); lc.height = Math.max(1, Math.round(h * ls)); Object.assign(lc.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-      const lg = lc.getContext('2d'); lg.setTransform(ls, 0, 0, ls, -x * ls, -y * ls); drawOps(lg, k.ops, ls, () => {}); MP.lbls.push([c, lc]); MP.el.appendChild(lc); }
-    const list = [...MP.kids.entries()].filter(([c, k]) => k && !c.classList.contains('lbl')).map(e => e[1]); let i = 0, j = 0;
+    for (const c of [...MP.lblCv.keys()]) mpLabel(c, null); for (const [c, k] of kids) if (k && c.classList.contains('lbl')) mpLabel(c, k);
+    const list = [...kids.entries()].filter(([c, k]) => k && !c.classList.contains('lbl')).map(e => e[1]); let i = 0, j = 0;
     const draw = dl => { const t0 = performance.now(), budget = Math.max(6, Math.min(14, dl.timeRemaining()));
-      while (i < list.length && performance.now() - t0 < budget) { const k = list[i]; g.globalAlpha = k.a; drawOps(g, k.ops.slice(j, j + 1500), s, () => MP.dirty.add(world.children[0])); j += 1500; if (j >= k.ops.length) { i++; j = 0; } }
-      if (i < list.length) { idle(draw); return; }
+      while (i < list.length && performance.now() - t0 < budget) { const k = list[i]; g.globalAlpha = k.a; drawOps(g, k.ops.slice(j, j + 1500), s, () => mpDirtyBox(k.box)); j += 1500; if (j >= k.ops.length) { i++; j = 0; } }
+      if (i < list.length) { mpIdle(draw); return; }
       cv.className = 'mpic'; Object.assign(cv.style, { left: B.x + 'px', top: B.y + 'px', width: B.w + 'px', height: B.h + 'px' });
-      if (MP.cv) MP.cv.replaceWith(cv); else MP.el.prepend(cv); MP.cv = cv; MP.B = B; MP.ready = true; MP.drawn = performance.now(); MP.building = false;
-      if (MP.dirty.size) setTimeout(mpBuild, 1500); };
-    idle(draw); };
-  idle(read);
+      if (MP.cv) MP.cv.replaceWith(cv); else MP.el.prepend(cv); MP.cv = cv; MP.B = B; MP.s = s; MP.ready = true; MP.drawn = performance.now(); MP.building = false;
+      if (MP.pend.size || MP.rects.length) mpSoon(); };
+    mpIdle(draw); };
+  mpIdle(read);
 }
-// what changed: the child of the world it is in (not inside a live-shell item, a region picture or a measuring box)
-new MutationObserver(ms => { let any = false; for (const m of ms) { let c = m.target; if (c === world) { m.addedNodes.forEach(n => { if (n.nodeType === 1) MP.dirty.add(n); }); any = true; continue; }
-    if (inShell(c, world)) continue; while (c && c.parentElement !== world) c = c.parentElement; if (c) { MP.dirty.add(c); any = true; } }
-  if (any && MP.kids.size) { clearTimeout(MP.t); MP.t = setTimeout(mpBuild, 1500); } }).observe(world, { childList: true, subtree: true, characterData: true });
-new MutationObserver(() => { for (const c of world.children) MP.dirty.add(c); clearTimeout(MP.t); MP.t = setTimeout(mpBuild, 1200); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-variant'] });
+// ---- keeping it current (H, 3 Dec: after adding a character and changing portraits a drag showed "who used to be there").
+// Two hooks, so nothing that changes what the table shows is missed: (1) the DOM itself (#world's whole subtree: nodes
+// added or removed, text, and style/class/src changes, which is how things are placed, moved, re-pictured and restyled):
+// the picture is a picture of the DOM, so a change that does not touch the DOM does not change the picture; (2) every
+// write of the table's saved state (lsSet, the one path state, notes, pockets, the log, monsters, the map, history
+// and desk-link imports go through), which compares each unit's fingerprint, for any change made in a way (1) misses (a
+// form value, a canvas drawn into). Live-shell swaps (a card drawn in full or as its shell: the same at that size) and
+// the transient classes of the zoom passes are ignored. A changed unit's old and new boxes are repainted, only those
+// rects, in idle time soon after (timeout 250 ms); a change outside the canvas or a new section rebuilds it all.
+var mpSwap = new Set(), mpSwapT = 0;
+function mpQuiet(el) { mpSwap.add(el); if (!mpSwapT) mpSwapT = setTimeout(() => { mpSwap.clear(); mpSwapT = 0; }); }
+function mpPend(u) { if (!u || !MP.ready) return; MP.pend.add(u); mpSoon(); }
+function mpDirtyBox(b) { if (b) { MP.rects.push(b); mpSoon(); } }
+function mpSoon() { if (MP.soon || !MP.ready) return; MP.soon = true; mpIdle(() => { MP.soon = false; mpRefresh(); }, 250); }
+function mpRefresh(only = null) {
+  if (MP.building || !MP.cv) return true;
+  if (MP.stateDirty) { MP.stateDirty = false; for (const u of mpUnits()) { const k = MP.kids.get(u); if (!k || k.sig !== mpSig(u)) MP.pend.add(u); } for (const u of MP.kids.keys()) if (!u.isConnected) MP.pend.add(u); }
+  const units = only ? [...MP.pend].filter(only) : [...MP.pend]; const rects = MP.rects.splice(0);
+  for (const u of units) { MP.pend.delete(u); const old = MP.kids.get(u); if (old) rects.push(old.box);
+    const k = u.isConnected ? mpChild(u) : null; if (k) { MP.kids.set(u, k); rects.push(k.box); } else MP.kids.delete(u);
+    if (u.classList.contains('lbl')) mpLabel(u, k); }
+  if (!rects.length) return true; const B = MP.B, s = MP.s;
+  if (rects.some(([x, y, w, h]) => x < B.x || y < B.y || x + w > B.x + B.w || y + h > B.y + B.h)) { mpBuild(); return false; }
+  // paint order: the units in DOM order (the book's paper before its sections)
+  const g = MP.cv.getContext('2d'), hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+  for (const r0 of rects) { const r = [r0[0] - 4, r0[1] - 4, r0[2] + 8, r0[3] + 8];
+    g.save(); g.setTransform(s, 0, 0, s, -B.x * s, -B.y * s); g.beginPath(); g.rect(...r); g.clip(); g.clearRect(...r);
+    for (const [u, k] of MP.kids) if (k && !u.classList.contains('lbl') && hit(k.box, r)) { k._z = 1; }
+    for (const u of mpUnits()) { const k = MP.kids.get(u); if (!k || !k._z) continue; k._z = 0; g.globalAlpha = k.a; drawOps(g, k.ops.filter(o => hit([o.x, o.y, o.w, o.h], r)), s, () => mpDirtyBox(k.box)); }
+    g.restore(); }
+  MP.drawn = performance.now(); if (MP.pend.size) mpSoon(); return true;
+}
+new MutationObserver(ms => { if (!MP.ready) return;
+  for (const m of ms) { const t = m.target;
+    if (m.type === 'attributes') { if (t.classList?.contains('lbl') && m.attributeName === 'style') continue;
+      if (m.attributeName === 'class') { const a = new Set((m.oldValue || '').split(/\s+/).filter(x => x && !MP_TRANSIENT.has(x))), b = new Set([...t.classList].filter(x => !MP_TRANSIENT.has(x))); if (a.size === b.size && [...a].every(x => b.has(x))) continue; } }
+    if (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every(x => x.nodeType === 1 && (x.classList.contains('regpic') || x.classList.contains('region') || x.classList.contains('rt')))) continue;
+    let sw = false; for (let x = t; x && x !== world; x = x.parentElement) if (mpSwap.has(x)) { sw = true; break; } if (sw) continue;
+    if (t === world) { m.addedNodes.forEach(n => n.nodeType === 1 && mpPend(n)); m.removedNodes.forEach(n => n.nodeType === 1 && mpPend(n)); continue; }
+    if (t.classList?.contains('bk') && m.type === 'childList') { m.addedNodes.forEach(n => n.nodeType === 1 && mpPend(n)); m.removedNodes.forEach(n => n.nodeType === 1 && mpPend(n)); }
+    mpPend(mpUnitOf(t)); } })
+  .observe(world, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['style', 'class', 'src', 'value', 'checked', 'open'] });
+new MutationObserver(() => { if (MP.ready) mpBuild(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-variant'] });
+function mpStateWrote() { if (!MP.ready) return; MP.stateDirty = true; mpSoon(); }
 (function mpWarm() { if (SPEED.motion && settledAll() && !MP.ready && !MP.building && !busyMoving()) mpBuild(); if (!MP.ready) setTimeout(mpWarm, 1000); })();
 function mpTransform(t) { if (!MP.el) return; const kf = [{ transform: t }, { transform: t }];
   if (MP.anim && MP.anim.playState !== 'idle') MP.anim.effect.setKeyframes(kf); else MP.anim = MP.el.animate ? MP.el.animate(kf, { duration: 1e9, fill: 'forwards' }) : (MP.el.style.transform = t, null); }
 // a gesture starts: far enough out, the world goes see-through and the picture carries the view
 function mpStart() { MP.lastMove = performance.now();
   if (MP.on || !SPEED.motion || !MP.ready || 1 / cam.s < SPEED.motionAt) return;
+  // the safety net: a change not yet painted into the picture that is in or near the view is painted now (one card, a
+  // sheet: a few ms); if that would mean reading a whole book section, this gesture keeps the real table instead
+  if (MP.stateDirty || MP.pend.size || MP.rects.length) { const vr = vp.getBoundingClientRect(), V = [cam.x - W() / cam.s, cam.y - H() / cam.s, 3 * W() / cam.s, 3 * H() / cam.s];
+    const hit = (a, b) => a && a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+    const now = u => { if (!u.isConnected) return null; const r = u.getBoundingClientRect(); return [cam.x + (r.left - vr.left) / cam.s, cam.y + (r.top - vr.top) / cam.s, r.width / cam.s, r.height / cam.s]; };
+    if (MP.stateDirty) { MP.stateDirty = false; for (const u of mpUnits()) { const k = MP.kids.get(u); if (!k || k.sig !== mpSig(u)) MP.pend.add(u); } for (const u of MP.kids.keys()) if (!u.isConnected) MP.pend.add(u); }
+    const near = u => hit(MP.kids.get(u)?.box, V) || hit(now(u), V), mine = [...MP.pend].filter(near);
+    if (MP.building || mine.some(u => u.getElementsByTagName('*').length > 4000)) return;
+    if (!mpRefresh(near)) return; }
   for (const [c, lc] of MP.lbls || []) lc.style.opacity = c.style.opacity || getComputedStyle(c).opacity;
   mpTransform(worldT); MP.el.classList.add('show'); MP.showing = true; world.style.opacity = '0'; MP.on = true; clearTimeout(MP.hideT); mpWatch(); }
 function mpWatch() { if (!MP.on) return;
@@ -4435,7 +4494,7 @@ function openSpeed() {
       navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select and copy below'; p.querySelector('.tf').insertAdjacentHTML('beforeend', `<textarea readonly>${esc(txt)}</textarea>`); }); } });
 }
 speedKinds(); speedHud();
-window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed, motion: () => ({ ready: MP.ready, on: MP.on, showing: MP.showing, restAt: MP.restAt, sharpAt: MP.sharpAt, side: MP.cv ? [MP.cv.width, MP.cv.height] : null, drawn: MP.drawn }), lag: () => LAG.last, lagTrace: on => { const t = LAG.trace; LAG.trace = on ? [] : null; return t; } };   // for tests
+window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed, setPortrait, motion: () => ({ ready: MP.ready, on: MP.on, showing: MP.showing, restAt: MP.restAt, sharpAt: MP.sharpAt, side: MP.cv ? [MP.cv.width, MP.cv.height] : null, drawn: MP.drawn }), lag: () => LAG.last, lagTrace: on => { const t = LAG.trace; LAG.trace = on ? [] : null; return t; } };   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
 // the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary

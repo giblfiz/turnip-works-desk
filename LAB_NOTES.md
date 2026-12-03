@@ -477,3 +477,16 @@ where cards are drawn in full after the drag). summerhome (M1 Max, headed, 1x): 
 0.29-0.56 s on. Neither machine reproduces Harry's lag (headless input waits for each event), so his PC decides.
 The time to sharp is the frame loop's deferred passes and the table's raster once it is visible again; the region
 pictures (book / sheets) no longer matter during far-out gestures, only for that redraw at rest and closer than 0.5.
+**Stale picture fixed** (H: after adding a character and changing portraits a drag showed "who used to be there").
+Causes: changes inside live-shell items (sheets, cards) were ignored, moves (style left/top) were not observed, and every
+change redrew the whole canvas 1.5 s later. Now: units = each world child, but the book is its paper plus each section;
+two hooks: (1) a MutationObserver on #world's subtree with childList, text and style/class/src/value/checked/open
+attributes (the picture is a picture of the DOM, so a change that reaches the screen goes through it), ignoring
+live-shell swaps (mpQuiet around hydrate/dehydrate/write and the SRD stat card's shell/render), the zoom passes'
+transient classes, headline fades and page-region attachment; (2) lsSet, the one path every saved-state write takes
+(persist, pockets, notes, the log, monsters, the map, history), which compares each unit's fingerprint (box, element
+count, text length, picture sources) for changes (1) cannot see (form values, canvases). A changed unit's old and new
+boxes are repainted (clip, clear, redraw the units under them) in idle time (timeout 250 ms); a change outside the
+canvas rebuilds it. Safety net at gesture start: pending changes in or near the view are painted synchronously; one
+that needs a whole book section read (>4,000 elements) keeps the real table for that gesture. Checked: a new
+character, a portrait and a session monster's damage show in the picture mid-drag 40 ms after the change and 1 s after.
