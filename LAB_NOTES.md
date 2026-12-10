@@ -500,3 +500,34 @@ outside the book when the saved state differs, are repainted after settling (unt
 a gesture). Time to motion picture (hearth headless, from navigation): 1x none 10.0 s, shipped 2.4 s, own 1.8 s, own
 with a changed table 1.9 s; 4x 40.4 s → 8.5 / 10.4 / 8.2 s (load + decode 2.4-4.6 s of it). Public: fresh 3.7 s, returning 2.4 s.
 Fleet first failed on walk4: the shipped-picture request 404s on tables without one (console errors); fixed by the meta.
+
+## 2026-12-10 — the big merge: `combined` = speed-tuner + desk, one dev build (desk-dev.turnipworks.net)
+Harry: "go ahead and do the big merge … everything merged together into one run, and I'll do some testing."
+**Branch `combined`** off `speed-tuner` (80463b8, which already held srd-bestiary, theme-fantasy, layout-trees,
+art-fantasy, fantasy-next, perf, perf-2, notes-1202, interp-cards, fleet-test, the speed tuner and the motion picture),
+with `desk` (5fab8df: the desk link, the blank desk and Start here, desk-dev hosting) merged in. The persist() merge fix
+was already in on both sides (d221880 = bec68d7) and so was the five-table front page (7223f0f).
+**Conflicts and how they went.** build.sh: speed-tuner's genre line and build-after-first-paint wrapper kept; orient.js
+goes in at top level before the wrapper (window.ORIENT exists before the table builds). deploy/site.sh: desk's side (a
+superset: TW_HOME, the blank desk as the dev front page), with speed-tuner's motion-default step after it. style.css: both
+blocks. app.js: the store comment (speed-tuner's), Options menu (Speed tuner… and Turnip Works table… both), and the two
+end blocks one after the other, desk's test handles added to window.almanac with Object.assign. Built pages rebuilt.
+**Interactions, checked in code and live.** Desk-link updates reach the motion picture through its existing hooks:
+logPush (rolls and chat both ways) writes with lsSet and redraws the log card (the #world MutationObserver); the store's
+merge writes with lsSet; a newer server copy reloads. Live: a TW chat landed in the Desk log 0.2 s after it was said and
+the motion picture repainted 0.7-1.0 s later (pend back to 0); a drag at the overview then showed the picture with it.
+**New:** the pawn buttons and the snapshot read a sheet that is a live shell from its kept contents in an inert document
+(twSheetOf: nothing loads, nothing on the canvas changes); an ask draws the sheet in full first (lsHydrate, as flyTo).
+Before this a shelled sheet gave a pawn no buttons. Checked with the sheets as shells: 4 pawns with 39-51 buttons, and an
+ask for Mira's Strength check answered by her sheet ("d20 −1 → 16", info.button = the ask id).
+**Desk link end to end** (table-desklink, new table → `tw.desk.open()` → desk-dev blank desk linked as the GM, token out
+of the address → Fifth edition → the table linked, fantasy look (candle), TW deskPage set → Mira's roll in TW chat with its
+verdict → TW chat in the Desk log → party on the table → ask answered). Zero console errors.
+**Retired previews:** /preview/fantasy/, /preview/fantasy-trees/, /preview/speed/ on desk.turnipworks.net 302 to
+desk-dev's /fifth-edition/ (deploy/nginx-desk.conf; only those three locations added; the live tables untouched).
+**Checked:** all five tables and the blank desk on desk-dev load with zero console errors; `speed` opens the tuner;
+Start here reads well in the fantasy look. Fleet (tools/fleet-test, desk-dev, 5 tables): PASS 16/16 main, 5/5 WebKit;
+one MIXED (phone, Lady Blackbird: double-tap and long-press failed on summerhome, passed on thor).
+**Harness lesson:** with the Turnip Works page (WebGL) open in the same headless Chromium, the Desk popup sometimes
+stopped answering for minutes (twice, never with TW closed): close the TW page once the desk is paired and act for the
+table through the relay's GET API.

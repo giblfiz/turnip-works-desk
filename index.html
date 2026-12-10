@@ -922,6 +922,46 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
 #motionw.show { opacity: 1; }
 #motionw .mpic { position: absolute; }
 #motionw .mplbl { position: absolute; }
+#twpanel { position: fixed; z-index: 30; right: 12px; top: 64px; width: min(380px, calc(100vw - 24px)); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 8px 30px #0006; font: 13px var(--f-body, system-ui); }
+#twpanel .th { display: flex; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--rule); } #twpanel .th button { border: 0; background: none; cursor: pointer; }
+#twpanel .tbody { padding: 10px 12px; display: grid; gap: 8px; } #twpanel textarea { width: 100%; height: 64px; font: 12px monospace; box-sizing: border-box; }
+#twpanel .tbody .btn { justify-self: stretch; }
+#twpanel .st { color: var(--ink-3); font-size: 12px; } #twpanel code { font-size: 11px; }
+#dupnote { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; gap: 8px; text-align: center; background: #000a; color: #fff; font: 18px var(--f-body, system-ui); }
+#dupnote span { font-size: 14px; opacity: .8; }
+/* ---- orientation (src/orient.js): the blank desk's papers, and "Start here" on a table */
+.opaper { position: absolute; padding: 34px 40px 36px !important; font: 19px/1.55 var(--f-body); color: var(--ink); overflow: visible !important; }
+.opaper h1 { font: 72px/1 var(--f-display); margin: 0 0 18px; letter-spacing: -.01em; }
+.opaper h2 { font: 40px/1.1 var(--f-display); margin: 0 0 14px; }
+.opaper h3 { font: 600 22px/1.2 var(--f-label, var(--f-body)) !important; letter-spacing: .06em; text-transform: uppercase; margin: 30px 0 6px !important; color: var(--ink) !important; border: 0 !important; padding: 0 !important; background: none !important; }
+.opaper h2 { border: 0 !important; padding: 0 !important; background: none !important; color: var(--ink) !important; }
+.opaper p { margin: 0 0 12px; } .opaper ul { margin: 6px 0 14px; padding-left: 1.2em; } .opaper li { margin: 5px 0; }
+.opaper .lede { font-size: 24px; line-height: 1.45; } .opaper .next { font-style: italic; color: var(--ink-2); }
+.opaper .small { font-size: 16px; color: var(--ink-2); } .opaper .keys { font-size: 17px; }
+.opaper .ostate { font-weight: 600; } .opaper .ostate.ok::before { content: '● '; color: #3f8a3a; }
+.ogames { display: grid; gap: 12px; margin: 14px 0 18px; }
+.ogame { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; align-items: center; padding: 12px 14px; border-radius: 14px; background: #ffffff38; box-shadow: inset 0 0 0 1px #3b2a1f30; }
+.ogame.cur { box-shadow: inset 0 0 0 2.5px var(--ochre); }
+.ogh b { display: block; font: 26px/1.1 var(--f-display); } .ogh span { font-size: 16px; color: var(--ink-2); }
+.oeds { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.oed { font: 600 16px var(--f-body); padding: 8px 14px; text-align: left; white-space: nowrap; } .oed i { font-weight: 400; opacity: .7; }
+.oed.soon { color: var(--ink-3); padding: 8px 14px; border: 1.5px dashed #3b2a1f40; border-radius: 10px; white-space: nowrap; }
+.odrop { padding: 16px 18px; border: 2.5px dashed #3b2a1f55; border-radius: 14px; font-size: 17px; } .odrop.over { border-color: var(--ochre); background: #ffffff40; }
+.odrop .bad { color: #9a2b1f; } .odrop .good { color: #2f6b2b; }
+.obtn { display: inline-block; font: 600 16px var(--f-body); padding: 6px 12px; margin: 2px 4px; cursor: pointer; }
+.oroles { display: flex; gap: 10px; margin: 4px 0 14px; } .orole { font: 600 17px var(--f-body); padding: 9px 16px; } .orole.on { outline: 3px solid var(--ochre); outline-offset: 2px; }
+.opic { margin: 14px 0 18px; } .opic img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 2px 10px #0005; } .opic.tall img { width: 46%; }
+.opic figcaption { font-size: 14px; font-style: italic; color: var(--ink-3); margin-top: 6px; }
+.olabel { position: absolute; white-space: nowrap; pointer-events: none; }
+.startcard { padding: 40px 46px !important; overflow: visible !important; }
+.startcard .ostart { columns: 3; column-gap: 56px; font: 18px/1.5 var(--f-body); }
+.startcard .ostart section { break-inside: avoid-column; margin-bottom: 30px; }
+.startcard .ostart section:last-child { break-inside: auto; }
+.startcard h2 { font: 34px/1.1 var(--f-display) !important; margin: 0 0 12px !important; border: 0 !important; padding: 0 !important; background: none !important; color: var(--ink) !important; }
+.startcard h3 { font: 600 19px/1.2 var(--f-label, var(--f-body)) !important; letter-spacing: .06em; text-transform: uppercase; margin: 22px 0 6px !important; border: 0 !important; padding: 0 !important; background: none !important; color: var(--ink) !important; }
+.startcard p { margin: 0 0 10px; } .startcard ul { margin: 6px 0 12px; padding-left: 1.2em; }
+.startcard .ogame { grid-template-columns: 1fr; } .startcard .oeds { flex-direction: row; flex-wrap: wrap; }
+.startcard .small { font-size: 15px; color: var(--ink-2); } .startcard .ostate { font-weight: 600; } .startcard .ostate.ok::before { content: '● '; color: #3f8a3a; }
 /* ---- Theme: fantasy (H, 29 Nov: "looks per game genre … make it look like it belongs to a classic fantasy sourcebook").
    A table declares its genre (src/scripts-<sys>.html: <!-- genre: fantasy -->); the head script then sets
    <html data-style="fantasy" data-variant="leather|parchment|candle">. All three variants share the sourcebook print:
@@ -1396,6 +1436,85 @@ html.settled .chapblk, .chapblk.cvis { content-visibility: visible; }
 <script src="assets/map/map.js"></script>
 <script src="assets/tokens/tokens.js"></script>
 <script>
+// ---- ORIENTATION (Harry, 21 Nov): what a blank desk starts with, and the "Start here" paper on every table. Written once,
+// here; the blank desk (src/blank.js, desk.html) lays every section out as its own paper with pictures, and a table
+// (src/app.js) shows the same words on one paper. Sections: pick a game and edition (right here), bring your rulebook,
+// your seat (GM or player), the Turnip Works table, and how to use the desk.
+(function () {
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// every game the desk knows, with its editions; a table exists for the ones marked with a slug
+const GAMES = [
+  { id: 'ssr2', game: 'Simplified Shadowrun', blurb: 'Runners in the sprawl: a four-page homebrew of Shadowrun 2nd edition, with a builder that costs every choice.',
+    editions: [{ ed: 'Version 2.2', slug: 'shadowrun', file: 'index.html', print: 'ssr2-v2.2.pdf', get: { url: 'downloads/ssr2-v2.2.pdf', label: 'Download it here (free)' } }] },
+  { id: 'brp', game: 'Basic Roleplaying', blurb: 'Chaosium’s percentile engine: skills that improve when you use them, for any setting.',
+    editions: [{ ed: 'Universal Game Engine (ORC content document)', slug: 'brp', file: 'brp.html', print: 'brp-orc.pdf', get: { url: 'https://www.chaosium.com/content/orclicense/BasicRoleplaying-ORC-Content-Document.pdf', label: 'Free from Chaosium' } }] },
+  { id: 'lb', game: 'Lady Blackbird', blurb: 'Five pregenerated characters on the run in the wild blue yonder; the adventure is built in.',
+    editions: [{ ed: 'The free edition', slug: 'lady-blackbird', file: 'lb.html', print: 'lb.pdf', get: { url: 'https://johnharper.itch.io/lady-blackbird', label: 'Free from itch.io' } }] },
+  { id: 'srd', game: 'Fifth edition', blurb: 'The open rules of the world’s most played fantasy game: classes, levels, spells.',
+    editions: [{ ed: 'SRD 5.2.1 (the 2024 rules)', slug: 'fifth-edition', file: 'srd.html', print: 'srd-5.2.1.pdf', get: { url: 'https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf', label: 'Free from Wizards of the Coast' } },
+      { ed: 'SRD 5.1 (the 2014 rules)', soon: true }] },
+  { id: 'ep2', game: 'Eclipse Phase', blurb: 'Transhuman horror: minds and bodies kept apart, resleeving, reputation.',
+    editions: [{ ed: 'Second edition', slug: 'eclipse-phase', file: 'ep2.html', print: 'EclipsePhase_SecondEdition_v1.3.pdf', get: { url: 'https://robboyle.info/', label: 'Free from the co-author’s share' } },
+      { ed: 'First edition', soon: true }] },
+];
+const local = () => /\.html$/.test(location.pathname) || /^(localhost|127\.)/.test(location.hostname);
+const root = () => local() ? location.pathname.replace(/[^/]*$/, '') : '/';
+const tablePage = e => root() + (local() ? e.file : e.slug + '/');
+const deskPage = () => root() + (local() ? 'desk.html' : '');
+const byPrint = name => { for (const g of GAMES) for (const e of g.editions) if (e.print === name) return { g, e }; return null; };
+
+// how the desk works, in parts: one paper each on the blank desk, one run of text on a table's Start here
+const HOW = [
+  { id: 'sheet', t: 'One big sheet', body: ctx => `<p>Everything has a place, and keeps it. The <b>map</b> is in the middle. The <b>party</b> stands to its right, one sheet each, with the sessions, the dice tray and the log beside them. The <b>rulebook</b> sits above, chapter by chapter. The <b>history</b> is far off to the left: back in time.</p>
+    ${pic(ctx, 'overview.webp', 'A whole table, zoomed all the way out', '', 1200, 737)}` },
+  { id: 'zoom', t: 'Zoom to read, zoom out to find', body: ctx => `<p>Things are drawn at the size of their importance: zoomed out you see the shape of the campaign, and zoomed in you read the small print. Big labels fade as you go in.</p>
+    <p class="keys"><b>Scroll</b> to pan · <b>pinch</b> or <b>ctrl-scroll</b> to zoom · <b>0</b> shows everything · <b>double-click</b> a thing to fly to it · <b>Alt ←</b> or <b>⌘[</b> goes back.</p>` },
+  { id: 'roll', t: 'Every number rolls', body: ctx => `<p>The <b>⚄</b> beside a skill or a stat rolls it, by that game’s rules. The result opens beside the sheet and lands in the log, with its verdict; a small count remembers how often each was rolled. Hover a number to see where it comes from.</p>
+    ${pic(ctx, 'sheet.webp', 'A character sheet, a roll open above it', '', 1200, 771)}` },
+  { id: 'type', t: 'Type to go anywhere', body: ctx => `<p>Press <b>/</b> (or tap the bar at the top) and type: a name, a place, a rule, or a command. ${ctx.cmds ? `On this table, for instance: ${ctx.cmds}.` : 'For instance <i>tusk guns</i> rolls Tusk’s Guns, <i>roll 45</i> rolls percentile, <i>new runner</i> starts a character, and <i>round order</i> starts the round.'}</p>
+    ${pic(ctx, 'quickbar.webp', 'The quickbar, after typing “tusk guns”', '', 1100, 333)}` },
+  { id: 'notes', t: 'Notes anywhere, nothing lost', body: ctx => `<p><b>Double-click</b> empty space for a note (a long press on a phone); drop a picture on it, on a portrait, or anywhere. Every change is kept: the <b>History</b> takes you back to any earlier moment of the campaign.</p>` },
+];
+// the sections. ctx: { where: 'desk'|'table', game, linked: {tableName, seatName, role} | null, role, copy, pics }
+const pic = (ctx, src, alt, cls = '', w = 600, h = 400) => ctx.pics ? `<figure class="opic ${cls}"><img src="assets/orient/${src}" alt="${esc(alt)}" width="${w}" height="${h}" draggable="false"><figcaption>${esc(alt)}</figcaption></figure>` : '';
+const S = {
+  welcome: ctx => `<h1>Turnip Works Desk</h1>
+    <p class="lede">The desk beside the table. Your rules, your characters, your campaign and its sessions, all on one big sheet that you zoom around.</p>
+    <p>It sits next to <b>Turnip Works</b>, where the table itself is: the map, the pawns, the dice and the chat. Linked, the two talk to each other. A roll made here lands at the table, and a button pressed on a pawn there rolls here, by the game’s own rules.</p>
+    ${ctx.where === 'desk' ? '<p class="next">Start with a game. Everything else on this sheet is the how and the why; zoom out to see all of it.</p>' : ''}`,
+  pick: ctx => `<h2>${ctx.where === 'desk' ? '1 · ' : ''}Pick your game</h2>
+    <p>Each game is its own table: its rules laid out by chapter, sample characters, and a builder that knows the rules. Pick the game and edition you play.</p>
+    <div class="ogames">${GAMES.map(g => `<div class="ogame${ctx.game === g.id ? ' cur' : ''}"><div class="ogh"><b>${esc(g.game)}</b><span>${esc(g.blurb)}</span></div>
+      <div class="oeds">${g.editions.map(e => e.soon ? `<span class="oed soon">${esc(e.ed)} <i>not yet</i></span>`
+        : `<button class="btn oed" data-pick="${e.slug}">${esc(e.ed)}${ctx.game === g.id ? ' <i>this table</i>' : ' →'}</button>`).join('')}</div></div>`).join('')}</div>
+    ${ctx.where === 'table' ? '' : `<div class="odrop" data-odrop="1"><b>Have the rulebook already?</b> Drop the PDF here, or <label class="btn obtn">choose it<input type="file" accept="application/pdf,.pdf" hidden data-ofile></label>. The desk will tell which game and edition it is, and keep it for that table.<span class="ost" data-ost></span></div>`}`,
+  book: ctx => `<h2>${ctx.where === 'desk' ? '2 · ' : ''}Bring your rulebook</h2>
+    <p>A table runs on <b>your own copy</b> of the book. Every book here is free from its maker. Download it from them, then open it on the table (or drop it on the game list here).</p>
+    <p>The table checks that your file is the exact one it was made for, and keeps it <b>in this browser</b>. It is never sent anywhere: not to us, and not to Turnip Works. Its pages and pictures are drawn from your copy, on your screen.</p>
+    <p class="small">What we keep is our own map of the book: page numbers, the names of things, the mechanics in our own structure, and a line or two of summary in our own words. That is how the rules can be searched, linked and rolled without the book ever leaving your hands.</p>
+    ${ctx.where === 'table' && ctx.copy ? `<p class="ostate">${esc(ctx.copy)}</p>` : ''}
+    <ul class="ogets">${GAMES.flatMap(g => g.editions.filter(e => e.get).map(e => `<li><b>${esc(g.game)}</b> · ${esc(e.ed)}: <a href="${esc(e.get.url.startsWith('http') ? e.get.url : root() + e.get.url)}" target="_blank" rel="noopener">${esc(e.get.label)} ↗</a></li>`)).join('')}</ul>`,
+  seat: ctx => { const r = ctx.linked?.role || ctx.role;
+    return `<h2>${ctx.where === 'desk' ? '3 · ' : ''}Your seat</h2>
+    ${ctx.linked ? `<p class="ostate">At the Turnip Works table you are ${!ctx.linked.seatName || /^gm$/i.test(ctx.linked.seatName) ? (r === 'gm' ? 'the <b>GM</b>' : 'a <b>player</b>') : `<b>${esc(ctx.linked.seatName)}</b>, ${r === 'gm' ? 'the <b>GM</b>' : 'a <b>player</b>'}`}.</p>`
+      : `<div class="oroles"><button class="btn orole${r === 'gm' ? ' on' : ''}" data-role="gm">I’m running the game</button><button class="btn orole${r === 'player' ? ' on' : ''}" data-role="player">I’m playing</button></div>`}
+    <p><b>Running the game (GM).</b> The desk is yours: every character sheet, the book, the sessions and your notes. Linked to a Turnip Works table, the desk speaks through your GM seat: it puts the party on the table, and answers when a pawn’s button is pressed.</p>
+    <p><b>Playing.</b> You will mostly live on your character’s sheet: roll from it, track damage, spend experience. Today the GM’s desk is the one linked to the table, and a pawn’s <i>Open the sheet</i> brings you to that character. A player’s own linked desk (your sheet, plus whatever the GM chooses to show) is the next thing being built.</p>`; },
+  tw: ctx => `<h2>${ctx.where === 'desk' ? '4 · ' : ''}The Turnip Works table</h2>
+    ${ctx.linked ? `<p class="ostate ok">Linked to <b>${esc(ctx.linked.tableName || 'a table')}</b>${ctx.linked.seatName ? ` as ${esc(ctx.linked.seatName)}` : ''}.</p>`
+      : `<p class="ostate">Not linked to a table yet.</p><p><button class="btn obtn" data-twnew="1">Open a Turnip Works table for this campaign</button> or, from a table you already run: <b>Settings ▸ Invites and exports ▸ The desk ▸ Open the desk</b>. Either way the link is made for you; nothing to copy.</p>`}
+    <p>Linked, the two halves work as one:</p>
+    <ul><li><b>Rolls go both ways</b>, with the game’s own verdict (“3 successes vs TN 4”, “Special success”).</li>
+      <li><b>Chat goes both ways</b>; you can speak as a character.</li>
+      <li><b>Pawns carry the sheet’s buttons.</b> <i>Put the party on the table</i> gives each character a pawn whose Sheet card holds their skills and attacks. Pressing one there rolls it here.</li>
+      <li><b>Everything but the book is kept with the table</b>, on the Turnip Works server: open the desk on another computer and the campaign is there. The book stays in your browser.</li>
+      <li>An AI seat at the table can read the party’s numbers and ask the desk to roll.</li></ul>
+    ${pic(ctx, 'tw-sheet.webp', 'A pawn’s Sheet card in Turnip Works, holding the desk’s buttons', 'tall', 312, 556)}`,
+  how: ctx => HOW.map(h => `<h3>${h.t}</h3>${h.body(ctx)}`).join(''),
+};
+window.ORIENT = { GAMES, S, HOW, byPrint, tablePage, deskPage, local, esc };
+})();
+
 // the table is built after a first paint (the quickbar and the desk show at once; the build takes seconds on a slow CPU)
 // (a hidden tab draws no frames: a timer builds it there)
 { let built = false; const build = () => { if (built) return; built = true;
@@ -1429,6 +1548,30 @@ const store = {
   // (session notes, pockets, the log, the GM's monsters); before this, a roll after a note edit lost the note
   set(v) { try { lsSet(STORE_KEY, JSON.stringify({ ...this.get(), ...v })); } catch {} },
 };
+// Linked to a Turnip Works table, the server holds this campaign's record (see THE STORE below). Ask for it at once, before
+// the canvas is built, so a newer copy from elsewhere lands with one quick reload at load time, not a jump later.
+const twEarly = (() => { try {
+  const K = 'turnip-almanac-tw:' + (C.id || 'ssr'); let L = JSON.parse(localStorage.getItem(K) || 'null');
+  const m = location.hash.match(/[#&]tw=([^&]+)/);
+  if (m) {   // a pairing link (TW's "Open the desk"): record it now and take the seat token out of the address bar
+    const o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+    L = L && L.cid === o.c ? { ...L } : { pawns: {}, rev: 0, synced: null };
+    Object.assign(L, { relay: String(o.r).replace(/\/$/, ''), cid: o.c, token: o.s, areaHint: o.a || null, page: o.p || null, on: true, fresh: true });
+    localStorage.setItem(K, JSON.stringify(L));
+    const q = new URLSearchParams(location.hash.slice(1)); q.delete('tw'); history.replaceState(null, '', location.pathname + location.search + (q.toString() ? '#' + q : ''));
+  }
+  if (!L?.on) return null;
+  if (sessionStorage.getItem('tw-reloaded')) { sessionStorage.removeItem('tw-reloaded'); return null; }
+  return fetch(`${L.relay}/c/${L.cid}/desk/store?seat=${encodeURIComponent(L.token)}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : { rev: 0 }).then(g => {
+    const raw = localStorage.getItem(STORE_KEY) || '{}', theirs = JSON.stringify(g.state || {});
+    if (g.rev && g.rev !== L.rev && theirs !== raw && (raw === '{}' || raw === L.synced || !L.rev)) {   // nothing of ours unsaved: take theirs
+      localStorage.setItem(STORE_KEY, theirs); const cur = JSON.parse(localStorage.getItem(K) || '{}');
+      localStorage.setItem(K, JSON.stringify({ ...cur, rev: g.rev, synced: theirs }));
+      sessionStorage.setItem('tw-reloaded', '1'); location.reload(); return 'reloading';
+    }
+    return g;
+  }).catch(() => null);
+} catch { return null; } })();
 const saved = store.get();
 const state = { notes: saved.notes || null, pins: saved.pins || ['map', 'now'], live: saved.live || {}, choices: saved.choices || {}, rolls: saved.rolls || {}, extra: saved.extra || [], portraits: saved.portraits || {}, art: saved.art || [], done: saved.done || {}, summons: saved.summons || {}, vis: saved.vis || {}, mapImg: saved.mapImg || '', mapAspect: saved.mapAspect || 0, order: saved.order || null, removed: saved.removed || [], rollCount: saved.rollCount || {}, adv: saved.adv || {}, checks: saved.checks || {}, summonPick: {}, asof: {}, build: null };
 let dirty = true;
@@ -2984,13 +3127,31 @@ const diceCard = add(world, 'card tablecard', SX + TBW + SGAP, TBY, TBW, TBH, ''
 const logCard = add(world, 'card tablecard logcard', SX + 2 * (TBW + SGAP), TBY, TBW, TBH, '');
 reg('dice', { el: diceCard, title: 'Dice tray', kind: 'table', box: { x: SX + TBW + SGAP, y: TBY, w: TBW, h: TBH } });
 reg('log', { el: logCard, title: 'Log · rolls and chat', kind: 'table', box: { x: SX + 2 * (TBW + SGAP), y: TBY, w: TBW, h: TBH } });
-const helpCard = add(world, 'card helpcard', PX - 1900, -2240, 1800, 1180, `<h3>Getting around</h3><div class="t">
-  <b>Scroll</b> to pan · <b>pinch</b> or <b>ctrl-scroll</b> to zoom · <b>0</b> shows everything · <b>Alt ←</b> goes back<br>
-  <b>/</b> or <b>⌘K</b> opens the quickbar at the top: type a name, a place, a rule, or a command such as ${WORDS.helpCommands}, <i>round order</i><br>
-  <b>Double-click</b> a thing to fly to it, empty space for a note · <b>drop an image</b> on a portrait, or anywhere for art<br>
-  In a builder, <b>Tab</b> and <b>Shift+Tab</b> fly between steps · hover a <b>number</b> to see where it comes from</div>`);
-label(world, 'HELP', PX - 1900, -2240 - 1260, 1150);
-reg('help', { el: helpCard, title: 'Getting around', kind: 'help', box: { x: PX - 1900, y: -2240, w: 1800, h: 1180 } });
+// START HERE (H, 21 Nov): the orientation every desk starts with (src/orient.js), on this table as one paper where the
+// old "Getting around" card stood: this table's game (and the others, to change to), the rulebook, your seat, the
+// Turnip Works link, how the desk works. Its foot stays where the old card's was; it grows upward.
+const GAME_ID = C.book.id.replace(/^book-/, ''), START_X = PX - 2500, START_W = 2400, START_FOOT = -1060;
+const helpCard = add(world, 'card helpcard startcard', START_X, START_FOOT - 1600, START_W, null, '');
+const startLabel = label(world, 'START HERE', START_X, START_FOOT - 1600 - 1260, 1150);
+reg('help', { el: helpCard, title: 'Start here · how the desk works', kind: 'help', box: { x: START_X, y: START_FOOT - 1600, w: START_W, h: 1600 } });
+function renderStart() {
+  const O = window.ORIENT; if (!O) return; let T = null; try { T = tw; } catch {}
+  const role = (() => { try { return localStorage.getItem('turnip-almanac-role') || 'gm'; } catch { return 'gm'; } })();
+  let cs = 'local'; try { cs = copyState; } catch {}   // (declared further down: the first draw comes before it)
+  const copy = cs === 'open' ? 'Your copy of this table’s book is open in this browser.' : cs === 'local' ? '' : 'This table’s book is not open in this browser yet: see the rulebook, above the map.';
+  const c = { where: 'table', game: GAME_ID, role, copy, cmds: WORDS.helpCommands, linked: T?.on ? { tableName: T.tableName, seatName: T.seatName, role: T.role } : null };
+  helpCard.innerHTML = `<div class="ostart"><section>${O.S.pick(c)}</section><section>${O.S.book(c)}</section><section>${O.S.seat(c)}</section><section>${O.S.tw(c)}</section><section><h2>How the desk works</h2>${O.S.how(c)}</section></div>`;
+  requestAnimationFrame(() => { const h = helpCard.offsetHeight, y = START_FOOT - h; place(helpCard, START_X, y, START_W, null); startLabel.style.top = (y - 1260) + 'px'; nodes.help.box = { x: START_X, y, w: START_W, h }; });
+}
+renderStart();
+// a game picked on Start here: that game's table, with the Turnip Works link carried along (and the table told)
+document.addEventListener('click', async ev => { const b = ev.target.closest('.startcard [data-pick]'); if (!b) return;
+  const e = window.ORIENT.GAMES.flatMap(g => g.editions).find(x => x.slug === b.dataset.pick); if (!e || e.slug === window.ORIENT.GAMES.find(g => g.id === GAME_ID)?.editions[0].slug) return;
+  let url = window.ORIENT.tablePage(e), T = null; try { T = tw; } catch {}
+  if (T?.on) { try { await twDo('desk.page', { page: e.slug }); } catch {} url += '#tw=' + btoa(unescape(encodeURIComponent(JSON.stringify({ r: T.relay, c: T.cid, a: T.area, s: T.token, p: T.page })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  location.assign(url); });
+document.addEventListener('click', ev => { const r = ev.target.closest('.startcard [data-role]'); if (!r) return; try { localStorage.setItem('turnip-almanac-role', r.dataset.role); } catch {} renderStart(); });
+document.addEventListener('click', ev => { if (ev.target.closest('.startcard [data-twnew]')) twOpen(); });
 let turn = { round: 1, at: 0 };
 function toast(rec, at) {
   const t = $('#toast'); t.innerHTML = rec.msg ? `<div class="roll"><b>${esc(rec.msg)}</b>${rec.note ? `<span class="tn">${esc(rec.note)}</span>` : ''}</div>` : rollHtml(rec);
@@ -3008,7 +3169,7 @@ function renderLog(stick) {
   const fmt = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const rows = state.log.map(e => { const sp = speakerOf(e.who);
     const face = sp.icon ? `<span class="lface"><img src="${sp.icon}" alt="" draggable="false"></span>` : `<span class="lface gm">${esc(sp.name.slice(0, 2))}</span>`;
-    return e.kind === 'roll' ? `<div class="lrow roll-e">${face}<div class="lbody"><span class="lt">${fmt(e.t)}</span>${rollHtml(e.rec)}</div></div>`
+    return e.kind === 'roll' ? `<div class="lrow roll-e${e.ext ? ' ext' : ''}">${face}<div class="lbody"><span class="lt">${fmt(e.t)}</span>${e.rec?.ext ? `<div class="roll"><b>${esc(e.rec.label)}</b><span class="tn">${esc(e.rec.expr || '')}</span><span class="dd">${(e.rec.rolls || []).map(v => `<i>${esc(String(v))}</i>`).join('')}</span><span class="verdict">${esc(String(e.rec.total))}${e.rec.verdict ? ' · ' + esc(e.rec.verdict) : ''}</span></div>` : rollHtml(e.rec)}</div></div>`
       : `<div class="lrow chat-e">${face}<div class="lbody"><span class="lt">${fmt(e.t)}</span><b>${esc(sp.name)}</b> ${renderNote(e.text, '', new Set())}</div></div>`; }).join('');
   // who is speaking: a row of keys, not a <select>. A visible <select> anywhere on the canvas made Chromium lay out and
   // repaint the whole table at every frame of a pan (measured 2026-11-30: ~3 ms layout + ~17 ms paint a frame on hearth)
@@ -4039,9 +4200,9 @@ function setLook(k) { const before = STYLE();
   b.addEventListener('click', ev => { ev.stopPropagation(); if (m) return close();
     m = document.createElement('div'); m.id = 'optsmenu'; m.setAttribute('role', 'menu');
     const cur = LOOK();
-    m.innerHTML = `<div class="nmh">Look</div><div class="nmseg">${LOOKS.map(([k, n]) => `<button data-look="${k}" class="${k === cur ? 'sel' : ''}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div><button class="tunebtn" data-tune="1">Tune the look…</button><button class="tunebtn" data-speed="1">Speed tuner…</button><div class="nmfoot">Kept in this browser. More options will live here.</div>`;
+    m.innerHTML = `<div class="nmh">Look</div><div class="nmseg">${LOOKS.map(([k, n]) => `<button data-look="${k}" class="${k === cur ? 'sel' : ''}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div><button class="tunebtn" data-tune="1">Tune the look…</button><button class="tunebtn" data-speed="1">Speed tuner…</button><button class="tunebtn" data-twopen="1">Turnip Works table…</button><div class="nmfoot">Kept in this browser. More options will live here.</div>`;
     document.body.appendChild(m); const r = qb.getBoundingClientRect(); m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.max(12, Math.min(innerWidth - m.offsetWidth - 12, r.right - m.offsetWidth)) + 'px';
-    m.addEventListener('click', e2 => { if (e2.target.closest('[data-tune]')) { close(); openTuner(); return; } if (e2.target.closest('[data-speed]')) { close(); openSpeed(); return; } const l = e2.target.closest('[data-look]'); if (!l) return; setLook(l.dataset.look); close(); }); });
+    m.addEventListener('click', e2 => { if (e2.target.closest('[data-twopen]')) { close(); openTwPanel(); return; } if (e2.target.closest('[data-tune]')) { close(); openTuner(); return; } if (e2.target.closest('[data-speed]')) { close(); openSpeed(); return; } const l = e2.target.closest('[data-look]'); if (!l) return; setLook(l.dataset.look); close(); }); });
   document.addEventListener('pointerdown', ev => { if (m && !ev.target.closest('#optsmenu, #qopts')) close(); }, true);
 })();
 // the chewed paper edge, made once as a mask tile (a rounded square whose rim wanders), then stretched around every card
@@ -4658,6 +4819,233 @@ function openSpeed() {
 }
 speedKinds(); speedHud();
 window.almanac = { lsHydrate, cam, flyTo, nodes, hist: () => HIST, fitCell, fitSections, setView, viewFor, overview, state, R, renderSheet, pcById, sheetEls, newRunner, BK_K, BREG, BINNER, setBuild, BOUNDS, pdfState: () => ({ ok: !!pdfDoc, failed: pdfFailed, copy: copyState }), pdfDoc: () => pdfDoc, openCopy, bookArt, shelfReport: TL?.report || null, shelfTree: () => TL?.tree || null, speed: SPEED, speedApply, openSpeed, setPortrait, motionExport: () => mpExport(), motionFp: () => mpFingerprint(), motion: () => ({ readyAt: MP.readyAt, base: MP.base, loadMs: MP.loadMs, adoptedAt: MP.adoptedAt, savedAt: MP.savedAt, pend: MP.pend.size, ready: MP.ready, on: MP.on, showing: MP.showing, restAt: MP.restAt, sharpAt: MP.sharpAt, side: MP.cv ? [MP.cv.width, MP.cv.height] : null, drawn: MP.drawn }), lag: () => LAG.last, lagTrace: on => { const t = LAG.trace; LAG.trace = on ? [] : null; return t; } };   // for tests
+// ---- the desk link to Turnip Works (docs/DESK-PROTOCOL.md; Harry, 20 Nov). The Desk is a desk client of a TW
+// campaign's relay, through TW's GET API (CORS-open): rolls and chat go both ways, the party's pawns carry this sheet's
+// own dice buttons (pressing one there presses it here, so every rules system rolls by its own rules), and a mechanics-
+// only snapshot lets an AI seat read the table. Book text and art never cross.
+const TW_KEY = 'turnip-almanac-tw:' + (C.id || 'ssr');
+const tw = (() => { try { return JSON.parse(localStorage.getItem(TW_KEY) || 'null'); } catch { return null; } })() || {};
+const twSave = () => { try { localStorage.setItem(TW_KEY, JSON.stringify(tw)); } catch {} };
+const twId = (pre = 'alm') => pre + '_' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20);   // TW ids: /^[a-z]{1,6}_[0-9a-z]{4,24}$/
+let twStatus = '', twAskFor = {}; const twSent = new Set();   // ids we sent: their echoes are skipped (the GM's own TW lines share our seat, so `you` is not enough)   // pc id → the ask id the next roll answers
+function twPairing(b64) {   // #tw=<base64url {r: relay, c: campaign, a: area, s: seat token, p: TW page}>
+  const o = JSON.parse(decodeURIComponent(escape(atob(b64.replace(/-/g, '+').replace(/_/g, '/')))));
+  if (!o.r || !o.c || !o.s) throw new Error('That pairing link is missing its table');
+  return { relay: String(o.r).replace(/\/$/, ''), cid: o.c, areaHint: o.a || null, token: o.s, page: o.p || null };
+}
+async function twGet(path, params = {}) {
+  const q = new URLSearchParams({ ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v)])), seat: tw.token });
+  const r = await fetch(`${tw.relay}${path}?${q}`, { cache: 'no-store' }); const txt = await r.text();
+  let body; try { body = JSON.parse(txt); } catch { body = txt; } if (!r.ok) throw new Error((body && body.error) || txt.slice(0, 160) || r.status); return body;
+}
+async function twPostJson(path, body) {   // big things (the snapshot) go as a body: a GET address holds ~16 kB
+  const r = await fetch(`${tw.relay}${path}?seat=${encodeURIComponent(tw.token)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.why || b.error || r.status); return b;
+}
+const twDo = (cmd, args) => { if (args.id && /^(dice\.roll|chat\.say)$/.test(cmd)) { twSent.add(args.id); if (twSent.size > 300) twSent.delete(twSent.values().next().value); } return twGet(`/c/${tw.cid}/a/${tw.area}/do`, { cmd, nonce: twId(), ...args }); };
+async function twLink(pair) {
+  const was = tw.cid; Object.assign(tw, pair); if (was && was !== tw.cid) { tw.pawns = {}; tw.rev = 0; tw.synced = null; }
+  const st = await twGet(`/c/${tw.cid}/state`);
+  const areas = st.campaign?.areas || [], mine = (x => x?.location || x?.area)(st.campaign?.seats?.find?.(x => x.id === st.you?.id));
+  tw.area = tw.areaHint || mine || areas[0]?.id; tw.seatName = st.you?.name || ''; tw.tableName = st.campaign?.name || ''; tw.role = st.you?.role === 'gm' ? 'gm' : 'player';
+  if (!tw.area) throw new Error('No area found in that campaign');
+  tw.after = ''; tw.pawns = tw.pawns || {}; tw.on = true; const fresh = tw.fresh; delete tw.fresh; twSave();
+  if (fresh) { historyNote('Linked to a Turnip Works table'); toast({ msg: 'Linked to the Turnip Works table', note: 'Rolls and chat now go both ways.' }); }
+  window.name = 'turnip-almanac:' + tw.cid; renderStart(); twPoll(); twSnapshotSoon(); await twStoreSync(true); return st;
+}
+function twUnlink() { tw.on = false; twSave(); twStatus = 'unlinked'; renderStart(); }
+// a roll, described from the system's own roll markup (label, target line, dice, verdict): one reader for every rig
+function twRollOf(rec) {
+  const d = document.createElement('div'); d.innerHTML = rollHtml(rec);
+  const tn = d.querySelector('.tn')?.textContent.trim() || '', verdict = d.querySelector('.verdict')?.textContent.trim() || '';
+  const rolls = [...d.querySelectorAll('.dd i')].map(i => i.textContent.split('+').reduce((t, x) => t + (parseInt(x, 10) || 0), 0)).filter(n => !isNaN(n)).slice(0, 100);
+  const total = Math.round(Number(rec.total ?? rec.succ ?? rec.hits ?? rec.roll ?? rolls.reduce((t, n) => t + n, 0)) || 0);
+  const m = tn.match(/(\d+)\s*d\s*(\d+)/i) || tn.match(/^d(\d+)/i), expr = m ? (m[2] ? `${m[1]}d${m[2]}` : `1d${m[1]}`) : `${rolls.length || 1}d6`;
+  return { expr, rolls: rolls.length ? rolls : [total], total, why: rec.label || 'Roll', verdict: `${tn}${tn && verdict ? ' → ' : ''}${verdict}`.slice(0, 80), level: rec.level || (rec.ok === true ? 'success' : rec.ok === false ? 'failure' : '') };
+}
+async function twSend(e) {
+  if (!tw.on || e.ext) return;
+  try {
+    if (e.kind === 'roll') { const r = twRollOf(e.rec), pcId = e.who && e.who !== 'gm' ? e.who : null, ask = pcId && twAskFor[pcId]; if (ask) delete twAskFor[pcId];
+      await twDo('dice.roll', { id: twId(), expr: r.expr, rolls: r.rolls, total: r.total, why: r.why, info: { src: 'almanac', sys: C.book.id.replace(/^book-/, ''), verdict: r.verdict, ...(r.level && { level: r.level }), ...(pcId && { pc: pcId }), ...(ask && { button: ask }) } }); }
+    else if (e.kind === 'chat' && e.text) { const sp = speakerOf(e.who); await twDo('chat.say', { id: twId(), text: e.text, ...(sp?.name && e.who !== 'gm' && { as: sp.name }) }); }
+    twStatus = 'linked';
+  } catch (err) { twStatus = 'send failed: ' + err.message; }
+}
+{ const lp = logPush; logPush = function (e) { lp(e); twSend(e); }; }
+{ const sp0 = speakerOf; speakerOf = function (id) { return typeof id === 'string' && id.startsWith('tw:') ? { name: id.slice(3) + ' · at the table', icon: null } : sp0(id); }; }
+// the table, coming in: rolls, says and asks (long poll)
+let twPolling = false;
+async function twPoll() {
+  if (twPolling || !tw.on) return; twPolling = true;
+  while (tw.on) {
+    try {
+      const first = !tw.after, r = await twGet(`/c/${tw.cid}/changes`, { kinds: 'chat,roll,ask', after: tw.after || '', wait: first ? 0 : 25 });
+      if (!first) for (const ev of r.events || []) twIn(ev);   // the first read only takes the cursor: no replay of old talk
+      tw.after = r.cursor || tw.after; twSave(); twStatus = 'linked';
+    } catch (err) { twStatus = 'connection: ' + err.message; await new Promise(res => setTimeout(res, 5000)); }
+  }
+  twPolling = false;
+}
+function twIn(ev) {
+  if (ev.kind === 'ask') { twAnswer(ev.ask || ev); return; }
+  if (ev.kind === 'ping' || (ev.id && twSent.has(ev.id)) || (!ev.id && ev.you)) return;   // our own echoes, and pointing
+  const who = ev.as || ev.by || 'Table';
+  if (ev.roll) { if (ev.roll.info?.src === 'almanac') return;
+    logPushRaw({ kind: 'roll', who: 'tw:' + who, ext: true, rec: { ext: true, label: ev.roll.why || ev.roll.expr || 'Roll', expr: ev.roll.expr, rolls: ev.roll.rolls || [], total: ev.roll.total, verdict: ev.roll.info?.verdict || '' } }); return; }
+  if (ev.text) logPushRaw({ kind: 'chat', who: 'tw:' + who, ext: true, text: ev.text });
+}
+const logPushRaw = e => logPush(e);   // external entries carry ext, which twSend skips
+// an ask from a pawn's Sheet menu: press the same dice button on this character's sheet
+function twAnswer(ev) {
+  const pcId = ev.pc || Object.keys(tw.pawns || {}).find(k => tw.pawns[k] === ev.pawn); const box = sheetEls[pcId];
+  if (box) lsHydrate(box);   // a sheet far away is a live shell: draw it in full first (as flyTo does), so its buttons are there
+  const b = box && [...box.querySelectorAll(ROLLSEL)].find(x => twButtonId(x) === ev.button);
+  if (!b) { logPushRaw({ kind: 'say', who: 'gm', ext: true, text: `The table asked for “${ev.label || ev.button}”, which this sheet no longer has.` }); return; }
+  twAskFor[pcId] = ev.id; b.click();
+}
+// the buttons a pawn carries: this sheet's own dice buttons, grouped by the section they sit in
+const twButtonId = b => rollKey(b).replace(/[^a-z0-9|:_-]/gi, '').slice(0, 60);
+// a sheet to read from: the live one, or, when it is a live shell far away (its .main a painted outline, the real contents
+// kept in _lsHtml), a copy of the real contents in an inert document (no pictures load, nothing on the canvas changes)
+const twInert = document.implementation.createHTMLDocument('');
+function twSheetOf(pcId) { const box = sheetEls[pcId]; if (!box) return null; const m = box.querySelector(':scope > .main');
+  if (!m || !m._lsHtml || m._lsShell !== m.firstElementChild) return box;
+  const c = twInert.createElement('div'); c.className = box.className; c.dataset.id = box.dataset.id; c.innerHTML = '<div class="main">' + m._lsHtml + '</div>'; return c; }
+function twButtons(pc) {
+  const box = twSheetOf(pc.id); if (!box) return []; const seen = new Set(), out = [];
+  box.querySelectorAll('.main ' + ROLLSEL).forEach(b => { const id = twButtonId(b); if (seen.has(id) || out.length >= 60) return; seen.add(id);
+    let label = (b.getAttribute('aria-label') || b.dataset.label || (b.title || '').replace(/:.*$/, '') || b.textContent).replace(/^(Roll|Test)\s+/i, '').trim();
+    if (/^(sheet roll|\d+ dic?e)$/i.test(label) || /^⚄/.test(label)) label = 'Roll the pool'; label = label.slice(0, 40);
+    const h = b.closest('section')?.querySelector('h4, .sec, .ahead .an'), group = ((h && [...h.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('')) || 'Rolls').replace(/[^\w &'-]/g, '').trim().slice(0, 24) || 'Rolls';
+    if (label) out.push({ id, label, group }); });
+  return out;
+}
+async function twPutParty() {   // the table is the truth about which pawn is whose (desk.pc), so a reload or a second
+  // browser never makes duplicates; every character goes at once
+  const list = PCS.filter(pc => choicesOf(pc).name), sys = C.book.id.replace(/^book-/, '');
+  try { const a = await twGet(`/c/${tw.cid}/a/${tw.area}/state`); tw.pawns = {}; for (const t of a.tokens || []) if (t.desk?.pc && (!t.desk.sys || t.desk.sys === sys)) tw.pawns[t.desk.pc] = t.id; } catch {}
+  const used = Object.keys(tw.pawns).length;
+  await Promise.all(list.map(async (pc, k) => {
+    const name = choicesOf(pc).name, url = location.origin + location.pathname + '#pc=' + pc.id, desk = { url, pc: pc.id, sys, buttons: twButtons(pc) };
+    try { if (!tw.pawns[pc.id]) { const id = twId('tok'), i = used + k; await twDo('token.create', { id, name, x: (i % 4) * 8, z: Math.floor(i / 4) * 8 }); tw.pawns[pc.id] = id; }
+      await twDo('token.set', { id: tw.pawns[pc.id], name, sheet: url, desk }); } catch (err) { twStatus = `pawn ${name}: ${err.message}`; }
+  }));
+  twSave(); historyNote(`Put ${list.length} on the Turnip Works table`); twSnapshotSoon();
+}
+// the desk snapshot: mechanics only, for the AI seat
+let twSnapT = 0;
+function twSnapshotSoon() { if (!tw.on) return; clearTimeout(twSnapT); twSnapT = setTimeout(twSnapshot, 3000); }
+async function twSnapshot() {
+  const party = PCS.filter(pc => choicesOf(pc).name).map(pc => { const box = twSheetOf(pc.id);
+    const nums = box ? [...box.querySelectorAll('.main .pv[data-prov]')].slice(0, 80).map(v => [v.dataset.prov, v.textContent.trim()]) : [];
+    return { pc: pc.id, name: choicesOf(pc).name, player: pc.player || '', pawn: tw.pawns?.[pc.id] || null, values: Object.fromEntries(nums), buttons: twButtons(pc) }; });
+  const sessions = (typeof allSessions === 'function' ? allSessions() : C.sessions).map(x => ({ n: x.n, title: x.title, date: x.date, prep: !!x.prep }));
+  try { await twPostJson(`/c/${tw.cid}/desk`, { app: 'Turnip Works Desk', sys: C.book.id.replace(/^book-/, ''), book: C.book.fullTitle || C.book.title, party, sessions, page: location.origin + location.pathname }); } catch (err) { twStatus = 'snapshot: ' + err.message; }
+}
+{ const rs = renderSheet; renderSheet = function (pc) { rs(pc); twSnapshotSoon(); }; }
+{ const rc = renderCopyPanel; renderCopyPanel = function () { rc(); renderStart(); }; }
+// THE STORE (item 11; Harry: "keeping everything on the server except for the uploaded book"). Linked, this campaign's
+// saved record (STORE_KEY: characters, notes and their dropped pictures, sessions, log, counts) lives with the TW
+// campaign; this browser is a cache. The book, and anything cut from it, is never in that record (it lives in
+// IndexedDB and window.__bookArt), so it never leaves: the same mechanical firewall as the bridge.
+const twLocal = () => localStorage.getItem(STORE_KEY) || '{}';
+async function twStorePost(raw) {
+  const r = await fetch(`${tw.relay}/c/${tw.cid}/desk/store?seat=${encodeURIComponent(tw.token)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rev: tw.rev || 0, state: JSON.parse(raw) }) });
+  const body = await r.json().catch(() => ({})); return { status: r.status, body };
+}
+let twStoreBusy = false;
+async function twStoreSync(first = false) {
+  if (!tw.on || twStoreBusy || FROZEN) return; twStoreBusy = true;
+  try {
+    const raw = twLocal();
+    if (first) {   // on link and on load: the early read (top of this file) already took a newer server copy; here we only
+      // merge when both sides changed (ours unsaved, theirs newer)
+      const g = (await twEarly) || await twGet(`/c/${tw.cid}/desk/store`).catch(() => ({ rev: 0 }));
+      if (g === 'reloading') return;
+      if (g.rev && g.rev !== tw.rev) {
+        const theirs = JSON.stringify(g.state || {});
+        if (raw === '{}' || raw === tw.synced || !tw.rev) { if (theirs !== raw) { lsSet(STORE_KEY, theirs); tw.rev = g.rev; tw.synced = theirs; twSave(); location.reload(); return; } tw.rev = g.rev; tw.synced = theirs; twSave(); }
+        else { tw.rev = g.rev; twSave(); lsSet(STORE_KEY, JSON.stringify(twMerge(JSON.parse(tw.synced || '{}'), JSON.parse(raw), g.state || {}))); }
+      }
+    }
+    const now = twLocal(); if (now === tw.synced) return;
+    let r = await twStorePost(now);
+    if (r.status === 409) {   // someone saved since: keep their keys, except the ones we changed since our last sync
+      const merged = JSON.stringify(twMerge(JSON.parse(tw.synced || '{}'), JSON.parse(now), r.body.state || {}));
+      tw.rev = r.body.rev; lsSet(STORE_KEY, merged); r = await twStorePost(merged);
+      if (r.ok || r.status === 200) historyNote('Merged changes saved at the table');
+    }
+    if (r.status === 200 && r.body.rev) { tw.rev = r.body.rev; tw.synced = twLocal(); twSave(); twRedraw(); }
+    else throw new Error((r.body && (r.body.why || r.body.error)) || 'store ' + r.status);
+  } catch (err) { twStatus = 'saving: ' + err.message; twRedraw(); }
+  finally { twStoreBusy = false; }
+}
+function twMerge(base, ours, theirs) { const out = { ...theirs }; for (const k in ours) if (JSON.stringify(ours[k]) !== JSON.stringify(base[k])) out[k] = ours[k]; return out; }
+setInterval(() => twStoreSync(), 4000);
+// THE FRAGMENT: #tw=<pairing> links (and leaves the address bar at once: the seat token is not left in history),
+// #pc=<id>, #rule=<id>, #session=<n> fly there. One window per table: a second tab for the same table hands its
+// deep link to the first and says so.
+const bc = (() => { try { return new BroadcastChannel('turnip-almanac'); } catch { return null; } })();
+let twDup = false;
+function deepGo(h) {
+  const q = new URLSearchParams(h.replace(/^#/, ''));
+  const pc = q.get('pc'), rule = q.get('rule'), sess = q.get('session');
+  if (pc && pcById[pc]) setTimeout(() => flyTo(pc), 400);
+  else if (rule && nodes[rule]) setTimeout(() => flyTo(rule), 400);
+  else if (sess) { const x = (typeof sessionEls !== 'undefined' ? sessionEls : []).find(e => String(e.s.n) === sess); if (x) setTimeout(() => flyTo(x.id || x.card?.dataset.id), 400); }
+}
+async function hashIn() {
+  const h = location.hash; if (!h || h === '#') return;
+  const q = new URLSearchParams(h.slice(1)), pair = q.get('tw');
+  if (pair) { q.delete('tw'); history.replaceState(null, '', location.pathname + location.search + (q.toString() ? '#' + q : ''));
+    try { await twLink({ ...twPairing(pair), fresh: true }); } catch (err) { twStatus = err.message; toast({ msg: 'Could not link to Turnip Works', note: err.message }); } }
+  deepGo(location.hash);
+}
+if (bc) {
+  bc.onmessage = ev => { const m = ev.data || {}; if (m.page !== location.pathname) return;
+    if (m.t === 'hello' && !twDup) bc.postMessage({ t: 'here', page: location.pathname, id: m.id });
+    if (m.t === 'go' && !twDup) { if (m.pair) { try { twLink(twPairing(m.pair)); } catch {} } deepGo(m.hash || ''); toast({ msg: 'Opened here', note: 'Another tab asked for this table; it is this one.' }); } };
+  const me = Math.random().toString(36).slice(2); let older = false;
+  const on = ev => { if (ev.data?.t === 'here' && ev.data.id === me) older = true; }; bc.addEventListener('message', on);
+  bc.postMessage({ t: 'hello', page: location.pathname, id: me });
+  setTimeout(() => { bc.removeEventListener('message', on);
+    if (older) { twDup = true; const q = new URLSearchParams(location.hash.slice(1)), pair = q.get('tw'); q.delete('tw');
+      history.replaceState(null, '', location.pathname + location.search);
+      bc.postMessage({ t: 'go', page: location.pathname, hash: '#' + q, pair });
+      document.body.insertAdjacentHTML('beforeend', '<div id="dupnote"><b>This table is already open in another tab.</b><span>It has your link; you can close this one.</span></div>');
+    } else hashIn(); }, 350);
+} else hashIn();
+addEventListener('hashchange', () => { if (/[#&]tw=/.test(location.hash)) hashIn(); else deepGo(location.hash); });
+if (tw.on) { window.name = 'turnip-almanac:' + tw.cid; twLink({}).catch(err => { twStatus = err.message; toast({ msg: 'Could not reach the Turnip Works table', note: err.message }); }); }
+// Options → Turnip Works. Pairing is a click (Harry, 20 Nov): TW's "Open the desk" opens this page with #tw=…, or
+// this panel opens a new TW table that pairs back. No pasting.
+const TW_HOME = (window.TW_HOME || 'https://turnipworks.net/').replace(/\/?$/, '/');
+const twWin = () => 'turnip-works:' + (tw.cid || 'new');
+function twOpen(extra = '') {   // TW, in its one named window: a second click focuses and re-points it
+  if (!tw.on) return window.open(`${TW_HOME}?desk=${encodeURIComponent(location.origin + location.pathname)}`, twWin());
+  const page = tw.page || TW_HOME; return window.open(`${page}#s=${tw.token}${tw.area ? '&area=' + tw.area : ''}${extra}`, twWin());
+}
+function openTwPanel() {
+  document.querySelector('#twpanel')?.remove(); const p = document.createElement('div'); p.id = 'twpanel';
+  const draw = () => { const pcs = PCS.filter(pc => choicesOf(pc).name);
+    p.innerHTML = `<div class="th"><b>Turnip Works table</b><button data-tw="close" aria-label="Close">✕</button></div>
+    <div class="tbody">${tw.on ? `<p>Linked to the table <b>${esc(tw.tableName || tw.cid || '')}</b>${tw.seatName ? ` as ${esc(tw.seatName)}` : ''}. Rolls and chat go both ways; this campaign is kept on the server (the book stays in this browser).<br><span class="st">${esc(twStatus || 'connecting…')}${tw.rev ? ` · saved, version ${tw.rev}` : ''}</span></p>
+      <button class="btn" data-tw="open">Open the table in Turnip Works</button><button class="btn" data-tw="party">Put the party on the table</button>
+      ${pcs.filter(pc => tw.pawns?.[pc.id]).map(pc => `<button class="btn" data-tw="focus" data-pc="${pc.id}">Show ${esc(choicesOf(pc).name)} on the table</button>`).join('')}
+      <button class="btn" data-tw="unlink">Unlink</button>`
+    : `<p>Not linked. Open this table from Turnip Works (its <b>Open the desk</b> menu), or start a new Turnip Works table for this campaign: it links back here by itself.</p><button class="btn" data-tw="new">Open a Turnip Works table for this campaign</button><span class="st">${esc(twStatus)}</span>`}</div>`; };
+  draw(); document.body.appendChild(p); p.twDraw = draw;
+  p.addEventListener('click', async ev => { const b = ev.target.closest('[data-tw]'); if (!b) return; const k = b.dataset.tw;
+    if (k === 'close') return p.remove();
+    try { if (k === 'new' || k === 'open') twOpen();
+      if (k === 'focus') twOpen('&focus=' + tw.pawns[b.dataset.pc]);
+      if (k === 'unlink') twUnlink(); if (k === 'party') { twStatus = 'putting the party on the table…'; draw(); await twPutParty(); twStatus = twStatus.startsWith('pawn') ? twStatus : 'party on the table'; }
+    } catch (err) { twStatus = err.message; }
+    draw(); });
+}
+const twRedraw = () => document.querySelector('#twpanel')?.twDraw?.();
+Object.assign(window.almanac, { tw, twRollOf, twButtons, twIn, twLink, twPairing, twStoreSync, twAnswer });   // for tests
 requestAnimationFrame(frame);
 // Once the table has settled, the big blocks that skipped layout while it was being built (content-visibility: auto on
 // the book's chapter blocks, so the sheets' many fitting measurements never re-laid out the whole book) become ordinary
